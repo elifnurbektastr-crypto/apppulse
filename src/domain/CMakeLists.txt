@@ -19,6 +19,8 @@ add_library(apppulse_domain STATIC
     Enums.cpp
     DateTime.h
     DateTime.cpp
+    Assumptions.h
+    Assumptions.cpp
 )
 
 # PUBLIC: Bu kütüphaneyi kullanan herkes (testler, ileride core ve ui) de
