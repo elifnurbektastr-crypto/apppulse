@@ -57,6 +57,12 @@ public:
     // (değer nesnesi). Simülatör ve testler "başlangıç + 30 dk" üretmek için kullanır.
     DateTime plusMinutes(double minutes) const;
 
+    // ISO haftanın günü: 1 = Pazartesi ... 7 = Pazar. (Simülatör hafta sonunu atlar.)
+    int isoWeekday() const;
+
+    // Gece yarısından bu yana geçen tam dakika (0 - 1439). Örn. 09:30 -> 570.
+    int minuteOfDay() const;
+
     // Karşılaştırma operatörleri. "friend" olarak tanımlandılar ki private
     // seconds_ alanına erişebilsinler. C++20'de tek bir <=> yeterdi; C++17'de
     // altısını yazmak gerekiyor.

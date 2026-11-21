@@ -82,6 +82,23 @@ TEST(DateTimeTest, PlusMinutesReturnsNewValue)
     EXPECT_DOUBLE_EQ(30.0, start.minutesUntil(start.plusMinutes(30)));
 }
 
+TEST(DateTimeTest, IsoWeekday)
+{
+    EXPECT_EQ(4, DateTime(1970, 1, 1).isoWeekday());   // Perşembe (hesabın çıpası)
+    EXPECT_EQ(3, DateTime(2026, 11, 18).isoWeekday());  // Çarşamba
+    EXPECT_EQ(6, DateTime(2026, 11, 21).isoWeekday());  // Cumartesi
+    EXPECT_EQ(7, DateTime(2026, 11, 22).isoWeekday());  // Pazar
+    EXPECT_EQ(1, DateTime(2026, 11, 23).isoWeekday());  // Pazartesi
+    EXPECT_EQ(5, DateTime(1969, 12, 26).isoWeekday());  // 1970 öncesi: Cuma
+}
+
+TEST(DateTimeTest, MinuteOfDay)
+{
+    EXPECT_EQ(0, DateTime(2026, 11, 18).minuteOfDay());
+    EXPECT_EQ(570, DateTime(2026, 11, 18, 9, 30, 45).minuteOfDay());   // saniye atılır
+    EXPECT_EQ(1439, DateTime(2026, 11, 18, 23, 59, 0).minuteOfDay());
+}
+
 // --- Karşılaştırma -------------------------------------------------------------
 
 TEST(DateTimeTest, ComparisonOperators)

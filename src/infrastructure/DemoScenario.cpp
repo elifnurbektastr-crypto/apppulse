@@ -1,0 +1,111 @@
+#include "infrastructure/DemoScenario.h"
+
+#include "domain/Assumptions.h"
+#include "domain/Issue.h"
+#include "domain/TaskBaseline.h"
+#include "infrastructure/SimulatorAdapter.h"
+#include "infrastructure/SqliteAssumptionsRepository.h"
+#include "infrastructure/SqliteDatabase.h"
+#include "infrastructure/SqliteIssueRepository.h"
+#include "infrastructure/SqliteStructureRepository.h"
+#include "infrastructure/SqliteTaskAttemptRepository.h"
+#include "infrastructure/SqliteTaskBaselineRepository.h"
+
+namespace apppulse::infrastructure {
+
+using namespace apppulse::domain;
+
+namespace {
+
+// Sorunu oluşturup kaydeder; id'sini döndürür.
+std::int64_t saveIssue(SqliteIssueRepository& repository, std::int64_t moduleId, const std::string& title,
+                       const std::string& category, RootCause rootCause, double solutionCost,
+                       double ratioLow, double ratio, double ratioHigh)
+{
+    Issue issue(moduleId, title, category, rootCause);
+    issue.setSolutionCost(solutionCost);
+    issue.setRemediableRatios(ratioLow, ratio, ratioHigh);
+    repository.save(issue);
+    return *issue.id();
+}
+
+} // namespace (anonim)
+
+DemoSummary seedDemoScenario(SqliteDatabase& database, unsigned seed)
+{
+    DemoSummary summary;
+
+    // --- Yapı: kurum -> uygulama -> modüller ------------------------------------
+    SqliteStructureRepository structure(database);
+    Organization organization(kDemoOrganizationName);
+    structure.save(organization);
+    summary.organizationId = *organization.id();
+
+    Application erp(summary.organizationId, "ERP", 2'500'000.0);
+    structure.save(erp);
+    summary.applicationId = *erp.id();
+
+    Module stock(summary.applicationId, "Stok");
+    Module invoice(summary.applicationId, "Fatura");
+    Module purchase(summary.applicationId, "Satın Alma");
+    structure.save(stock);
+    structure.save(invoice);
+    structure.save(purchase);
+    summary.modules = {{*stock.id(), stock.name()},
+                       {*invoice.id(), invoice.name()},
+                       {*purchase.id(), purchase.name()}};
+
+    // --- Sorunlar (onaylanan senaryo tablosu) -----------------------------------
+    SqliteIssueRepository issues(database);
+    const std::int64_t timeoutIssue = saveIssue(issues, *stock.id(), "Stok kaydında zaman aşımı",
+        "performans", RootCause::TeknikHata, 40'000.0, 0.4, 0.6, 0.8);
+    const std::int64_t trainingIssue = saveIssue(issues, *stock.id(), "Sayım ekranı bilinmiyor",
+        "eğitim", RootCause::EgitimEksigi, 3'000.0, 0.5, 0.7, 0.9);
+    const std::int64_t screenIssue = saveIssue(issues, *invoice.id(), "Fatura ekranı karmaşık",
+        "arayüz", RootCause::KullanimZorlugu, 5'000.0, 0.3, 0.5, 0.7);
+    const std::int64_t processIssue = saveIssue(issues, *purchase.id(), "Onay akışı süreçle uyumsuz",
+        "süreç", RootCause::SurecUyumsuzlugu, 15'000.0, 0.3, 0.5, 0.7);
+
+    // --- Varsayımlar ve manuel beklenen süre ----------------------------------
+    SqliteAssumptionsRepository assumptions(database);
+    assumptions.save(summary.organizationId, Assumptions(300.0));
+
+    // fatura_kesme için yönetici 8 dk girmiş (manuel); diğerleri medyanla hesaplanır.
+    SqliteTaskBaselineRepository baselines(database);
+    baselines.save(TaskBaseline(*invoice.id(), "fatura_kesme", 8.0, BaselineMethod::Manuel));
+
+    // --- Simüle denemeler -------------------------------------------------------
+    // Parametreler, tasarlanan hikâyeyi üretecek şekilde seçildi (yukarıdaki not).
+    const std::vector<SimulatedTaskProfile> profiles = {
+        {*stock.id(), "stok_guncelleme", 12.0, 30,
+         {{timeoutIssue, FrictionKind::Hata, 0.25, 0.40, 0.20}}},
+        {*stock.id(), "sayim_girisi", 20.0, 12,
+         {{trainingIssue, FrictionKind::Tekrar, 0.30, 0.10, 0.10}}},
+        {*invoice.id(), "fatura_kesme", 8.0, 25,
+         {{screenIssue, FrictionKind::Hata, 0.20, 0.30, 0.10}}},
+        {*purchase.id(), "siparis_olusturma", 15.0, 8,
+         {{processIssue, FrictionKind::Tekrar, 0.15, 0.20, 0.30}}},
+    };
+    SimulationSettings settings;
+    settings.seed = seed;
+    const SimulatorAdapter simulator(profiles, settings);
+    summary.sourceName = simulator.sourceName();
+
+    std::vector<TaskAttempt> attempts = simulator.fetchAttempts(kDemoHistoryStart, kDemoAnalysisEnd);
+    summary.attemptCount = attempts.size();
+
+    // Hız: Her save kendi transaction'ı; dosya veritabanında her COMMIT diske
+    // yazılmayı (fsync) bekler ve binlerce kayıtta dakikalar sürebilir. Demo
+    // verisi istenince yeniden üretilebildiği için yükleme sırasında bu
+    // beklemeyi kapatıp sonra varsayılana (FULL) döndürüyoruz.
+    database.execute("PRAGMA synchronous = OFF;");
+    SqliteTaskAttemptRepository attemptRepository(database);
+    for (TaskAttempt& attempt : attempts) {
+        attemptRepository.save(attempt);
+    }
+    database.execute("PRAGMA synchronous = FULL;");
+
+    return summary;
+}
+
+} // namespace apppulse::infrastructure

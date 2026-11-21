@@ -46,6 +46,7 @@ add_library(apppulse_domain STATIC
     TaskBaseline.h
     TaskBaseline.cpp
     ITaskBaselineRepository.h
+    IEventSourceAdapter.h
 )
 
 # PUBLIC: Bu kütüphaneyi kullanan herkes (testler, ileride core ve ui) de

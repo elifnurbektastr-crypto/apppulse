@@ -28,5 +28,8 @@ target_link_libraries(apppulse_core
 add_subdirectory(application)
 add_subdirectory(infrastructure)
 
+# Konsol demo programı (Qt'den önce uçtan uca çalıştırma ve rakam doğrulama).
+add_subdirectory(demo)
+
 # Sonraki adımlarda:
 #   add_subdirectory(ui)            -> Qt paneli (apppulse_ui)

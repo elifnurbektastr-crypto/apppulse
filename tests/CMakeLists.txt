@@ -52,6 +52,8 @@ add_executable(apppulse_tests
     application/CostAndAllocationTest.cpp
     application/AnalyticsServiceTest.cpp
     application/ImprovementPlannerTest.cpp
+    infrastructure/SimulatorAdapterTest.cpp
+    infrastructure/DemoScenarioTest.cpp
 )
 
 # Testlerin ortak yardımcıları için: #include "support/TestDatabase.h"

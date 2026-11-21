@@ -133,17 +133,45 @@ DateTime DateTime::parse(std::string_view text)
                     readDigits(text, 17, 2));  // saniye
 }
 
-std::string DateTime::toString() const
+namespace {
+
+struct DayAndSecond {
+    std::int64_t days;           // 1970-01-01'den bu yana gün
+    std::int64_t secondOfDay;    // 0 - 86399
+};
+
+// seconds_ negatif olabilir (1970 öncesi). C++'ta tamsayı bölmesi sıfıra
+// doğru yuvarlar (-1 / 86400 == 0); biz aşağı yuvarlamak istiyoruz, düzeltiyoruz.
+DayAndSecond splitSeconds(std::int64_t seconds)
 {
-    // seconds_ negatif olabilir (1970 öncesi). C++'ta tamsayı bölmesi sıfıra
-    // doğru yuvarlar (-1 / 86400 == 0); biz aşağı yuvarlamak istiyoruz, düzeltiyoruz.
-    std::int64_t days = seconds_ / kSecondsPerDay;
-    std::int64_t secondsOfDay = seconds_ % kSecondsPerDay;
-    if (secondsOfDay < 0) {
-        secondsOfDay += kSecondsPerDay;
+    std::int64_t days = seconds / kSecondsPerDay;
+    std::int64_t secondOfDay = seconds % kSecondsPerDay;
+    if (secondOfDay < 0) {
+        secondOfDay += kSecondsPerDay;
         --days;
     }
+    return {days, secondOfDay};
+}
 
+} // namespace (anonim)
+
+int DateTime::isoWeekday() const
+{
+    // 1970-01-01 bir Perşembe'ydi (ISO: 4). Gün sayısının 7'ye göre kalanı
+    // haftanın gününü verir; negatif günler için kalanı pozitife çeviriyoruz.
+    const std::int64_t days = splitSeconds(seconds_).days;
+    const std::int64_t mondayBased = ((days % 7) + 7 + 3) % 7;   // 0 = Pazartesi
+    return static_cast<int>(mondayBased) + 1;
+}
+
+int DateTime::minuteOfDay() const
+{
+    return static_cast<int>(splitSeconds(seconds_).secondOfDay / 60);
+}
+
+std::string DateTime::toString() const
+{
+    const auto [days, secondsOfDay] = splitSeconds(seconds_);   // yapılandırılmış bağlama
     const CivilDate date = civilFromDays(days);
 
     // ostringstream: C++ usulü metin biçimlendirme. setw(2) + setfill('0')

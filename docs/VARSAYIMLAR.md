@@ -79,7 +79,19 @@
   "ücretsiz çözüm" ile "henüz girilmedi" ayırt edilemez ve böyle bir sorun yapay olarak üst sıralara çıkar.
 - **Sıralama:** net fayda (büyükten küçüğe), eşitse yıllık kayıp (büyükten), eşitse sorun numarası. Sıra her çalıştırmada aynıdır.
 
-## 7. Bilinen sınırlar
+## 7. Demo verisi (simülatör)
+
+- Tüm demo verisi **simüle edilmiştir**: kurum adı "(simüle veri)" içerir, kullanıcı kodları `sim-u..` biçimindedir,
+  kaynak "ERP Simülatörü" olarak gösterilir.
+- Simülatör sabit bir **tohumla** (varsayılan 42) çalışır: aynı tohum aynı derleyicide aynı veriyi üretir.
+  C++ standardı dağılım algoritmalarını sabitlemediği için farklı derleyicide sayılar değişebilir.
+- **Demo varsayımı:** Gerçekte bir olayı bir soruna insan bağlar. Simülatör nedeni bildiği için sürtünmelerin
+  **%80'ini** soruna bağlı üretir (%20 sınıflandırılmamış kalır); Excel'e kaçış, onu tetikleyen sürtünmeyle **aynı soruna** bağlanır.
+- Tüm kaçışlar teyit edilmiş çalışan bildirimi (`CALISAN_BILDIRIMI`) olarak üretilir. Teyit edilmemiş "şüpheli kaçış"
+  akışı bu sürümde yoktur (Tampon aşamasına bırakıldı).
+- Dönem: 1 Ekim – 30 Kasım (yalnızca iş günleri, 08:30–17:30). Ekim medyan için geçmiştir; analiz dönemi Kasım'dır.
+
+## 8. Bilinen sınırlar
 
 - **Saat dilimi yok:** Tüm zamanlar aynı yerel saat kabul edilir. Yaz saati geçişine denk gelen bir
   denemede 1 saatlik hata olabilir (Türkiye 2016'dan beri yaz saati uygulamıyor).

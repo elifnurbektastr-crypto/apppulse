@@ -1,0 +1,52 @@
+#pragma once
+// -----------------------------------------------------------------------------
+// DemoScenario - sunum için demo veritabanını kurar (onaylanan senaryo)
+// -----------------------------------------------------------------------------
+// Kurum "Demo Lojistik A.Ş. (simüle veri)", ERP (yatırım 2.500.000 TL),
+// üç modül, dört sorun (dört kök nedenin her biri), varsayımlar (300 TL/saat),
+// fatura_kesme için bir MANUEL beklenen süre ve 1 Ekim - 30 Kasım arası
+// simüle denemeler. Ekim, medyan için geçmiş; analiz dönemi Kasım.
+//
+// Tasarlanan hikâye (senaryonun amacı):
+//   - En pahalı sorun (stok kaydında zaman aşımı) en öncelikli DEĞİL.
+//   - Ucuz çözümlü sorunlar (eğitim, ekran) üstte.
+//   - Satın alma süreç uyumsuzluğu: net fayda negatif -> "önerilmez".
+//
+// Her şey repository'ler üzerinden kaydedilir (ham SQL yok); yani demo kurulumu
+// aynı zamanda tüm kayıt katmanının uçtan uca bir kullanımıdır.
+
+#include "domain/DateTime.h"
+
+#include <cstddef>
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace apppulse::infrastructure {
+
+class SqliteDatabase;
+
+struct DemoModule {
+    std::int64_t id = 0;
+    std::string name;
+};
+
+struct DemoSummary {
+    std::int64_t organizationId = 0;
+    std::int64_t applicationId = 0;
+    std::vector<DemoModule> modules;
+    std::size_t attemptCount = 0;
+    std::string sourceName;   // "ERP Simülatörü"
+};
+
+// Demo veri sabitleri (panel ve demo programı da kullanır).
+inline const std::string kDemoOrganizationName = "Demo Lojistik A.Ş. (simüle veri)";
+inline const domain::DateTime kDemoHistoryStart = domain::DateTime(2026, 10, 1);
+inline const domain::DateTime kDemoAnalysisStart = domain::DateTime(2026, 11, 1);
+inline const domain::DateTime kDemoAnalysisEnd = domain::DateTime(2026, 12, 1);   // hariç
+
+// BOŞ bir veritabanına (şema yüklenmiş) demo verisini yazar.
+// Aynı veritabanına ikinci kez çağrılırsa kurum adı benzersiz olduğu için DatabaseError.
+DemoSummary seedDemoScenario(SqliteDatabase& database, unsigned seed = 42);
+
+} // namespace apppulse::infrastructure
