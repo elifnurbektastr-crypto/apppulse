@@ -93,6 +93,7 @@ SimulatorAdapter::SimulatorAdapter(std::vector<SimulatedTaskProfile> profiles, S
             validateProbability(issue.frictionProbability, "Sürtünme olasılığı");
             validateProbability(issue.escapeProbability, "Kaçış olasılığı");
             validateProbability(issue.abandonProbability, "Terk olasılığı");
+            validateProbability(issue.frictionProbabilityAfter, "İyileştirme sonrası sürtünme olasılığı");
         }
     }
 }
@@ -153,7 +154,11 @@ TaskAttempt SimulatorAdapter::simulateAttempt(const SimulatedTaskProfile& profil
 
     // Sürtünme: profildeki sorunlardan İLK tetiklenen (bir denemede en fazla bir sorun).
     for (const SimulatedIssueProfile& issue : profile.issues) {
-        if (!chance(rng, issue.frictionProbability)) {
+        // İyileştirme uygulandıysa (önce/sonra demosu) o tarihten sonra düşük olasılık.
+        const double probability = issue.improvedFrom.has_value() && !(start < *issue.improvedFrom)
+                                       ? issue.frictionProbabilityAfter
+                                       : issue.frictionProbability;
+        if (!chance(rng, probability)) {
             continue;
         }
 

@@ -1,6 +1,6 @@
 # AppPulse — Güncel Sınıf Diyagramı
 
-> Bu diyagram **koddaki** sınıfları gösterir (İş birimi 5 sonu). Proje özetindeki ilk diyagramdan farklar ve
+> Bu diyagram **koddaki** sınıfları gösterir (İş birimi 5 + Tampon önce/sonra). Proje özetindeki ilk diyagramdan farklar ve
 > gerekçeleri en alttaki tabloda. Diyagramı okunur tutmak için yalnızca önemli alanlar ve metotlar gösterildi.
 > Diyagramlar Mermaid ile yazıldı; GitHub ve VS Code (Mermaid eklentisiyle) doğrudan çizer.
 
@@ -96,6 +96,14 @@ classDiagram
     class IEventSourceAdapter {
         <<interface>>
     }
+    class Intervention {
+        +DateTime appliedAt
+        +optional~string~ note
+    }
+    class IInterventionRepository {
+        <<interface>>
+    }
+    Issue "1" --> "*" Intervention
 ```
 
 `optional<T>`: değer boş olabilir (şemada NULL olabilen sütunlar).
@@ -153,6 +161,12 @@ classDiagram
 
     ScenarioAnalyzer ..> AnalyticsService
     DashboardService ..> ScenarioAnalyzer
+    class ImpactReportService {
+        +analyze() vector~InterventionImpact~
+    }
+    ImpactReportService ..> AnalyticsService
+    ImpactReportService ..> IInterventionRepository
+    DashboardService ..> ImpactReportService
     AnalyticsService ..> ITaskAttemptRepository
     AnalyticsService ..> IBaselineCalculator
     AnalyticsService ..> ICostCalculator
@@ -207,6 +221,7 @@ classDiagram
     IAssumptionsRepository <|.. SqliteAssumptionsRepository
     ITaskBaselineRepository <|.. SqliteTaskBaselineRepository
     IEventSourceAdapter <|.. SimulatorAdapter
+    IInterventionRepository <|.. SqliteInterventionRepository
 
     SqliteTaskAttemptRepository ..> SqliteTransaction
     SqliteAssumptionsRepository ..> SqliteTransaction
@@ -234,6 +249,7 @@ demo veritabanını kurar. `DatabaseError` altyapı katmanının istisna sınıf
 | — | `DashboardService` | Panelin rakamları Qt'siz hesaplansın ve test edilsin; panel, konsol demosu ve testler aynı kaynağı kullansın. |
 | — | `TaskBaseline` sınıfı + `TaskAttempt`'in olaylara **sahip** olması | Beklenen süre saklanan bir varlık; olayların tek sahibi deneme (RAII). |
 | `ScenarioAnalyzer ..> AnalyticsService` | Aynı; ayrıca `DashboardService` onu kullanır | Beklenen senaryonun raporu dışarıdan verilir, yalnızca kötümser ve iyimser yeniden hesaplanır. |
-| `ImpactReportService`, `AlertService` | Henüz yok | Tampon ve sonrası. Kullanılmayan sınıf önceden yazılmadı. |
+| `ImpactReportService ..> IRepository` | Aynı amaç; `AnalyticsService` + `IInterventionRepository` kullanır | Önce/sonra pencerelerini aynı kayıp kurallarıyla hesaplamak için analiz servisini yeniden kullanır. |
+| `AlertService` | Henüz yok | Kullanılmayan sınıf önceden yazılmadı. |
 | `CsvAdapter` | Henüz yok | Arayüz (`IEventSourceAdapter`) hazır; bu sürümde tek kaynak simülatör. |
-| `Intervention` | Henüz yok | Tablo şemada var; önce/sonra karşılaştırmasıyla (Tampon) eklenecek. |
+| `Intervention` | Var (Tampon) | Uygulanan iyileştirme kaydı; önce/sonra karşılaştırmasının dayanağı. |

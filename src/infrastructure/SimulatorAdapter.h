@@ -23,7 +23,7 @@
 // algoritmasını sabitlemez. Aynı tohum FARKLI bir derleyicide farklı sayılar
 // üretebilir. Testler bu yüzden tam değerlere değil özelliklere bakar.
 //
-// Demo varsayımı (docs/VARSAYIMLAR.md, Bölüm 11): Gerçekte olayı bir soruna
+// Demo varsayımı (docs/VARSAYIMLAR.md, Bölüm 12): Gerçekte olayı bir soruna
 // insan bağlar; simülatör nedeni bildiği için sürtünmelerin %80'ini bağlı
 // üretir. Kaçış olayı, onu tetikleyen sürtünmeyle aynı soruna bağlanır.
 
@@ -31,6 +31,7 @@
 #include "domain/IEventSourceAdapter.h"
 
 #include <cstdint>
+#include <optional>
 #include <random>
 #include <string>
 #include <vector>
@@ -44,6 +45,11 @@ struct SimulatedIssueProfile {
     double frictionProbability = 0.0;   // denemede bu sorunun ortaya çıkma olasılığı
     double escapeProbability = 0.0;     // sürtünmeden sonra Excel'e kaçma olasılığı
     double abandonProbability = 0.0;    // kaçmadıysa işi bırakma olasılığı
+
+    // Önce/sonra demosu için: Bu andan itibaren başlayan denemelerde sürtünme olasılığı
+    // 'frictionProbabilityAfter' olur (iyileştirme uygulandı). Boşsa olasılık hiç değişmez.
+    std::optional<domain::DateTime> improvedFrom;
+    double frictionProbabilityAfter = 0.0;
 };
 
 // Bir modüldeki bir iş türünün profili.

@@ -106,6 +106,7 @@ private:
     QTableWidget* priorityTable_ = nullptr;
     QTableWidget* expensiveTable_ = nullptr;
     QTableWidget* rootCauseTable_ = nullptr;
+    QTableWidget* impactTable_ = nullptr;
     QLabel* nonTechnicalLabel_ = nullptr;
     QDoubleSpinBox* hourlyCost_ = nullptr;
     QDoubleSpinBox* slownessThreshold_ = nullptr;

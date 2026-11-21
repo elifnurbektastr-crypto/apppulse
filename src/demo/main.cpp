@@ -23,6 +23,7 @@
 #include "infrastructure/DemoScenario.h"
 #include "infrastructure/SqliteAssumptionsRepository.h"
 #include "infrastructure/SqliteDatabase.h"
+#include "infrastructure/SqliteInterventionRepository.h"
 #include "infrastructure/SqliteIssueRepository.h"
 #include "infrastructure/SqliteStructureRepository.h"
 #include "infrastructure/SqliteTaskAttemptRepository.h"
@@ -198,7 +199,9 @@ int main(int argc, char* argv[])
 
         // --- Şirket geneli: panelle AYNI kaynak (DashboardService) ----------------
         const ScenarioAnalyzer scenarios(analytics);
-        const DashboardService dashboard(analytics, planner, scenarios, structure, issues);
+        const SqliteInterventionRepository interventions(database);
+        const ImpactReportService impact(analytics, attempts, issues, interventions);
+        const DashboardService dashboard(analytics, planner, scenarios, impact, structure, issues);
         const DashboardData data =
             dashboard.build(demo.applicationId, std::nullopt, kDemoAnalysisStart, kDemoAnalysisEnd, *assumptions);
         std::cout << "\n=== ŞİRKET GENELİ ===\n"
@@ -241,6 +244,22 @@ int main(int argc, char* argv[])
                       << " (%" << (entry.share ? formatNumber(*entry.share * 100.0, 0) : std::string("-"))
                       << ", " << entry.issueCount << " sorun) -> " << entry.action.title << " — "
                       << entry.action.owner << "\n";
+        }
+        // --- Önce / sonra (Tampon) ------------------------------------------------------
+        std::cout << "\nUygulanan iyileştirmeler (önce / sonra; korelasyon, kesin neden değil):\n";
+        // Döngü değişkeni "impact" DEĞİL: yukarıdaki ImpactReportService nesnesinin adını gizlerdi (C4456).
+        for (const InterventionImpact& row : data.interventions) {
+            std::cout << "  " << row.issueTitle << " — " << row.appliedAt.toString().substr(0, 10)
+                      << (row.note ? " (" + *row.note + ")" : std::string()) << "\n"
+                      << "     önce " << tl(row.beforeAnnualLossTl) << "/yıl (" << formatNumber(row.beforeDays, 0)
+                      << " gün, " << row.beforeAttempts << " deneme)  ->  sonra " << tl(row.afterAnnualLossTl)
+                      << "/yıl (" << formatNumber(row.afterDays, 0) << " gün, " << row.afterAttempts
+                      << " deneme)\n"
+                      << "     gerçekleşen tasarruf " << tl(row.realizedAnnualSavingsTl) << "/yıl, tahmini "
+                      << tl(row.estimatedAnnualSavingsTl) << "/yıl  ->  gerçekleşme: "
+                      << (row.realizationRate ? "%" + formatNumber(*row.realizationRate * 100.0, 0)
+                                              : std::string("yetersiz veri"))
+                      << "\n";
         }
         std::cout << "Teknik olmayan pay: %"
                   << (data.nonTechnicalShare ? formatNumber(*data.nonTechnicalShare * 100.0, 0) : std::string("-"))

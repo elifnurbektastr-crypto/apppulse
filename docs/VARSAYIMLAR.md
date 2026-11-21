@@ -143,7 +143,21 @@
 - **Yorum sınırları:** Yatırım tek seferlik, kayıp yıllıktır; oran amortismanı hesaba katmaz. Oran %100'ü geçebilir
   (yıllık kayıp yatırımdan büyük).
 
-## 11. Demo verisi (simülatör)
+## 11. Önce / sonra karşılaştırması (Tampon)
+
+- **Tahmini tasarruf ≠ gerçekleşen tasarruf.** Uygulanan her iyileştirme (`intervention.applied_at` = T) için:
+  önce = [T − 30 gün, T), sonra = [T, T + 30 gün); her pencerede sorunun yıllık güven ağırlıklı kaybı hesaplanır.
+  **Gerçekleşen tasarruf** = önce − sonra; **tahmini tasarruf** = önce × giderilebilir oran;
+  **gerçekleşme oranı** = gerçekleşen / tahmini.
+- Pencereler eşit uzunluktadır; veri yetmiyorsa veri sınırında kesilir (ör. veri 30 Kasım'da bitiyorsa "sonra" kısalır).
+  Kayıplar yıllıklandırıldığı için farklı uzunluklar TL/yıl cinsinden karşılaştırılır.
+- **Yetersiz veri:** Pencerelerden birinde 14 günden az veri ya da 20'den az deneme varsa gerçekleşme oranı gösterilmez.
+  Deneme sayısı modül düzeyindedir (veri hacmine dair kaba bir göstergedir).
+- Gerçekleşen tasarruf negatif olabilir (iyileştirmeden sonra durum kötüleşmiş).
+- **Yorum sınırı:** Önce/sonra farkı **korelasyondur, kesin neden değildir.** Aynı dönemde başka değişiklikler de
+  (yeni personel, iş hacmi, mevsim) etkili olmuş olabilir.
+
+## 12. Demo verisi (simülatör)
 
 - Tüm demo verisi **simüle edilmiştir**: kurum adı "(simüle veri)" içerir, kullanıcı kodları `sim-u..` biçimindedir,
   kaynak "ERP Simülatörü" olarak gösterilir.
@@ -154,8 +168,12 @@
 - Tüm kaçışlar teyit edilmiş çalışan bildirimi (`CALISAN_BILDIRIMI`) olarak üretilir. Teyit edilmemiş "şüpheli kaçış"
   akışı bu sürümde yoktur (Tampon aşamasına bırakıldı).
 - Dönem: 1 Ekim – 30 Kasım (yalnızca iş günleri, 08:30–17:30). Ekim medyan için geçmiştir; analiz dönemi Kasım'dır.
+- **Önce/sonra demosu (Sevkiyat modülü):** "Barkod okuyucu hatası" 9 Kasım'da düzeltilmiş (iyileştirme kaydı var,
+  durum "çözüldü"). Simülasyonda hata sıklığı o tarihte 0,30'dan 0,15'e düşer; tahmini giderilebilir oran ise 0,7'dir,
+  bu yüzden gerçekleşen tasarruf tahminin altında kalır (≈ %63). Bu modül **ayrı bir tohumla** üretilir; böylece diğer
+  üç modülün rastgele sayı akışı ve rakamları değişmez.
 
-## 12. Bilinen sınırlar
+## 13. Bilinen sınırlar
 
 - **Saat dilimi yok:** Tüm zamanlar aynı yerel saat kabul edilir. Yaz saati geçişine denk gelen bir
   denemede 1 saatlik hata olabilir (Türkiye 2016'dan beri yaz saati uygulamıyor).

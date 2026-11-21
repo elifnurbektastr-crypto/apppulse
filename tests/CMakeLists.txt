@@ -59,6 +59,9 @@ add_executable(apppulse_tests
     application/ScenarioAnalyzerTest.cpp
     application/PaybackTest.cpp
     application/InvestmentLeakageTest.cpp
+    domain/InterventionTest.cpp
+    infrastructure/SqliteInterventionRepositoryTest.cpp
+    application/ImpactReportServiceTest.cpp
 )
 
 # Testlerin ortak yardımcıları için: #include "support/TestDatabase.h"

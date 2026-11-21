@@ -45,4 +45,6 @@ target_sources(apppulse_core PRIVATE
     Payback.cpp
     InvestmentLeakage.h
     InvestmentLeakage.cpp
+    ImpactReportService.h
+    ImpactReportService.cpp
 )

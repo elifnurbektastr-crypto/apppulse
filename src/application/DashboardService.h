@@ -17,8 +17,10 @@
 //   - kök nedene göre kayıp dağılımı ve teknik olmayan kayıp payı (İş birimi 2)
 //   - üç senaryolu kayıp ve net fayda aralıkları, sağlamlık etiketi (İş birimi 3)
 //   - yatırım sızıntısı oranı ve aralığı (İş birimi 5)
+//   - uygulanan iyileştirmelerin önce/sonra etkisi (Tampon; ImpactReportService)
 
 #include "application/AnalyticsService.h"
+#include "application/ImpactReportService.h"
 #include "application/ImprovementPlanner.h"
 #include "application/ScenarioAnalyzer.h"
 #include "domain/Assumptions.h"
@@ -86,6 +88,9 @@ struct DashboardData {
     std::optional<double> investmentTl;
     std::optional<ScenarioValues> leakage;           // kötümser / beklenen / iyimser oran
     bool leakageIsModuleContribution = false;
+
+    // Tampon: Seçili modüllerde uygulanmış iyileştirmelerin önce/sonra etkisi (tarih sırasıyla).
+    std::vector<InterventionImpact> interventions;
 };
 
 class DashboardService {
@@ -94,7 +99,7 @@ public:
 
     // Bağımlılıklara sahip değil (referans); onlar servisten uzun yaşamalı.
     DashboardService(const AnalyticsService& analytics, const ImprovementPlanner& planner,
-                     const ScenarioAnalyzer& scenarios,
+                     const ScenarioAnalyzer& scenarios, const ImpactReportService& impact,
                      const domain::IStructureRepository& structure, const domain::IIssueRepository& issues);
 
     // Uygulamanın modülleri (panelin modül seçimi için).
@@ -110,6 +115,7 @@ private:
     const AnalyticsService& analytics_;
     const ImprovementPlanner& planner_;
     const ScenarioAnalyzer& scenarios_;
+    const ImpactReportService& impact_;
     const domain::IStructureRepository& structure_;
     const domain::IIssueRepository& issues_;
 };

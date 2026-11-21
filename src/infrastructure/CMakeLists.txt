@@ -50,6 +50,8 @@ target_sources(apppulse_core PRIVATE
     SimulatorAdapter.cpp
     DemoScenario.h
     DemoScenario.cpp
+    SqliteInterventionRepository.h
+    SqliteInterventionRepository.cpp
 )
 
 # core'un kendi başlıkları için include yolu: "infrastructure/SqliteDatabase.h"

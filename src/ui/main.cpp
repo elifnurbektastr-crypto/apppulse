@@ -19,6 +19,7 @@
 #include "infrastructure/DemoScenario.h"
 #include "infrastructure/SqliteAssumptionsRepository.h"
 #include "infrastructure/SqliteDatabase.h"
+#include "infrastructure/SqliteInterventionRepository.h"
 #include "infrastructure/SqliteIssueRepository.h"
 #include "infrastructure/SqliteStructureRepository.h"
 #include "infrastructure/SqliteTaskAttemptRepository.h"
@@ -92,7 +93,9 @@ int main(int argc, char* argv[])
         const NetBenefitStrategy strategy;
         const ImprovementPlanner planner(strategy);
         const ScenarioAnalyzer scenarios(analytics);
-        const DashboardService dashboard(analytics, planner, scenarios, structure, issues);
+        const SqliteInterventionRepository interventions(database);
+        const ImpactReportService impact(analytics, attempts, issues, interventions);
+        const DashboardService dashboard(analytics, planner, scenarios, impact, structure, issues);
 
         ui::MainWindow window(dashboard, assumptions, issues, structure, toIdentity(demo), kDemoAnalysisStart,
                               kDemoAnalysisEnd,

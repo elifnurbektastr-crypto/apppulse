@@ -10,11 +10,12 @@ namespace apppulse::application {
 using namespace apppulse::domain;
 
 DashboardService::DashboardService(const AnalyticsService& analytics, const ImprovementPlanner& planner,
-                                   const ScenarioAnalyzer& scenarios,
+                                   const ScenarioAnalyzer& scenarios, const ImpactReportService& impact,
                                    const IStructureRepository& structure, const IIssueRepository& issues)
     : analytics_(analytics)
     , planner_(planner)
     , scenarios_(scenarios)
+    , impact_(impact)
     , structure_(structure)
     , issues_(issues)
 {
@@ -34,11 +35,13 @@ DashboardData DashboardService::build(std::int64_t applicationId, std::optional<
     double weightedTl = 0.0;
     double measuredMinutes = 0.0;
     double totalMinutes = 0.0;
+    std::vector<std::int64_t> selectedModules;
 
     for (const Module& module : structure_.findModulesByApplication(applicationId)) {
         if (moduleId.has_value() && *module.id() != *moduleId) {
             continue;
         }
+        selectedModules.push_back(*module.id());
         const ModuleLossReport report =
             analytics_.analyzeModule(*module.id(), periodStart, periodEnd, assumptions);
         const std::vector<Issue> moduleIssues = issues_.findByModule(*module.id());
@@ -72,6 +75,9 @@ DashboardData DashboardService::build(std::int64_t applicationId, std::optional<
             data.priorities.push_back(std::move(row));
         }
     }
+
+    // Tampon: Önce/sonra etkisi. "Sonra" penceresi rapor döneminin sonunda kesilir.
+    data.interventions = impact_.analyze(selectedModules, periodEnd, assumptions);
 
     // İş birimi 5: yatırım sızıntısı (sınıflandırılmamış kayıp dahil toplam kayıp / yatırım).
     if (const auto application = structure_.findApplication(applicationId)) {

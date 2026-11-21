@@ -6,6 +6,7 @@
 // sayede VERİTABANI OLMADAN test edilir (Dependency Inversion'ın faydası).
 
 #include "application/IBaselineCalculator.h"
+#include "domain/IInterventionRepository.h"
 #include "domain/IIssueRepository.h"
 #include "domain/IStructureRepository.h"
 #include "domain/ITaskAttemptRepository.h"
@@ -101,6 +102,39 @@ public:
 
 private:
     std::vector<domain::Issue> issues_;
+};
+
+// İyileştirme kayıtları; findByModule için sorun -> modül eşlemesi kurucuda verilir.
+class FakeInterventionRepository final : public domain::IInterventionRepository {
+public:
+    FakeInterventionRepository(std::vector<domain::Intervention> interventions = {},
+                               std::map<std::int64_t, std::int64_t> moduleOfIssue = {})
+        : interventions_(std::move(interventions))
+        , moduleOfIssue_(std::move(moduleOfIssue))
+    {
+    }
+    void save(domain::Intervention& intervention) override { interventions_.push_back(intervention); }
+    std::vector<domain::Intervention> findByIssue(std::int64_t issueId) const override
+    {
+        std::vector<domain::Intervention> result;
+        std::copy_if(interventions_.begin(), interventions_.end(), std::back_inserter(result),
+                     [&](const domain::Intervention& i) { return i.issueId() == issueId; });
+        return result;
+    }
+    std::vector<domain::Intervention> findByModule(std::int64_t moduleId) const override
+    {
+        std::vector<domain::Intervention> result;
+        std::copy_if(interventions_.begin(), interventions_.end(), std::back_inserter(result),
+                     [&](const domain::Intervention& i) {
+                         const auto it = moduleOfIssue_.find(i.issueId());
+                         return it != moduleOfIssue_.end() && it->second == moduleId;
+                     });
+        return result;
+    }
+
+private:
+    std::vector<domain::Intervention> interventions_;
+    std::map<std::int64_t, std::int64_t> moduleOfIssue_;
 };
 
 // Modül ve uygulama listesi gereken testler için. Uygulamalar kaydedilip okunabilir

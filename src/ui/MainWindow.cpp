@@ -22,6 +22,7 @@
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QStatusBar>
+#include <QTabWidget>
 #include <QTableWidget>
 #include <QVariant>
 #include <QVBoxLayout>
@@ -213,20 +214,24 @@ void MainWindow::buildUi()
     priorityLayout->addWidget(formula);
     root->addWidget(priorityBox, 3);   // 3: dikeyde en çok yeri bu alan alsın
 
-    // --- 4. Alt satır: en pahalı 3 | varsayımlar -----------------------------
+    // --- 4. Alt satır: sekmeler (en pahalı 3 | kök neden | önce/sonra) | varsayımlar ---
+    // Neden sekme? Her yeni çözümleme (İş birimi 2, Tampon, ileride grafikler) yan yana
+    // bir kutu daha ekleyince ekran sığmıyordu. Sekmeler alanı paylaştırır; varsayımlar
+    // formu her zaman görünür kalır (rakamları değiştiren şey o).
     auto* bottom = new QHBoxLayout;
+    auto* insights = new QTabWidget;
 
-    auto* expensiveBox = new QGroupBox(QStringLiteral("En pahalı 3 sorun (yıllık kayba göre)"));
-    auto* expensiveLayout = new QVBoxLayout(expensiveBox);
+    auto* expensivePage = new QWidget;
+    auto* expensiveLayout = new QVBoxLayout(expensivePage);
     expensiveTable_ = createTable({QStringLiteral("#"), QStringLiteral("Modül"), QStringLiteral("Sorun"),
                                    QStringLiteral("Yıllık kayıp")});
     expensiveTable_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
     expensiveLayout->addWidget(expensiveTable_);
-    bottom->addWidget(expensiveBox, 1);
+    insights->addTab(expensivePage, QStringLiteral("En pahalı 3 sorun"));
 
     // İş birimi 2: Kayıp hangi tür nedenden geliyor? Kimin işi?
-    auto* rootCauseBox = new QGroupBox(QStringLiteral("Kök nedene göre kayıp (yıllık)"));
-    auto* rootCauseLayout = new QVBoxLayout(rootCauseBox);
+    auto* rootCausePage = new QWidget;
+    auto* rootCauseLayout = new QVBoxLayout(rootCausePage);
     rootCauseTable_ = createTable({QStringLiteral("Kök neden"), QStringLiteral("Yıllık kayıp"),
                                    QStringLiteral("Pay"), QStringLiteral("Sorun"),
                                    QStringLiteral("Önerilen aksiyon")});
@@ -236,7 +241,26 @@ void MainWindow::buildUi()
     nonTechnicalLabel_->setWordWrap(true);
     nonTechnicalLabel_->setStyleSheet("font-weight: bold; color: #1d2b4f;");
     rootCauseLayout->addWidget(nonTechnicalLabel_);
-    bottom->addWidget(rootCauseBox, 1);
+    insights->addTab(rootCausePage, QStringLiteral("Kök nedene göre kayıp"));
+
+    // Tampon: Uygulanan iyileştirmeler önce/sonra. "Tahmini tasarruf ≠ gerçekleşen tasarruf."
+    auto* impactPage = new QWidget;
+    auto* impactLayout = new QVBoxLayout(impactPage);
+    impactTable_ = createTable({QStringLiteral("Sorun"), QStringLiteral("Uygulama"),
+                                QStringLiteral("Önce (TL/yıl)"), QStringLiteral("Sonra (TL/yıl)"),
+                                QStringLiteral("Gerçekleşen tasarruf"), QStringLiteral("Tahmini tasarruf"),
+                                QStringLiteral("Gerçekleşme")});
+    impactTable_->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
+    impactLayout->addWidget(impactTable_);
+    auto* impactNote = new QLabel(QStringLiteral(
+        "Pencereler: uygulama tarihinden önceki ve sonraki 30'ar gün (veri yetmezse kısalır). "
+        "Önce/sonra farkı bir korelasyondur, kesin neden değildir: aynı dönemde başka değişiklikler de olmuş olabilir."));
+    impactNote->setWordWrap(true);
+    impactNote->setStyleSheet("color: #666; font-size: 11px;");
+    impactLayout->addWidget(impactNote);
+    insights->addTab(impactPage, QStringLiteral("Önce / sonra"));
+
+    bottom->addWidget(insights, 2);
 
     auto* assumptionsBox = new QGroupBox(QStringLiteral("Varsayımlar (bilimsel sabit değil, değiştirilebilir)"));
     auto* form = new QFormLayout(assumptionsBox);
@@ -503,6 +527,40 @@ void MainWindow::refresh()
     }
     rootCauseTable_->resizeColumnsToContents();
     rootCauseTable_->horizontalHeader()->setSectionResizeMode(4, QHeaderView::Stretch);
+
+    // --- Önce / sonra (Tampon) ---------------------------------------------------
+    impactTable_->setRowCount(static_cast<int>(view.interventions.size()));
+    for (int row = 0; row < static_cast<int>(view.interventions.size()); ++row) {
+        const InterventionImpact& impact = view.interventions[static_cast<std::size_t>(row)];
+        auto* issue = textItem(toQString(impact.issueTitle));
+        if (impact.note) {
+            issue->setToolTip(toQString(*impact.note));
+        }
+        impactTable_->setItem(row, 0, issue);
+        impactTable_->setItem(row, 1, textItem(formatDate(impact.appliedAt)));
+
+        auto* before = numberItem(formatTl(impact.beforeAnnualLossTl));
+        before->setToolTip(formatNumber(impact.beforeDays, 0) + QStringLiteral(" gün, ")
+                           + QString::number(impact.beforeAttempts) + QStringLiteral(" deneme"));
+        auto* after = numberItem(formatTl(impact.afterAnnualLossTl));
+        after->setToolTip(formatNumber(impact.afterDays, 0) + QStringLiteral(" gün, ")
+                          + QString::number(impact.afterAttempts) + QStringLiteral(" deneme"));
+        impactTable_->setItem(row, 2, before);
+        impactTable_->setItem(row, 3, after);
+        impactTable_->setItem(row, 4, numberItem(formatTl(impact.realizedAnnualSavingsTl)));
+        impactTable_->setItem(row, 5, numberItem(formatTl(impact.estimatedAnnualSavingsTl)));
+
+        auto* rate = numberItem(impact.realizationRate ? formatPercent(impact.realizationRate)
+                                                       : QStringLiteral("yetersiz veri"));
+        rate->setToolTip(QStringLiteral("Gerçekleşen / tahmini tasarruf. Yetersiz veri: pencerelerden birinde "
+                                        "14 günden az veri ya da 20'den az deneme var."));
+        QFont rateFont = rate->font();
+        rateFont.setBold(true);
+        rate->setFont(rateFont);
+        impactTable_->setItem(row, 6, rate);
+    }
+    impactTable_->resizeColumnsToContents();
+    impactTable_->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
 
     // Pay, sorunlara atanmış kayba göredir; sorunu belirsiz kaybın nedeni bilinmez.
     nonTechnicalLabel_->setText(

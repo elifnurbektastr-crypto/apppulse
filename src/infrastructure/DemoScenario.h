@@ -3,7 +3,8 @@
 // DemoScenario - sunum için demo veritabanını kurar (onaylanan senaryo)
 // -----------------------------------------------------------------------------
 // Kurum "Demo Lojistik A.Ş. (simüle veri)", ERP (yatırım 2.500.000 TL),
-// üç modül, dört sorun (dört kök nedenin her biri), varsayımlar (300 TL/saat),
+// dört modül, beş sorun (dört kök nedenin her biri + önce/sonra demosu için çözülmüş
+// bir barkod hatası ve iyileştirme kaydı), varsayımlar (300 TL/saat),
 // fatura_kesme için bir MANUEL beklenen süre ve 1 Ekim - 30 Kasım arası
 // simüle denemeler. Ekim, medyan için geçmiş; analiz dönemi Kasım.
 //
@@ -11,6 +12,8 @@
 //   - En pahalı sorun (stok kaydında zaman aşımı) en öncelikli DEĞİL.
 //   - Ucuz çözümlü sorunlar (eğitim, ekran) üstte.
 //   - Satın alma süreç uyumsuzluğu: net fayda negatif -> "önerilmez".
+//   - (Tampon) Sevkiyat: 9 Kasım'da düzeltilmiş barkod hatası; gerçekleşen tasarruf
+//     tahminin altında kalır ("tahmini tasarruf ≠ gerçekleşen tasarruf").
 //
 // Her şey repository'ler üzerinden kaydedilir (ham SQL yok); yani demo kurulumu
 // aynı zamanda tüm kayıt katmanının uçtan uca bir kullanımıdır.
@@ -46,6 +49,8 @@ inline const std::string kDemoOrganizationName = "Demo Lojistik A.Ş. (simüle v
 inline const domain::DateTime kDemoHistoryStart = domain::DateTime(2026, 10, 1);
 inline const domain::DateTime kDemoAnalysisStart = domain::DateTime(2026, 11, 1);
 inline const domain::DateTime kDemoAnalysisEnd = domain::DateTime(2026, 12, 1);   // hariç
+// Önce/sonra demosu: Sevkiyat modülündeki barkod hatası bu tarihte düzeltildi (Pazartesi).
+inline const domain::DateTime kDemoInterventionDate = domain::DateTime(2026, 11, 9);
 
 // BOŞ bir veritabanına (şema yüklenmiş) demo verisini yazar.
 // Aynı veritabanına ikinci kez çağrılırsa kurum adı benzersiz olduğu için DatabaseError.

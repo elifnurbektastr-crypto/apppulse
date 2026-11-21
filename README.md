@@ -23,9 +23,10 @@ bırakıp başka araca (Excel vb.) kaçtığını görünür yapar ve **hangi d�
 | 3 — Duyarlılık analizi | Kötümser / beklenen / iyimser senaryolar, sağlamlık etiketi, kayıp ve net fayda aralıkları | ✅ Tamam |
 | 4 — Geri ödeme süresi | Üç senaryolu geri ödeme süresi, panelde geri ödemeye göre sıralama | ✅ Tamam |
 | 5 — Yatırım sızıntısı | Yıllık kayıp / yatırım tutarı (senaryo aralığıyla), modül katkısı, panelden girilebilen yatırım | ✅ Tamam |
-| Tampon | CSV dışa aktarma, önce/sonra karşılaştırması, şüpheli kaçış teyidi, sunum provası | ⏳ Sırada |
+| Tampon — önce/sonra | Uygulanan iyileştirmelerin gerçekleşen ve tahmini tasarrufu, gerçekleşme oranı | ✅ Tamam |
+| Tampon — kalanlar | Grafikler, CSV dışa aktarma, şüpheli kaçış teyidi, karşılaştırmalı kontrol, sunum provası | ⏳ Sırada |
 
-267 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
+283 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
 
 **Demonun ana mesajları:**
 1. **En pahalı sorun en öncelikli olan değildir.** Demo verisinde "Stok kaydında zaman aşımı" yıllık kaybı en yüksek
@@ -36,8 +37,10 @@ bırakıp başka araca (Excel vb.) kaçtığını görünür yapar ve **hangi d�
    en pahalı sorunun 40.000 TL'lik çözümü kötümser senaryoda zarar ettirir ("Varsayıma bağlı": −9.206 … 38.855 TL).
 4. **İlk yıl kârlı olmamak, hiç geri ödememek değildir.** Ucuz çözümler 1,5–1,8 ayda kendini öder; "kârlı değil"
    görünen onay akışı düzeltmesi ise ≈ 34 ayda (kötümser 65 ay) geri öder.
-5. **Yatırımın yılda yaklaşık %11'i boşa gidiyor.** 2.500.000 TL'lik ERP yatırımına karşı yıllık 273.932 TL kayıp
-   (senaryo aralığı %9,6 – %12,3).
+5. **Yatırımın yılda yaklaşık %13'ü boşa gidiyor.** 2.500.000 TL'lik ERP yatırımına karşı yıllık 334.218 TL kayıp
+   (senaryo aralığı %11,8 – %15,0).
+6. **Tahmini tasarruf ≠ gerçekleşen tasarruf.** 9 Kasım'da düzeltilen barkod hatasında yıllık kayıp 70.933 TL'den
+   39.509 TL'ye indi: gerçekleşen tasarruf 31.423 TL, tahmin edilenin (49.653 TL) yaklaşık %63'ü.
 
 ---
 

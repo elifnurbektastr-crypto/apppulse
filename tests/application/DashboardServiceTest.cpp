@@ -95,11 +95,13 @@ struct Fixture {
     ImprovementPlanner planner{strategy};
     ScenarioAnalyzer scenarios{analytics};
     FakeStructureRepository structure{{makeModule(1, "Stok"), makeModule(2, "Fatura")}, {makeApplication(10'000.0)}};
+    FakeInterventionRepository interventions;
     FakeIssueRepository issues{{makeIssue(1, 1, "Zaman aşımı", 100.0),
                                 makeIssue(2, 2, "Karmaşık ekran", 0.0, IssueStatus::Acik, RootCause::KullanimZorlugu),
                                 makeIssue(3, 2, "Sessiz sorun", 50.0),
                                 makeIssue(4, 1, "Eski sorun", 10.0, IssueStatus::Cozuldu)}};
-    DashboardService dashboard{analytics, planner, scenarios, structure, issues};
+    ImpactReportService impact{analytics, attempts, issues, interventions};
+    DashboardService dashboard{analytics, planner, scenarios, impact, structure, issues};
 };
 
 } // namespace
@@ -279,7 +281,9 @@ TEST(DashboardServiceTest, NoInvestmentMeansNoLeakage)
     ScenarioAnalyzer scenarios{analytics};
     FakeStructureRepository structure{{makeModule(1, "Stok")}, {makeApplication(std::nullopt)}};
     FakeIssueRepository issues{{}};
-    DashboardService dashboard{analytics, planner, scenarios, structure, issues};
+    FakeInterventionRepository interventions;
+    ImpactReportService impact{analytics, attempts, issues, interventions};
+    DashboardService dashboard{analytics, planner, scenarios, impact, structure, issues};
 
     const DashboardData data = dashboard.build(kApp, std::nullopt, kStart, kEnd, kAssumptions);
     EXPECT_FALSE(data.investmentTl.has_value());

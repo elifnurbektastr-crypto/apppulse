@@ -4,8 +4,10 @@
 #include "domain/Issue.h"
 #include "domain/TaskBaseline.h"
 #include "infrastructure/DatabaseError.h"
+#include "domain/Intervention.h"
 #include "infrastructure/SimulatorAdapter.h"
 #include "infrastructure/SqliteAssumptionsRepository.h"
+#include "infrastructure/SqliteInterventionRepository.h"
 #include "infrastructure/SqliteDatabase.h"
 #include "infrastructure/SqliteStatement.h"
 #include "infrastructure/SqliteIssueRepository.h"
@@ -55,12 +57,15 @@ DemoSummary seedDemoScenario(SqliteDatabase& database, unsigned seed)
     Module stock(summary.applicationId, "Stok");
     Module invoice(summary.applicationId, "Fatura");
     Module purchase(summary.applicationId, "Satın Alma");
+    Module shipping(summary.applicationId, "Sevkiyat");   // Tampon: önce/sonra demosu
     structure.save(stock);
     structure.save(invoice);
     structure.save(purchase);
+    structure.save(shipping);
     summary.modules = {{*stock.id(), stock.name()},
                        {*invoice.id(), invoice.name()},
-                       {*purchase.id(), purchase.name()}};
+                       {*purchase.id(), purchase.name()},
+                       {*shipping.id(), shipping.name()}};
 
     // --- Sorunlar (onaylanan senaryo tablosu) -----------------------------------
     SqliteIssueRepository issues(database);
@@ -72,6 +77,20 @@ DemoSummary seedDemoScenario(SqliteDatabase& database, unsigned seed)
         "arayüz", RootCause::KullanimZorlugu, 5'000.0, 0.3, 0.5, 0.7);
     const std::int64_t processIssue = saveIssue(issues, *purchase.id(), "Onay akışı süreçle uyumsuz",
         "süreç", RootCause::SurecUyumsuzlugu, 15'000.0, 0.3, 0.5, 0.7);
+
+    // Tampon (önce/sonra): 9 Kasım'da düzeltilmiş bir sorun. Tahmini giderilebilir oran
+    // 0,7; simülasyonda ise hata sıklığı 0,30 -> 0,15 düşüyor (kabaca yarısı), yani
+    // gerçekleşen tasarruf tahminin altında kalacak: "tahmin ≠ gerçekleşen".
+    const std::int64_t barcodeIssue = saveIssue(issues, *shipping.id(), "Barkod okuyucu hatası",
+        "donanım", RootCause::TeknikHata, 8'000.0, 0.5, 0.7, 0.85);
+    {
+        Issue solved = *issues.findById(barcodeIssue);
+        solved.setStatus(IssueStatus::Cozuldu);   // çözüldü: öncelik listesine girmez
+        issues.save(solved);
+    }
+    SqliteInterventionRepository interventions(database);
+    Intervention fix(barcodeIssue, kDemoInterventionDate, std::string("Barkod okuyucu sürücüsü güncellendi"));
+    interventions.save(fix);
 
     // --- Varsayımlar ve manuel beklenen süre ----------------------------------
     SqliteAssumptionsRepository assumptions(database);
@@ -99,6 +118,21 @@ DemoSummary seedDemoScenario(SqliteDatabase& database, unsigned seed)
     summary.sourceName = simulator.sourceName();
 
     std::vector<TaskAttempt> attempts = simulator.fetchAttempts(kDemoHistoryStart, kDemoAnalysisEnd);
+
+    // Sevkiyat modülü AYRI bir simülatörden ve AYRI bir tohumla üretilir. Neden?
+    // Tüm profiller tek bir rastgele sayı akışını paylaşıyor; listeye yeni profil
+    // eklemek, diğer modüllerin rastgele sayılarını da kaydırırdı ve mevcut üç
+    // modülün bütün rakamları (ve onları sabitleyen testler) değişirdi.
+    SimulationSettings shippingSettings;
+    shippingSettings.seed = seed + 1;
+    const SimulatorAdapter shippingSimulator(
+        {{*shipping.id(), "irsaliye_kesme", 10.0, 20,
+          {{barcodeIssue, FrictionKind::Hata, 0.30, 0.30, 0.10, kDemoInterventionDate, 0.15}}}},
+        shippingSettings);
+    std::vector<TaskAttempt> shippingAttempts = shippingSimulator.fetchAttempts(kDemoHistoryStart, kDemoAnalysisEnd);
+    for (TaskAttempt& attempt : shippingAttempts) {
+        attempts.push_back(std::move(attempt));   // taşı: TaskAttempt kopyalanamaz
+    }
     summary.attemptCount = attempts.size();
 
     // Hız: Her save kendi transaction'ı; dosya veritabanında her COMMIT diske
@@ -165,6 +199,7 @@ DemoSummary openOrCreateDemo(SqliteDatabase& database, const std::string& schema
 DemoSummary recreateDemo(SqliteDatabase& database, unsigned seed)
 {
     // Yabancı anahtarlar yüzünden sıra önemli: önce "çocuk" tablolar, sonra "ebeveynler".
+    // (intervention, issue'dan önce silinmeli: yabancı anahtar.)
     database.execute(
         "DELETE FROM usage_event;"
         "DELETE FROM intervention;"

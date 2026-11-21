@@ -20,6 +20,7 @@
 #include "application/TimeBasedCostCalculator.h"
 #include "infrastructure/DatabaseError.h"
 #include "infrastructure/SqliteAssumptionsRepository.h"
+#include "infrastructure/SqliteInterventionRepository.h"
 #include "infrastructure/SqliteIssueRepository.h"
 #include "infrastructure/SqliteStructureRepository.h"
 #include "infrastructure/SqliteTaskAttemptRepository.h"
@@ -55,7 +56,9 @@ std::vector<DashboardRow> companyWidePlan(SqliteDatabase& db, const DemoSummary&
     const NetBenefitStrategy strategy;
     const ImprovementPlanner planner(strategy);
     const ScenarioAnalyzer scenarios(analytics);
-    const DashboardService dashboard(analytics, planner, scenarios, structure, issues);
+    const SqliteInterventionRepository interventionRepository(db);
+    const ImpactReportService impact(analytics, attempts, issues, interventionRepository);
+    const DashboardService dashboard(analytics, planner, scenarios, impact, structure, issues);
     const Assumptions assumptions = *SqliteAssumptionsRepository(db).findByOrganization(demo.organizationId);
 
     return dashboard.build(demo.applicationId, std::nullopt, kDemoAnalysisStart, kDemoAnalysisEnd, assumptions)
@@ -99,8 +102,9 @@ protected:
 
 TEST_F(DemoScenarioTest, SeedsStructureIssuesAndAttempts)
 {
-    EXPECT_EQ(3u, demo_->modules.size());
-    EXPECT_EQ(4, queryInt(*db_, "SELECT COUNT(*) FROM issue"));
+    EXPECT_EQ(4u, demo_->modules.size());                        // + Sevkiyat (önce/sonra demosu)
+    EXPECT_EQ(5, queryInt(*db_, "SELECT COUNT(*) FROM issue"));  // + Barkod okuyucu hatası (çözüldü)
+    EXPECT_EQ(1, queryInt(*db_, "SELECT COUNT(*) FROM intervention"));
     EXPECT_GT(demo_->attemptCount, 3000u);
     EXPECT_EQ(static_cast<std::int64_t>(demo_->attemptCount), queryInt(*db_, "SELECT COUNT(*) FROM task_attempt"));
     EXPECT_EQ(1, queryInt(*db_, "SELECT COUNT(*) FROM task_baseline WHERE method = 'MANUEL'"));
@@ -192,7 +196,9 @@ TEST_F(DemoScenarioTest, MostOfTheClassifiedLossIsNotTechnical)
     const NetBenefitStrategy strategy;
     const ImprovementPlanner planner(strategy);
     const ScenarioAnalyzer scenarios(analytics);
-    const DashboardService dashboard(analytics, planner, scenarios, structure, issues);
+    const SqliteInterventionRepository interventionRepository(*db_);
+    const ImpactReportService impact(analytics, attempts, issues, interventionRepository);
+    const DashboardService dashboard(analytics, planner, scenarios, impact, structure, issues);
     const Assumptions assumptions = *SqliteAssumptionsRepository(*db_).findByOrganization(demo_->organizationId);
 
     const DashboardData data =
@@ -201,11 +207,34 @@ TEST_F(DemoScenarioTest, MostOfTheClassifiedLossIsNotTechnical)
     EXPECT_GT(*data.nonTechnicalShare, 0.5);
 
     // İş birimi 5 (aynı kurulumu kullanmak için burada): ERP yatırımı 2.500.000 TL.
-    // Plan: 273.932 / 2.500.000 ≈ %11,0; aralık ≈ %9,6 – %12,3.
+    // Tampon'da Sevkiyat modülü eklendi: toplam 334.218 / 2.500.000 ≈ %13,4; aralık ≈ %11,8 – %15,0.
+    // (İlk dört sorunun rakamları değişmedi; yalnızca toplama yeni modülün kaybı eklendi.)
     ASSERT_TRUE(data.leakage.has_value());
-    EXPECT_NEAR(0.1096, data.leakage->expected, 0.001);
-    EXPECT_NEAR(0.0963, data.leakage->pessimistic, 0.001);
-    EXPECT_NEAR(0.1228, data.leakage->optimistic, 0.001);
+    EXPECT_NEAR(0.1337, data.leakage->expected, 0.001);
+    EXPECT_NEAR(0.1176, data.leakage->pessimistic, 0.001);
+    EXPECT_NEAR(0.1498, data.leakage->optimistic, 0.001);
+
+    // Tampon: önce/sonra. Barkod hatası 9 Kasım'da düzeltildi; tahminin ~%63'ü gerçekleşti.
+    ASSERT_EQ(1u, data.interventions.size());
+    const InterventionImpact& barcode = data.interventions.front();
+    EXPECT_EQ("Barkod okuyucu hatası", barcode.issueTitle);
+    EXPECT_TRUE(barcode.sufficientData);
+    EXPECT_DOUBLE_EQ(30.0, barcode.beforeDays);
+    EXPECT_DOUBLE_EQ(22.0, barcode.afterDays);   // veri 1 Aralık'ta bitiyor
+    EXPECT_LT(barcode.afterAnnualLossTl, barcode.beforeAnnualLossTl);
+    ASSERT_TRUE(barcode.realizationRate.has_value());
+    EXPECT_NEAR(0.63, *barcode.realizationRate, 0.02);
+    EXPECT_LT(*barcode.realizationRate, 1.0);    // "tahmini tasarruf ≠ gerçekleşen tasarruf"
+}
+
+TEST_F(DemoScenarioTest, SolvedIssueIsNotInThePriorityList)
+{
+    // Çözülmüş (COZULDU) barkod sorunu öncelik listesine girmez; hikâyenin dört sorunu aynen kalır.
+    const std::vector<DashboardRow> rows = companyWidePlan(*db_, *demo_);
+    EXPECT_EQ(4u, rows.size());
+    EXPECT_EQ(rows.end(), std::find_if(rows.begin(), rows.end(), [](const DashboardRow& r) {
+        return r.item.title == "Barkod okuyucu hatası";
+    }));
 }
 
 TEST_F(DemoScenarioTest, OpenOrCreateSeedsOnceThenReusesExistingData)
@@ -218,7 +247,7 @@ TEST_F(DemoScenarioTest, OpenOrCreateSeedsOnceThenReusesExistingData)
     EXPECT_EQ(first.organizationId, second.organizationId);
     EXPECT_EQ(first.applicationId, second.applicationId);
     EXPECT_EQ(first.attemptCount, second.attemptCount);
-    EXPECT_EQ(3u, second.modules.size());
+    EXPECT_EQ(4u, second.modules.size());
     EXPECT_EQ(kDemoOrganizationName, second.organizationName);
     EXPECT_EQ(1, queryInt(fresh, "SELECT COUNT(*) FROM organization"));   // iki kez kurulmadı
 }
