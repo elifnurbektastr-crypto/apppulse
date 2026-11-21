@@ -14,3 +14,14 @@ CMakeUserPresets.json
 
 # Araç günlükleri (örn. aqtinstall.log)
 *.log
+
+# graphify bilgi grafiği: Git kancaları (post-commit vb.) her commit'te yerelde yeniden
+# üretir. Depoya girmez: yaklaşık 3 MB üretilmiş çıktı ve içinde bu bilgisayara özgü
+# mutlak yollar var (.graphify_python, .graphify_root). Yeniden kurmak için: /graphify .
+graphify-out/
+
+# Claude Code yerel ayarları: graphify'ın PreToolUse kancaları bu bilgisayardaki
+# graphify.exe'nin mutlak yolunu (kullanıcı adı dahil) içerir; başka makinede çalışmaz.
+# Kuralların kendisi CLAUDE.md'de ve depoda. Başka makinede: graphify claude install
+.claude/settings.json
+.claude/settings.local.json
