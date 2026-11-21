@@ -33,6 +33,7 @@ add_library(apppulse_domain STATIC
     TaskAttempt.cpp
     Issue.h
     Issue.cpp
+    ITaskAttemptRepository.h
 )
 
 # PUBLIC: Bu kütüphaneyi kullanan herkes (testler, ileride core ve ui) de

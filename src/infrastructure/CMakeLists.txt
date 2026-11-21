@@ -33,6 +33,10 @@ target_sources(apppulse_core PRIVATE
     SqliteDatabase.cpp
     SqliteStatement.h
     SqliteStatement.cpp
+    SqliteTransaction.h
+    SqliteTransaction.cpp
+    SqliteTaskAttemptRepository.h
+    SqliteTaskAttemptRepository.cpp
 )
 
 # core'un kendi başlıkları için include yolu: "infrastructure/SqliteDatabase.h"

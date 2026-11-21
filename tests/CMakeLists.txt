@@ -38,7 +38,12 @@ add_executable(apppulse_tests
     domain/IssueTest.cpp
     infrastructure/SqliteDatabaseTest.cpp
     infrastructure/SqliteStatementTest.cpp
+    infrastructure/SqliteTransactionTest.cpp
+    infrastructure/SqliteTaskAttemptRepositoryTest.cpp
 )
+
+# Testlerin ortak yardımcıları için: #include "support/TestDatabase.h"
+target_include_directories(apppulse_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
 # Testler core'a (o da domain'e) ve GoogleTest'e bağlanır.
 # GTest::gtest_main: main() fonksiyonunu GoogleTest sağlar; biz sadece TEST yazarız.

@@ -1,42 +1,18 @@
 #include "infrastructure/SqliteDatabase.h"
 
 #include "infrastructure/DatabaseError.h"
-#include "infrastructure/SqliteStatement.h"
+#include "support/TestDatabase.h"
 
 #include <gtest/gtest.h>
 
-#include <cstdint>
 #include <filesystem>
-#include <fstream>
-#include <sstream>
-#include <stdexcept>
 #include <string>
 #include <type_traits>
 #include <utility>
 
 using namespace apppulse::infrastructure;
-
-namespace {
-
-std::string readFile(const std::string& path)
-{
-    std::ifstream in(path, std::ios::binary);
-    if (!in) {
-        throw std::runtime_error("Dosya okunamadı: " + path);
-    }
-    std::ostringstream content;
-    content << in.rdbuf();
-    return content.str();
-}
-
-std::int64_t queryCount(SqliteDatabase& db, const std::string& sql)
-{
-    SqliteStatement statement(db, sql);
-    statement.step();
-    return statement.getInt64(0);
-}
-
-} // namespace
+using apppulse::testing::queryInt;
+using apppulse::testing::readTextFile;
 
 // --- Temel işlemler ----------------------------------------------------------------
 
@@ -47,7 +23,7 @@ TEST(SqliteDatabaseTest, ExecuteAndLastInsertRowId)
     db.execute("INSERT INTO t (name) VALUES ('a'); INSERT INTO t (name) VALUES ('b');");
 
     EXPECT_EQ(2, db.lastInsertRowId());
-    EXPECT_EQ(2, queryCount(db, "SELECT COUNT(*) FROM t"));
+    EXPECT_EQ(2, queryInt(db, "SELECT COUNT(*) FROM t"));
 }
 
 TEST(SqliteDatabaseTest, ChangesReportsAffectedRows)
@@ -91,11 +67,11 @@ TEST(SqliteDatabaseTest, ProjectSchemaLoads)
 {
     // data/schema.sql gerçekten SQLite'ta çalışıyor mu? Yazım hatası varsa burada yakalanır.
     SqliteDatabase db(":memory:");
-    ASSERT_NO_THROW(db.execute(readFile(APPPULSE_SCHEMA_PATH)));
+    ASSERT_NO_THROW(db.execute(readTextFile(APPPULSE_SCHEMA_PATH)));
 
     // organization, application, module, task_attempt, task_baseline, issue,
     // usage_event, intervention, assumption, confidence_weight
-    EXPECT_EQ(10, queryCount(db, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table'"));
+    EXPECT_EQ(10, queryInt(db, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table'"));
 }
 
 TEST(SqliteDatabaseTest, SchemaCheckConstraintsMatchDomainRules)
@@ -103,7 +79,7 @@ TEST(SqliteDatabaseTest, SchemaCheckConstraintsMatchDomainRules)
     // Şemadaki tek-tablo kalıtımı kısıtı (Karar 4): FRICTION satırında
     // workaround alanları dolu olamaz. Domain'deki kuralın veritabanı karşılığı.
     SqliteDatabase db(":memory:");
-    db.execute(readFile(APPPULSE_SCHEMA_PATH));
+    db.execute(readTextFile(APPPULSE_SCHEMA_PATH));
     db.execute(
         "INSERT INTO organization (id, name) VALUES (1, 'Demo A.Ş.');"
         "INSERT INTO application (id, organization_id, name) VALUES (1, 1, 'ERP');"
@@ -144,7 +120,7 @@ TEST(SqliteDatabaseTest, FileDatabasePersistsAfterObjectIsDestroyed)
 
     {
         SqliteDatabase reopened(path);   // aynı dosyayı yeniden aç
-        EXPECT_EQ(1, queryCount(reopened, "SELECT COUNT(*) FROM t"));
+        EXPECT_EQ(1, queryInt(reopened, "SELECT COUNT(*) FROM t"));
     }
 
     // Bağlantı kapalı olduğu için dosya silinebilir olmalı. Windows açık dosyayı
