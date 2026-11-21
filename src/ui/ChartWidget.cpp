@@ -22,7 +22,8 @@ ChartWidget::ChartWidget(QWidget* parent)
 {
     // Fare düğmeye basılmadan da hareket olayı gelsin (üzerine gelince ipucu).
     setMouseTracking(true);
-    setMinimumHeight(160);
+    // En küçük yükseklik düşük tutulur: Grafik sekmeleri üstteki öncelik tablosundan yer çalmasın.
+    setMinimumHeight(110);
 }
 
 void ChartWidget::setTitle(const QString& title)

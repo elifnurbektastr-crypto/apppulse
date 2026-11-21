@@ -30,6 +30,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <vector>
 
 class QComboBox;
 class QDoubleSpinBox;
@@ -41,6 +42,7 @@ namespace apppulse::ui {
 
 class RankedBarChart;
 class DivergingRangeChart;
+class WeeklyTrendChart;
 
 // Panelin hangi veriyi gösterdiği (başlık şeridi ve hesap parametreleri).
 struct DataIdentity {
@@ -82,6 +84,7 @@ private:
     void saveAssumptions();
     void regenerateDemo();
     void changeRootCause(std::int64_t issueId, domain::RootCause cause);
+    void showImpactTrend(int row);   // önce/sonra tablosunda seçilen iyileştirmenin haftalık grafiği
 
     void showError(const QString& title, const QString& message);
 
@@ -112,6 +115,10 @@ private:
     QTableWidget* impactTable_ = nullptr;
     RankedBarChart* rootCauseChart_ = nullptr;
     DivergingRangeChart* netBenefitChart_ = nullptr;
+    WeeklyTrendChart* impactTrendChart_ = nullptr;
+    // Son hesaplanan önce/sonra sonuçları: tabloda satır seçilince grafik buradan çizilir
+    // (yeniden hesaplamaya gerek yok).
+    std::vector<application::InterventionImpact> interventions_;
     QLabel* nonTechnicalLabel_ = nullptr;
     QDoubleSpinBox* hourlyCost_ = nullptr;
     QDoubleSpinBox* slownessThreshold_ = nullptr;

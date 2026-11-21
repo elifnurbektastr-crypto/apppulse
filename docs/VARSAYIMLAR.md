@@ -189,3 +189,22 @@
 - **Korelasyon nedensellik değildir:** Hatalı denemelerin daha uzun sürmesi, sürenin tamamen
   o hatadan kaynaklandığını kanıtlamaz.
 - **Demo verileri simüle edilmiştir** ve öyle etiketlenir.
+
+## 14. Grafikler (gösterim kuralları)
+
+Grafikler yeni bir hesap yapmaz; tablolardaki rakamları gösterir. Her grafiğin sayısal karşılığı yanındaki tabloda
+ve fareyle üzerine gelince çıkan ipucunda vardır.
+
+| Grafik | Sekme | Biçim | Neden bu biçim? |
+|---|---|---|---|
+| Kök nedene göre kayıp | Kök nedene göre kayıp | Büyükten küçüğe yatay çubuklar, tek renk | Parçaları karşılaştırmak için aynı tabandan başlayan çubuklar pastadan doğru okunur. |
+| İlk yıl net fayda | Net fayda | Sıfırın iki yanına çubuklar + kötümser–iyimser aralık çizgisi | Artı/eksi (kârlı/zararlı) bir yön bilgisidir; aralık, sonucun ne kadar kesin olduğunu gösterir. |
+| Haftalık kayıp | Önce / sonra | Çizgi + iyileştirme tarihinde dikey işaret | Zaman içindeki eğilim; işaretten sonraki kısım vurgulu, öncesi gri. |
+
+- **Eksenler sıfırdan başlar** ve "yuvarlak" değerlere genişletilir (`ChartScale`). Kesik eksen, farkları
+  olduğundan büyük gösterirdi.
+- **Renkler ölçülerek seçildi** (renk körlüğü simülasyonu ve zemine karşıtlık; doğrulama aracıyla):
+  mavi `#2a78d6` (tek seri / kârlı / iyileştirme sonrası), kırmızı `#e34948` (zararlı), gri `#898781` (bağlam).
+  Renk hiçbir zaman tek başına anlam taşımaz: lejant, değer yazıları, ipucu ve tablo aynı bilgiyi verir.
+- Metinler seri renginde yazılmaz; yalnızca çubuk, çizgi ve noktalar renklidir.
+- Panel açık temada çalışır; grafikler de yalnızca açık tema için ayarlanmıştır.

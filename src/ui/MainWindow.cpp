@@ -4,6 +4,7 @@
 #include "application/IssueClassification.h"
 #include "ui/DivergingRangeChart.h"
 #include "ui/RankedBarChart.h"
+#include "ui/WeeklyTrendChart.h"
 #include "ui/UiText.h"
 
 #include <QAction>
@@ -263,14 +264,24 @@ void MainWindow::buildUi()
     insights->addTab(rootCausePage, QStringLiteral("Kök nedene göre kayıp"));
 
     // Tampon: Uygulanan iyileştirmeler önce/sonra. "Tahmini tasarruf ≠ gerçekleşen tasarruf."
+    // Grafik üstte (eğilim), tablo altta (rakamlar). Tabloda seçilen satırın grafiği çizilir.
     auto* impactPage = new QWidget;
     auto* impactLayout = new QVBoxLayout(impactPage);
+    impactTrendChart_ = new WeeklyTrendChart;
+    impactTrendChart_->setLegend(QStringLiteral("Düzeltmeden önce"), QStringLiteral("Düzeltmeden sonra"));
+    impactTrendChart_->setEmptyText(QStringLiteral("Seçili modüllerde uygulanmış iyileştirme yok"));
+    impactLayout->addWidget(impactTrendChart_, 3);
     impactTable_ = createTable({QStringLiteral("Sorun"), QStringLiteral("Uygulama"),
                                 QStringLiteral("Önce (TL/yıl)"), QStringLiteral("Sonra (TL/yıl)"),
                                 QStringLiteral("Gerçekleşen tasarruf"), QStringLiteral("Tahmini tasarruf"),
                                 QStringLiteral("Gerçekleşme")});
     impactTable_->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
-    impactLayout->addWidget(impactTable_);
+    impactTable_->setSelectionBehavior(QAbstractItemView::SelectRows);
+    impactTable_->setSelectionMode(QAbstractItemView::SingleSelection);
+    impactTable_->setMaximumHeight(80);    // genelde 1-2 satır (fazlası kaydırılır); yeri grafik alsın
+    connect(impactTable_, &QTableWidget::itemSelectionChanged, this,
+            [this] { showImpactTrend(impactTable_->currentRow()); });
+    impactLayout->addWidget(impactTable_, 1);
     auto* impactNote = new QLabel(QStringLiteral(
         "Pencereler: uygulama tarihinden önceki ve sonraki 30'ar gün (veri yetmezse kısalır). "
         "Önce/sonra farkı bir korelasyondur, kesin neden değildir: aynı dönemde başka değişiklikler de olmuş olabilir."));
@@ -628,6 +639,15 @@ void MainWindow::refresh()
     impactTable_->resizeColumnsToContents();
     impactTable_->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
 
+    // Grafik: ilk satır seçili başlar (seçim değişince itemSelectionChanged grafiği çizer).
+    interventions_ = view.interventions;
+    if (interventions_.empty()) {
+        showImpactTrend(-1);
+    } else {
+        impactTable_->selectRow(0);
+        showImpactTrend(0);   // seçim zaten 0 idiyse sinyal gelmez; yine de çiz
+    }
+
     // Pay, sorunlara atanmış kayba göredir; sorunu belirsiz kaybın nedeni bilinmez.
     nonTechnicalLabel_->setText(
         view.nonTechnicalShare
@@ -707,6 +727,43 @@ void MainWindow::changeRootCause(std::int64_t issueId, RootCause cause)
     // tanımsız davranıştır (çökme). QueuedConnection: "Bu işi olay kuyruğuna koy,
     // mevcut sinyal tamamen bittikten sonra çalıştır."
     QMetaObject::invokeMethod(this, [this] { refresh(); }, Qt::QueuedConnection);
+}
+
+void MainWindow::showImpactTrend(int row)
+{
+    if (row < 0 || row >= static_cast<int>(interventions_.size())) {
+        impactTrendChart_->setTitle(QStringLiteral("Haftalık kayıp"));
+        impactTrendChart_->setSeries({}, 0.0, QString());
+        return;
+    }
+    const InterventionImpact& impact = interventions_[static_cast<std::size_t>(row)];
+    impactTrendChart_->setTitle(QStringLiteral("Haftalık kayıp: %1 (TL, güven ağırlıklı, tam haftalar)")
+                                    .arg(toQString(impact.issueTitle)));
+
+    constexpr double kMinutesPerWeek = 7.0 * 24.0 * 60.0;
+    std::vector<WeeklyTrendChart::Point> points;
+    for (const WeeklyLoss& week : impact.weekly) {
+        WeeklyTrendChart::Point point;
+        point.axisLabel = formatDate(week.weekStart).left(5);   // "09.11"
+        point.value = week.weightedLossTl;
+        point.afterEvent = !(week.weekStart < impact.appliedAt);
+        point.tooltip = QStringLiteral("Hafta %1 – %2\nKayıp: %3\nModüldeki deneme: %4\n%5")
+                            .arg(formatDate(week.weekStart),
+                                 formatDate(week.weekStart.plusMinutes(kMinutesPerWeek - 1.0)),
+                                 formatTl(week.weightedLossTl), QString::number(week.attempts),
+                                 point.afterEvent ? QStringLiteral("Düzeltmeden sonra")
+                                                  : QStringLiteral("Düzeltmeden önce"));
+        points.push_back(std::move(point));
+    }
+    // İşaretin yeri hafta cinsinden: ilk haftanın başından uygulama tarihine geçen süre / 7 gün.
+    const double eventPosition = impact.weekly.empty()
+        ? -1.0
+        : impact.weekly.front().weekStart.minutesUntil(impact.appliedAt) / kMinutesPerWeek;
+    QString eventLabel = QStringLiteral("Düzeltildi: ") + formatDate(impact.appliedAt);
+    if (impact.note) {
+        eventLabel += QStringLiteral(" — ") + toQString(*impact.note);
+    }
+    impactTrendChart_->setSeries(std::move(points), eventPosition, eventLabel);
 }
 
 void MainWindow::showError(const QString& title, const QString& message)

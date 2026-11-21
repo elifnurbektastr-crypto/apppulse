@@ -24,9 +24,10 @@ bırakıp başka araca (Excel vb.) kaçtığını görünür yapar ve **hangi d�
 | 4 — Geri ödeme süresi | Üç senaryolu geri ödeme süresi, panelde geri ödemeye göre sıralama | ✅ Tamam |
 | 5 — Yatırım sızıntısı | Yıllık kayıp / yatırım tutarı (senaryo aralığıyla), modül katkısı, panelden girilebilen yatırım | ✅ Tamam |
 | Tampon — önce/sonra | Uygulanan iyileştirmelerin gerçekleşen ve tahmini tasarrufu, gerçekleşme oranı | ✅ Tamam |
-| Tampon — kalanlar | Grafikler, CSV dışa aktarma, şüpheli kaçış teyidi, karşılaştırmalı kontrol, sunum provası | ⏳ Sırada |
+| Tampon — grafikler | Kök neden çubukları, net fayda (aralıklı), haftalık önce/sonra çizgisi; fareyle ipucu | ✅ Tamam |
+| Tampon — kalanlar | CSV dışa aktarma, şüpheli kaçış teyidi, karşılaştırmalı kontrol, sunum provası | ⏳ Sırada |
 
-283 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
+292 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
 
 **Demonun ana mesajları:**
 1. **En pahalı sorun en öncelikli olan değildir.** Demo verisinde "Stok kaydında zaman aşımı" yıllık kaybı en yüksek
@@ -92,6 +93,9 @@ Panelde denenebilecekler:
   "Eğitim ver" olur, net fayda (öncelik) değişmez, kök neden dağılımı güncellenir.
 - **Sorunlar sekmesi:** Tüm açık sorunlar yıllık kayba göre sıralı; son sütun öncelik listesindeki yerini gösterir
   (en pahalı sorun 3. sırada).
+- **Grafikler:** "Net fayda" sekmesinde hangi düzeltmenin her senaryoda kârlı olduğunu, "Önce / sonra" sekmesinde
+  barkod hatasının haftalık kaybının 9 Kasım'dan sonra düştüğünü gör. Çubuk ya da noktanın üzerine gelince kesin
+  değerler çıkar. Grafik kuralları: [`docs/VARSAYIMLAR.md`](docs/VARSAYIMLAR.md) Bölüm 14.
 - **Modül filtresi:** Tek bir modülün göstergeleri ve önceliği (sızıntı kartı o modülün katkısını gösterir).
 - **Yatırım tutarını sil:** "Yatırım tutarı" alanını boşalt → kaydet. Sızıntı kartı "girilmemiş" der; tutar uydurulmaz.
 - **Sırala: Geri ödeme süresi:** En hızlı geri ödenen üstte; "ÖNERİLİR" etiketleri değişmez. Geri ödeme hücresinin
@@ -144,6 +148,7 @@ ui ──▶ application ──▶ domain ◀── infrastructure
 | **RAII** | `SqliteDatabase` (elle, Rule of Five), `SqliteStatement` (`unique_ptr` + özel silici, Rule of Zero), `SqliteTransaction` (commit edilmezse ROLLBACK) | Kaynaklar her durumda, istisna fırlasa bile, otomatik bırakılır. |
 | **Akıllı işaretçi / tek sahiplik** | `TaskAttempt` olaylarını `unique_ptr` ile sahiplenir; kopyalanamaz, taşınabilir | "Kim siler?" sorusu tasarımla cevaplanır. |
 | **Özel istisna sınıfları** | `DomainError` (iş kuralı), `DatabaseError` (altyapı) | Üst katman hata türlerini ayırabilir. |
+| **Template Method** | `ChartWidget` ← `RankedBarChart`, `DivergingRangeChart`, `WeeklyTrendChart` | Zemin, başlık, boş durum ve ipucu akışı tabanda bir kez yazılır; her grafik yalnızca kendi çizimini yazar. |
 | **Kompozisyon kökü** | `src/ui/main.cpp`, `src/demo/main.cpp` | Somut sınıflar tek yerde bağlanır. |
 | **Tablo ile eşleme (bilinçli olarak kalıtım YOK)** | `RootCauseAdvisor` (kök neden → aksiyon), `Enums.cpp` | Davranış farkı yok, yalnızca farklı metin/sorumlu var; gereksiz desen eklenmedi. |
 

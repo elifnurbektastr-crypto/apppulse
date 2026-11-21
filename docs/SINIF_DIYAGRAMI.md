@@ -245,8 +245,10 @@ classDiagram
     note for ChartWidget "Template Method: akis tabanda, cizim alt sinifta"
     ChartWidget <|-- RankedBarChart
     ChartWidget <|-- DivergingRangeChart
+    ChartWidget <|-- WeeklyTrendChart
     MainWindow *-- RankedBarChart
     MainWindow *-- DivergingRangeChart
+    MainWindow *-- WeeklyTrendChart
 ```
 
 `DemoScenario` (fonksiyonlar: `seedDemoScenario`, `openOrCreateDemo`, `recreateDemo`) simülatörü ve depoları kullanarak
