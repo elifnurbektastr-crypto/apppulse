@@ -214,6 +214,13 @@ TEST_F(DemoScenarioTest, MostOfTheClassifiedLossIsNotTechnical)
     EXPECT_NEAR(0.1176, data.leakage->pessimistic, 0.001);
     EXPECT_NEAR(0.1498, data.leakage->optimistic, 0.001);
 
+    // Sorunlar sekmesi: dört açık sorunun hepsi, yıllık kayba göre. En pahalısı (zaman aşımı)
+    // öncelik listesinde 3. sırada: "en pahalı ≠ en öncelikli".
+    ASSERT_EQ(4u, data.issuesByLoss.size());
+    EXPECT_EQ("Stok kaydında zaman aşımı", data.issuesByLoss.front().item.title);
+    EXPECT_EQ("Onay akışı süreçle uyumsuz", data.issuesByLoss.back().item.title);
+    EXPECT_EQ("Stok kaydında zaman aşımı", data.priorities[2].item.title);
+
     // Tampon: önce/sonra. Barkod hatası 9 Kasım'da düzeltildi; tahminin ~%63'ü gerçekleşti.
     ASSERT_EQ(1u, data.interventions.size());
     const InterventionImpact& barcode = data.interventions.front();

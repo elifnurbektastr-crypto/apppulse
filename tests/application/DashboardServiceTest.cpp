@@ -136,14 +136,16 @@ TEST(DashboardServiceTest, CompanyWidePrioritiesAcrossModules)
     EXPECT_FALSE(data.priorities[2].item.recommended);
 }
 
-TEST(DashboardServiceTest, MostExpensiveOnlyIncludesIssuesWithLoss)
+TEST(DashboardServiceTest, IssuesByLossListsAllOpenIssuesByAnnualLoss)
 {
     const Fixture f;
     const DashboardData data = f.dashboard.build(kApp, std::nullopt, kStart, kEnd, kAssumptions);
 
-    ASSERT_EQ(2u, data.mostExpensive.size());            // #3'ün kaybı yok
-    EXPECT_EQ(1, data.mostExpensive[0].item.issueId);    // 821,25
-    EXPECT_EQ(2, data.mostExpensive[1].item.issueId);    // 547,5
+    ASSERT_EQ(3u, data.issuesByLoss.size());             // tüm açık sorunlar (#4 çözüldü)
+    EXPECT_EQ(1, data.issuesByLoss[0].item.issueId);     // 821,25
+    EXPECT_EQ(2, data.issuesByLoss[1].item.issueId);     // 547,5
+    EXPECT_EQ(3, data.issuesByLoss[2].item.issueId);     // kaybı yok: en sonda
+    EXPECT_DOUBLE_EQ(0.0, data.issuesByLoss[2].item.annualizedWeightedLossTl);
 }
 
 TEST(DashboardServiceTest, ModuleFilterLimitsEverything)
@@ -170,7 +172,10 @@ TEST(DashboardServiceTest, NoLossMeansNoRatios)
     EXPECT_FALSE(data.weightedToRawRatio.has_value());
     EXPECT_FALSE(data.measuredShare.has_value());
     EXPECT_FALSE(data.nonTechnicalShare.has_value());
-    EXPECT_TRUE(data.mostExpensive.empty());
+    // Kayıp yoksa da sorunlar listelenir; eşit (0) kayıpta sıra sorun numarasına göre.
+    ASSERT_EQ(3u, data.issuesByLoss.size());
+    EXPECT_EQ(1, data.issuesByLoss[0].item.issueId);
+    EXPECT_EQ(3, data.issuesByLoss[2].item.issueId);
 }
 
 // --- İş birimi 3: senaryo aralıkları ------------------------------------------------

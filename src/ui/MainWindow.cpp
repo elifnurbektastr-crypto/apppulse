@@ -28,6 +28,7 @@
 #include <QVariant>
 #include <QVBoxLayout>
 
+#include <algorithm>
 #include <exception>
 #include <utility>
 
@@ -215,7 +216,7 @@ void MainWindow::buildUi()
     priorityLayout->addWidget(formula);
     root->addWidget(priorityBox, 3);   // 3: dikeyde en çok yeri bu alan alsın
 
-    // --- 4. Alt satır: sekmeler (en pahalı 3 | kök neden | önce/sonra) | varsayımlar ---
+    // --- 4. Alt satır: sekmeler (sorunlar | kök neden | önce/sonra) | varsayımlar ---
     // Neden sekme? Her yeni çözümleme (İş birimi 2, Tampon, ileride grafikler) yan yana
     // bir kutu daha ekleyince ekran sığmıyordu. Sekmeler alanı paylaştırır; varsayımlar
     // formu her zaman görünür kalır (rakamları değiştiren şey o).
@@ -225,10 +226,11 @@ void MainWindow::buildUi()
     auto* expensivePage = new QWidget;
     auto* expensiveLayout = new QVBoxLayout(expensivePage);
     expensiveTable_ = createTable({QStringLiteral("#"), QStringLiteral("Modül"), QStringLiteral("Sorun"),
-                                   QStringLiteral("Yıllık kayıp")});
+                                   QStringLiteral("Kök neden"), QStringLiteral("Yıllık kayıp"),
+                                   QStringLiteral("Öncelik listesinde")});
     expensiveTable_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
     expensiveLayout->addWidget(expensiveTable_);
-    insights->addTab(expensivePage, QStringLiteral("En pahalı 3 sorun"));
+    insights->addTab(expensivePage, QStringLiteral("Sorunlar (yıllık kayba göre)"));
 
     // İş birimi 2: Kayıp hangi tür nedenden geliyor? Kimin işi?
     // Grafik solda (tek bakışta "en çok nereden?"), tablo sağda (kesin rakamlar ve aksiyon).
@@ -508,14 +510,22 @@ void MainWindow::refresh()
     priorityTable_->resizeColumnsToContents();
     priorityTable_->horizontalHeader()->setStretchLastSection(true);
 
-    // --- En pahalı 3 ------------------------------------------------------------
-    expensiveTable_->setRowCount(static_cast<int>(view.mostExpensive.size()));
-    for (int row = 0; row < static_cast<int>(view.mostExpensive.size()); ++row) {
-        const DashboardRow& r = view.mostExpensive[static_cast<std::size_t>(row)];
+    // --- Tüm sorunlar, yıllık kayba göre ----------------------------------------
+    // Son sütun, sorunun yukarıdaki öncelik listesindeki yeri: "en pahalı ≠ en öncelikli"
+    // yan yana görünsün. Öncelik listesi seçili sıralamaya (net fayda / geri ödeme) göredir.
+    expensiveTable_->setRowCount(static_cast<int>(view.issuesByLoss.size()));
+    for (int row = 0; row < static_cast<int>(view.issuesByLoss.size()); ++row) {
+        const DashboardRow& r = view.issuesByLoss[static_cast<std::size_t>(row)];
         expensiveTable_->setItem(row, 0, numberItem(QString::number(row + 1)));
         expensiveTable_->setItem(row, 1, textItem(toQString(r.moduleName)));
         expensiveTable_->setItem(row, 2, textItem(toQString(r.item.title)));
-        expensiveTable_->setItem(row, 3, numberItem(formatTl(r.item.annualizedWeightedLossTl)));
+        expensiveTable_->setItem(row, 3, textItem(rootCauseLabel(r.item.rootCause)));
+        expensiveTable_->setItem(row, 4, numberItem(formatTl(r.item.annualizedWeightedLossTl)));
+
+        const auto inPlan = std::find_if(view.priorities.begin(), view.priorities.end(),
+            [&r](const DashboardRow& p) { return p.item.issueId == r.item.issueId; });
+        const int priorityRank = static_cast<int>(inPlan - view.priorities.begin()) + 1;
+        expensiveTable_->setItem(row, 5, numberItem(QString::number(priorityRank) + QStringLiteral(". sırada")));
     }
     expensiveTable_->resizeColumnsToContents();
     expensiveTable_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);

@@ -13,7 +13,7 @@
 //   - göstergeler: yıllık kayıp, dönem kaybı (saat), veri güvenilirliği,
 //     sınıflandırılmamış kayıp
 //   - şirket geneli (ya da tek modül) öncelik listesi
-//   - en pahalı 3 sorun (yıllık kayba göre)
+//   - tüm açık sorunlar yıllık kayba göre (önceden "en pahalı 3")
 //   - kök nedene göre kayıp dağılımı ve teknik olmayan kayıp payı (İş birimi 2)
 //   - üç senaryolu kayıp ve net fayda aralıkları, sağlamlık etiketi (İş birimi 3)
 //   - yatırım sızıntısı oranı ve aralığı (İş birimi 5)
@@ -74,7 +74,7 @@ struct DashboardData {
     double unclassifiedAnnualizedLossTl = 0.0;
 
     std::vector<DashboardRow> priorities;            // öncelik sırasında
-    std::vector<DashboardRow> mostExpensive;         // en fazla 3; yıllık kayba göre, kaybı > 0 olanlar
+    std::vector<DashboardRow> issuesByLoss;          // tüm açık sorunlar, yıllık kayba göre (büyükten küçüğe)
 
     // Dört kök nedenin HEPSİ (kaybı 0 olsa da), yıllık kayba göre büyükten küçüğe.
     // Pay, SINIFLANDIRILMIŞ kayba (sorunlara atanmış kayıp) göredir; sorunu belirsiz
@@ -95,7 +95,6 @@ struct DashboardData {
 
 class DashboardService {
 public:
-    static constexpr std::size_t kMostExpensiveCount = 3;
 
     // Bağımlılıklara sahip değil (referans); onlar servisten uzun yaşamalı.
     DashboardService(const AnalyticsService& analytics, const ImprovementPlanner& planner,

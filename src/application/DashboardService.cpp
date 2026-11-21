@@ -114,18 +114,18 @@ DashboardData DashboardService::build(std::int64_t applicationId, std::optional<
         return a.item.issueId < b.item.issueId;
     });
 
-    // En pahalı 3: yalnızca kaybı olanlar, yıllık kayba göre.
-    // std::partial_sort: Yalnızca ilk N elemanı sıralar (tüm listeyi sıralamaktan ucuz).
-    std::vector<DashboardRow> withLoss;
-    std::copy_if(data.priorities.begin(), data.priorities.end(), std::back_inserter(withLoss),
-                 [](const DashboardRow& row) { return row.item.annualizedWeightedLossTl > 0.0; });
-    const std::size_t count = std::min(kMostExpensiveCount, withLoss.size());
-    std::partial_sort(withLoss.begin(), withLoss.begin() + static_cast<std::ptrdiff_t>(count), withLoss.end(),
-                      [](const DashboardRow& a, const DashboardRow& b) {
-                          return a.item.annualizedWeightedLossTl > b.item.annualizedWeightedLossTl;
-                      });
-    withLoss.resize(count);
-    data.mostExpensive = std::move(withLoss);
+    // Tüm açık sorunlar, yıllık kayba (şirkete maliyetine) göre büyükten küçüğe.
+    // (Önceden yalnızca "en pahalı 3" idi; kullanıcı isteğiyle tüm sorunlar.) Kaybı 0 olanlar
+    // da listelenir ve en sona düşer: "bu dönem kayıp ölçülmedi" de bir bilgidir.
+    // Eşit kayıpta sıra sorun numarasına göre: her yenilemede aynı sıra (kararlı görünüm).
+    // Öncelik sırası (net fayda) ile karşılaştırma panelde yapılır: en pahalı ≠ en öncelikli.
+    data.issuesByLoss = data.priorities;
+    std::sort(data.issuesByLoss.begin(), data.issuesByLoss.end(), [](const DashboardRow& a, const DashboardRow& b) {
+        if (a.item.annualizedWeightedLossTl != b.item.annualizedWeightedLossTl) {
+            return a.item.annualizedWeightedLossTl > b.item.annualizedWeightedLossTl;
+        }
+        return a.item.issueId < b.item.issueId;
+    });
 
     // Kök nedene göre dağılım (İş birimi 2). Dört nedenin hepsi listelenir: Kaybı 0
     // olan nedeni göstermek de bilgidir ("bu dönem süreç kaynaklı kayıp yok").

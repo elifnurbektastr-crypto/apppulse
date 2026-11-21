@@ -90,6 +90,8 @@ Panelde denenebilecekler:
   beklenen değerler değişmez; bazı sorunların sağlamlık etiketi değişebilir.
 - **Kök nedeni değiştir:** "Stok kaydında zaman aşımı" satırında Teknik hata → Eğitim eksiği. Önerilen aksiyon
   "Eğitim ver" olur, net fayda (öncelik) değişmez, kök neden dağılımı güncellenir.
+- **Sorunlar sekmesi:** Tüm açık sorunlar yıllık kayba göre sıralı; son sütun öncelik listesindeki yerini gösterir
+  (en pahalı sorun 3. sırada).
 - **Modül filtresi:** Tek bir modülün göstergeleri ve önceliği (sızıntı kartı o modülün katkısını gösterir).
 - **Yatırım tutarını sil:** "Yatırım tutarı" alanını boşalt → kaydet. Sızıntı kartı "girilmemiş" der; tutar uydurulmaz.
 - **Sırala: Geri ödeme süresi:** En hızlı geri ödenen üstte; "ÖNERİLİR" etiketleri değişmez. Geri ödeme hücresinin
