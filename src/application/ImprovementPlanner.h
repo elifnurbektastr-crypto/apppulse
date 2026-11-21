@@ -15,10 +15,11 @@
 // Veritabanına bağlı DEĞİL: Raporu ve sorunları parametre olarak alır; böylece
 // tamamen bellekte test edilir. Kim çağırırsa (ileride panel) veriyi o getirir.
 //
-// Kök nedene göre öneri metni ("teknik hata -> düzeltme" vb.) İş birimi 2'de eklenecek.
+// İş birimi 2: Her satır kök nedene göre önerilen aksiyonu taşır (RootCauseAdvisor).
 
 #include "application/IPrioritizationStrategy.h"
 #include "application/ModuleLossReport.h"
+#include "application/RootCauseAdvisor.h"
 #include "domain/Issue.h"
 
 #include <cstdint>
@@ -41,6 +42,9 @@ struct ImprovementRecommendation {
 
     bool recommended = false;                // puan > 0
     bool solutionCostMissing = false;        // maliyet 0: girilmemiş olabilir (uyarı)
+
+    // İş birimi 2: Kök nedene göre NE yapılmalı, KİM yapmalı (sıralamayı etkilemez).
+    RecommendedAction action;
 };
 
 struct ImprovementPlan {

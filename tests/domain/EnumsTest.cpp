@@ -44,6 +44,14 @@ TEST(EnumsTest, AllDataSourcesListIsComplete)
     EXPECT_EQ(DataSource::Dogrulanmis, kAllDataSources[3]);
 }
 
+TEST(EnumsTest, AllRootCausesListIsComplete)
+{
+    EXPECT_EQ(4u, kAllRootCauses.size());
+    for (RootCause cause : kAllRootCauses) {
+        EXPECT_EQ(cause, parseRootCause(toString(cause)));   // her biri geçerli bir değer
+    }
+}
+
 TEST(EnumsTest, EventTypeRoundTrip)
 {
     for (EventType value : {EventType::Friction, EventType::Workaround}) {

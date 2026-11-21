@@ -1,5 +1,6 @@
 #include "ui/MainWindow.h"
 
+#include "application/IssueClassification.h"
 #include "ui/UiText.h"
 
 #include <QAction>
@@ -35,7 +36,7 @@ namespace {
 
 // Öncelik tablosu sütunları (sıra = ekrandaki sıra)
 enum PriorityColumn {
-    ColRank, ColStatus, ColModule, ColIssue, ColRootCause, ColAnnualLoss,
+    ColRank, ColStatus, ColModule, ColIssue, ColRootCause, ColAction, ColOwner, ColAnnualLoss,
     ColRatio, ColSavings, ColCost, ColNetBenefit, ColWarning, PriorityColumnCount
 };
 
@@ -91,11 +92,12 @@ QTableWidget* createTable(const QStringList& headers)
 } // namespace (anonim)
 
 MainWindow::MainWindow(const DashboardService& dashboard, IAssumptionsRepository& assumptions,
-                       DataIdentity identity, DateTime periodStart, DateTime periodEnd,
-                       std::function<DataIdentity()> regenerate, QWidget* parent)
+                       IIssueRepository& issues, DataIdentity identity, DateTime periodStart,
+                       DateTime periodEnd, std::function<DataIdentity()> regenerate, QWidget* parent)
     : QMainWindow(parent)
     , dashboard_(dashboard)
     , assumptions_(assumptions)
+    , issues_(issues)
     , identity_(std::move(identity))
     , periodStart_(periodStart)
     , periodEnd_(periodEnd)
@@ -145,7 +147,8 @@ void MainWindow::buildUi()
     auto* priorityBox = new QGroupBox(QStringLiteral("Öncelik listesi — ilk yıl net faydaya göre"));
     auto* priorityLayout = new QVBoxLayout(priorityBox);
     priorityTable_ = createTable({QStringLiteral("#"), QStringLiteral("Durum"), QStringLiteral("Modül"),
-                                  QStringLiteral("Sorun"), QStringLiteral("Kök neden"),
+                                  QStringLiteral("Sorun"), QStringLiteral("Kök neden (değiştirilebilir)"),
+                                  QStringLiteral("Önerilen aksiyon"), QStringLiteral("Sorumlu"),
                                   QStringLiteral("Yıllık kayıp"), QStringLiteral("Oran"),
                                   QStringLiteral("Yıllık tasarruf"), QStringLiteral("Çözüm maliyeti"),
                                   QStringLiteral("Net fayda (ilk yıl)"), QStringLiteral("Uyarı")});
@@ -153,7 +156,8 @@ void MainWindow::buildUi()
     priorityLayout->addWidget(priorityTable_);
     auto* formula = new QLabel(QStringLiteral(
         "Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. "
-        "En pahalı sorun en öncelikli olmayabilir: ucuz ve etkili çözümler öne çıkar."));
+        "En pahalı sorun en öncelikli olmayabilir: ucuz ve etkili çözümler öne çıkar. "
+        "Kök neden önceliği değil, önerilen aksiyonu belirler."));
     formula->setStyleSheet("color: #666; font-size: 11px;");
     priorityLayout->addWidget(formula);
     root->addWidget(priorityBox, 3);   // 3: dikeyde en çok yeri bu alan alsın
@@ -168,6 +172,20 @@ void MainWindow::buildUi()
     expensiveTable_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
     expensiveLayout->addWidget(expensiveTable_);
     bottom->addWidget(expensiveBox, 1);
+
+    // İş birimi 2: Kayıp hangi tür nedenden geliyor? Kimin işi?
+    auto* rootCauseBox = new QGroupBox(QStringLiteral("Kök nedene göre kayıp (yıllık)"));
+    auto* rootCauseLayout = new QVBoxLayout(rootCauseBox);
+    rootCauseTable_ = createTable({QStringLiteral("Kök neden"), QStringLiteral("Yıllık kayıp"),
+                                   QStringLiteral("Pay"), QStringLiteral("Sorun"),
+                                   QStringLiteral("Önerilen aksiyon")});
+    rootCauseTable_->horizontalHeader()->setSectionResizeMode(4, QHeaderView::Stretch);
+    rootCauseLayout->addWidget(rootCauseTable_);
+    nonTechnicalLabel_ = new QLabel;
+    nonTechnicalLabel_->setWordWrap(true);
+    nonTechnicalLabel_->setStyleSheet("font-weight: bold; color: #1d2b4f;");
+    rootCauseLayout->addWidget(nonTechnicalLabel_);
+    bottom->addWidget(rootCauseBox, 1);
 
     auto* assumptionsBox = new QGroupBox(QStringLiteral("Varsayımlar (bilimsel sabit değil, değiştirilebilir)"));
     auto* form = new QFormLayout(assumptionsBox);
@@ -296,6 +314,26 @@ void MainWindow::refresh()
         priorityTable_->setItem(row, ColModule, textItem(toQString(r.moduleName)));
         priorityTable_->setItem(row, ColIssue, textItem(toQString(item.title)));
         priorityTable_->setItem(row, ColRootCause, textItem(rootCauseLabel(item.rootCause)));
+
+        // Kök neden: hücrenin üstüne seçim kutusu (İş birimi 2, karar 4). Altta duran
+        // metin öğesi renk/sıralama için kalır; kullanıcı kutuyu görür.
+        auto* causeBox = new QComboBox;   // sahibi tablo olur (setCellWidget)
+        for (RootCause cause : kAllRootCauses) {
+            causeBox->addItem(rootCauseLabel(cause), static_cast<int>(cause));
+        }
+        causeBox->setCurrentIndex(causeBox->findData(static_cast<int>(item.rootCause)));
+        // Bağlantıyı mevcut değer AYARLANDIKTAN SONRA kuruyoruz; aksi halde ilk
+        // ayarlamanın kendisi "değişti" sinyali üretip gereksiz kayıt yapardı.
+        const std::int64_t issueId = item.issueId;
+        connect(causeBox, &QComboBox::currentIndexChanged, this, [this, causeBox, issueId](int) {
+            changeRootCause(issueId, static_cast<RootCause>(causeBox->currentData().toInt()));
+        });
+        priorityTable_->setCellWidget(row, ColRootCause, causeBox);
+
+        auto* action = textItem(toQString(item.action.title));
+        action->setToolTip(toQString(item.action.description));   // ayrıntı: fareyle üzerine gelince
+        priorityTable_->setItem(row, ColAction, action);
+        priorityTable_->setItem(row, ColOwner, textItem(toQString(item.action.owner)));
         priorityTable_->setItem(row, ColAnnualLoss, numberItem(formatTl(item.annualizedWeightedLossTl)));
         priorityTable_->setItem(row, ColRatio, numberItem(formatNumber(item.remediableRatio, 2)));
         priorityTable_->setItem(row, ColSavings, numberItem(formatTl(item.expectedAnnualSavingsTl)));
@@ -335,6 +373,30 @@ void MainWindow::refresh()
     }
     expensiveTable_->resizeColumnsToContents();
     expensiveTable_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
+
+    // --- Kök nedene göre kayıp (İş birimi 2) ------------------------------------
+    rootCauseTable_->setRowCount(static_cast<int>(view.lossByRootCause.size()));
+    for (int row = 0; row < static_cast<int>(view.lossByRootCause.size()); ++row) {
+        const RootCauseLoss& entry = view.lossByRootCause[static_cast<std::size_t>(row)];
+        rootCauseTable_->setItem(row, 0, textItem(rootCauseLabel(entry.rootCause)));
+        rootCauseTable_->setItem(row, 1, numberItem(formatTl(entry.annualizedWeightedLossTl)));
+        rootCauseTable_->setItem(row, 2, numberItem(formatPercent(entry.share)));
+        rootCauseTable_->setItem(row, 3, numberItem(QString::number(entry.issueCount)));
+        auto* action = textItem(toQString(entry.action.title) + QStringLiteral(" — ")
+                                + toQString(entry.action.owner));
+        action->setToolTip(toQString(entry.action.description));
+        rootCauseTable_->setItem(row, 4, action);
+    }
+    rootCauseTable_->resizeColumnsToContents();
+    rootCauseTable_->horizontalHeader()->setSectionResizeMode(4, QHeaderView::Stretch);
+
+    // Pay, sorunlara atanmış kayba göredir; sorunu belirsiz kaybın nedeni bilinmez.
+    nonTechnicalLabel_->setText(
+        view.nonTechnicalShare
+            // Not: "%56'sı" gibi bir ek sayıya göre değiştiği için cümle eksiz kuruldu.
+            ? QStringLiteral("Sınıflandırılmış kayıpta teknik olmayan pay: ") + formatPercent(view.nonTechnicalShare)
+                  + QStringLiteral(". Her yavaşlık \"kodu düzeltin\" demek değildir.")
+            : QStringLiteral("Bu seçimde sorunlara atanmış kayıp yok."));
 
     statusBar()->showMessage(QStringLiteral("Hesaplandı: saatlik ") + formatTl(assumptions->hourlyCost())
                              + QStringLiteral(", yavaşlık eşiği ") + formatNumber(assumptions->slownessThreshold(), 2)
@@ -382,6 +444,21 @@ void MainWindow::regenerateDemo()
     reloadModules();
     loadAssumptionsForm();
     refresh();
+}
+
+void MainWindow::changeRootCause(std::int64_t issueId, RootCause cause)
+{
+    try {
+        reclassifyIssue(issues_, issueId, cause);   // iş işlemi application katmanında
+    } catch (const std::exception& e) {
+        showError(QStringLiteral("Kök neden kaydedilemedi"), QString::fromUtf8(e.what()));
+    }
+    // DİKKAT: refresh() burada DOĞRUDAN çağrılmaz. Bu fonksiyon, tablodaki seçim
+    // kutusunun "değişti" sinyalinin içinden çalışıyor; refresh() tabloyu yeniden
+    // kurarken o kutuyu SİLER. Sinyali işlenmekte olan bir nesneyi silmek
+    // tanımsız davranıştır (çökme). QueuedConnection: "Bu işi olay kuyruğuna koy,
+    // mevcut sinyal tamamen bittikten sonra çalıştır."
+    QMetaObject::invokeMethod(this, [this] { refresh(); }, Qt::QueuedConnection);
 }
 
 void MainWindow::showError(const QString& title, const QString& message)

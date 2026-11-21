@@ -137,6 +137,40 @@ TEST_F(DemoScenarioTest, ProcessMismatchIsNotRecommendedOthersAre)
     EXPECT_TRUE(findRow(rows, "Stok kaydında zaman aşımı").item.recommended);
 }
 
+TEST_F(DemoScenarioTest, EachIssueGetsTheActionOfItsRootCause)
+{
+    // İş birimi 2: Demo senaryosunda dört kök neden, dört farklı öneri.
+    const std::vector<DashboardRow> rows = companyWidePlan(*db_, *demo_);
+    EXPECT_EQ("Hatayı düzelt", findRow(rows, "Stok kaydında zaman aşımı").item.action.title);
+    EXPECT_EQ("Eğitim ver", findRow(rows, "Sayım ekranı bilinmiyor").item.action.title);
+    EXPECT_EQ("Arayüzü iyileştir", findRow(rows, "Fatura ekranı karmaşık").item.action.title);
+    EXPECT_EQ("Süreci gözden geçir", findRow(rows, "Onay akışı süreçle uyumsuz").item.action.title);
+}
+
+TEST_F(DemoScenarioTest, MostOfTheClassifiedLossIsNotTechnical)
+{
+    // Demonun İş birimi 2 mesajı: Kaybın çoğu yazılım ekibinin değil; arayüz,
+    // eğitim ve süreç tarafının işi.
+    const SqliteTaskAttemptRepository attempts(*db_);
+    const SqliteIssueRepository issues(*db_);
+    const SqliteStructureRepository structure(*db_);
+    const SqliteTaskBaselineRepository baselines(*db_);
+    const ManualBaselineCalculator manual(baselines);
+    const MedianBaselineCalculator median;
+    const FallbackBaselineCalculator baseline(manual, median);
+    const TimeBasedCostCalculator cost;
+    const AnalyticsService analytics(attempts, baseline, cost);
+    const NetBenefitStrategy strategy;
+    const ImprovementPlanner planner(strategy);
+    const DashboardService dashboard(analytics, planner, structure, issues);
+    const Assumptions assumptions = *SqliteAssumptionsRepository(*db_).findByOrganization(demo_->organizationId);
+
+    const DashboardData data =
+        dashboard.build(demo_->applicationId, std::nullopt, kDemoAnalysisStart, kDemoAnalysisEnd, assumptions);
+    ASSERT_TRUE(data.nonTechnicalShare.has_value());
+    EXPECT_GT(*data.nonTechnicalShare, 0.5);
+}
+
 TEST_F(DemoScenarioTest, OpenOrCreateSeedsOnceThenReusesExistingData)
 {
     // Panel açılışı: Boş veritabanında kurar, ikinci açılışta mevcut veriyi bulur.

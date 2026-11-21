@@ -79,7 +79,7 @@ int main(int argc, char* argv[])
 
         // --- Kompozisyon kökü -------------------------------------------------------
         const SqliteTaskAttemptRepository attempts(database);
-        const SqliteIssueRepository issues(database);
+        SqliteIssueRepository issues(database);   // const değil: panel kök nedeni değiştirebilir
         const SqliteStructureRepository structure(database);
         const SqliteTaskBaselineRepository baselines(database);
         SqliteAssumptionsRepository assumptions(database);   // const değil: panel kaydedebilir
@@ -93,7 +93,7 @@ int main(int argc, char* argv[])
         const ImprovementPlanner planner(strategy);
         const DashboardService dashboard(analytics, planner, structure, issues);
 
-        ui::MainWindow window(dashboard, assumptions, toIdentity(demo), kDemoAnalysisStart, kDemoAnalysisEnd,
+        ui::MainWindow window(dashboard, assumptions, issues, toIdentity(demo), kDemoAnalysisStart, kDemoAnalysisEnd,
                               [&database] { return toIdentity(recreateDemo(database)); });
         window.show();
         return app.exec();   // olay döngüsü: pencere kapanana kadar burada beklenir

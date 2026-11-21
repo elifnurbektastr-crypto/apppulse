@@ -5,6 +5,7 @@
 // Pencere YALNIZCA şunları görür:
 //   - application::DashboardService  (tüm rakamlar buradan; pencere hesap yapmaz)
 //   - domain::IAssumptionsRepository (varsayımları okumak/kaydetmek için ARAYÜZ)
+//   - domain::IIssueRepository       (kök neden değişikliği için; işi application::reclassifyIssue yapar)
 // SQLite, simülatör gibi somut sınıfları bilmez; onlar main.cpp'de (kompozisyon
 // kökü) oluşturulup buraya arayüz olarak verilir. Panel, Bölüm 5'teki
 // "ui -> application" kuralına uyar ve iş kuralı içermez.
@@ -20,6 +21,7 @@
 #include "application/DashboardService.h"
 #include "domain/DateTime.h"
 #include "domain/IAssumptionsRepository.h"
+#include "domain/IIssueRepository.h"
 
 #include <QMainWindow>
 #include <QString>
@@ -53,6 +55,7 @@ public:
     // demo verisinin NASIL oluşturulduğunu (simülatör, SQLite) bilmez.
     MainWindow(const application::DashboardService& dashboard,
                domain::IAssumptionsRepository& assumptions,
+               domain::IIssueRepository& issues,
                DataIdentity identity,
                domain::DateTime periodStart, domain::DateTime periodEnd,
                std::function<DataIdentity()> regenerate,
@@ -71,11 +74,13 @@ private:
     // Kullanıcı eylemleri
     void saveAssumptions();
     void regenerateDemo();
+    void changeRootCause(std::int64_t issueId, domain::RootCause cause);
 
     void showError(const QString& title, const QString& message);
 
     const application::DashboardService& dashboard_;
     domain::IAssumptionsRepository& assumptions_;
+    domain::IIssueRepository& issues_;
     DataIdentity identity_;
     domain::DateTime periodStart_;
     domain::DateTime periodEnd_;
@@ -90,6 +95,8 @@ private:
     QComboBox* moduleFilter_ = nullptr;
     QTableWidget* priorityTable_ = nullptr;
     QTableWidget* expensiveTable_ = nullptr;
+    QTableWidget* rootCauseTable_ = nullptr;
+    QLabel* nonTechnicalLabel_ = nullptr;
     QDoubleSpinBox* hourlyCost_ = nullptr;
     QDoubleSpinBox* slownessThreshold_ = nullptr;
     QDoubleSpinBox* weights_[4] = {nullptr, nullptr, nullptr, nullptr};   // kAllDataSources sırasında

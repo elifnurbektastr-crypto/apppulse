@@ -121,7 +121,8 @@ void printModuleReport(const std::string& moduleName, const ModuleLossReport& re
                   << "net fayda " << tl(item.score) << " | yıllık kayıp " << tl(item.annualizedWeightedLossTl)
                   << " × oran " << formatNumber(item.remediableRatio) << " - maliyet " << tl(item.solutionCostTl)
                   << " | " << item.title << " (" << toString(item.rootCause) << ")"
-                  << (item.solutionCostMissing ? "  !maliyet girilmemiş olabilir" : "") << "\n";
+                  << (item.solutionCostMissing ? "  !maliyet girilmemiş olabilir" : "") << "\n"
+                  << "       -> " << item.action.title << " (" << item.action.owner << ")\n";
     }
 }
 
@@ -202,8 +203,20 @@ int main(int argc, char* argv[])
             std::cout << "  " << rank++ << ". " << (row.item.recommended ? "ÖNERİLİR " : "önerilmez")
                       << "  net " << tl(row.item.score) << "  (yıllık kayıp "
                       << tl(row.item.annualizedWeightedLossTl) << ")  " << row.moduleName << ": "
-                      << row.item.title << "\n";
+                      << row.item.title << "  -> " << row.item.action.title << "\n";
         }
+
+        // --- Kök nedene göre kayıp (İş birimi 2) ------------------------------------
+        std::cout << "\nKök nedene göre yıllık kayıp (sınıflandırılmış):\n";
+        for (const RootCauseLoss& entry : data.lossByRootCause) {
+            std::cout << "  " << toString(entry.rootCause) << ": " << tl(entry.annualizedWeightedLossTl)
+                      << " (%" << (entry.share ? formatNumber(*entry.share * 100.0, 0) : std::string("-"))
+                      << ", " << entry.issueCount << " sorun) -> " << entry.action.title << " — "
+                      << entry.action.owner << "\n";
+        }
+        std::cout << "Teknik olmayan pay: %"
+                  << (data.nonTechnicalShare ? formatNumber(*data.nonTechnicalShare * 100.0, 0) : std::string("-"))
+                  << "  (her yavaşlık \"kodu düzeltin\" demek değildir)\n";
         return 0;
     } catch (const std::exception& e) {
         std::cerr << "HATA: " << e.what() << "\n";

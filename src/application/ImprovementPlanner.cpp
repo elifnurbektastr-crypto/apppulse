@@ -54,6 +54,7 @@ ImprovementPlan ImprovementPlanner::plan(const ModuleLossReport& report,
         item.score = strategy_.score(issue, annualLoss);   // sanal çağrı: hangi strateji olduğu bilinmiyor
         item.recommended = item.score > 0.0;
         item.solutionCostMissing = issue.solutionCost() == 0.0;
+        item.action = recommendActionFor(issue.rootCause());   // puana dokunmaz
         result.items.push_back(std::move(item));
     }
 

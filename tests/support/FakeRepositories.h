@@ -71,7 +71,17 @@ class FakeIssueRepository final : public domain::IIssueRepository {
 public:
     explicit FakeIssueRepository(std::vector<domain::Issue> issues) : issues_(std::move(issues)) {}
 
-    void save(domain::Issue& /*issue*/) override {}
+    // Kayıtlı (id'li) sorunu günceller; böylece "kaydet sonra oku" testleri çalışır.
+    void save(domain::Issue& issue) override
+    {
+        for (auto& stored : issues_) {
+            if (stored.id() == issue.id()) {
+                stored = issue;
+                return;
+            }
+        }
+        issues_.push_back(issue);
+    }
     std::optional<domain::Issue> findById(std::int64_t id) const override
     {
         for (const auto& issue : issues_) {

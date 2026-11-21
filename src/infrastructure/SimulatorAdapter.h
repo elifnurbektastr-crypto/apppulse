@@ -23,7 +23,7 @@
 // algoritmasını sabitlemez. Aynı tohum FARKLI bir derleyicide farklı sayılar
 // üretebilir. Testler bu yüzden tam değerlere değil özelliklere bakar.
 //
-// Demo varsayımı (docs/VARSAYIMLAR.md, Bölüm 7): Gerçekte olayı bir soruna
+// Demo varsayımı (docs/VARSAYIMLAR.md, Bölüm 8): Gerçekte olayı bir soruna
 // insan bağlar; simülatör nedeni bildiği için sürtünmelerin %80'ini bağlı
 // üretir. Kaçış olayı, onu tetikleyen sürtünmeyle aynı soruna bağlanır.
 

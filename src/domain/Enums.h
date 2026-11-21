@@ -84,6 +84,11 @@ enum class RootCause {
     SurecUyumsuzlugu
 };
 
+// Tüm kök nedenler (kAllDataSources ile aynı gerekçe; EnumsTest eksiksizliği denetler).
+inline constexpr std::array<RootCause, 4> kAllRootCauses = {
+    RootCause::TeknikHata, RootCause::KullanimZorlugu,
+    RootCause::EgitimEksigi, RootCause::SurecUyumsuzlugu};
+
 // Bir sorunun (Issue) iş akışındaki durumu.
 enum class IssueStatus {
     Acik,

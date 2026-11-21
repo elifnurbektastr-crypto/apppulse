@@ -8,8 +8,11 @@
 //     b) 22 dk olaysız -> ölçüm 10 dk sınıfsız (OTOMATIK): ağırlıksız 50, ağırlıklı 45
 //   Modül 2 "Fatura":
 //     c) fatura (baseline yok) -> tahmin 2 × 5 = 10 dk, sorun #2: ağırlıksız 50, ağırlıklı 45
-//   Sorunlar: #1 (M1, oran 0,5, maliyet 100), #2 (M2, oran 0,5, maliyet 0),
-//             #3 (M2, kaybı yok, maliyet 50), #4 (M1, ÇÖZÜLDÜ -> listede yok)
+//   Sorunlar: #1 (M1, teknik hata, oran 0,5, maliyet 100),
+//             #2 (M2, kullanım zorluğu, oran 0,5, maliyet 0),
+//             #3 (M2, teknik hata, kaybı yok, maliyet 50), #4 (M1, ÇÖZÜLDÜ -> listede yok)
+//   Kök nedene göre (yıllık): teknik 821,25 (2 sorun), kullanım 547,5 (1 sorun)
+//     -> sınıflandırılmış toplam 1.368,75; teknik olmayan pay = 547,5 / 1.368,75 = 0,4
 //
 //   Toplam ağırlıklı 157,5 -> yıllık 1.916,25 | ağırlıksız 190 | dakika 38 (ölçüm 28)
 //   Yıllık: #1 = 821,25  #2 = 547,5  sınıfsız = 547,5
@@ -63,9 +66,9 @@ Module makeModule(std::int64_t id, const std::string& name)
 }
 
 Issue makeIssue(std::int64_t id, std::int64_t moduleId, const std::string& title, double cost,
-                IssueStatus status = IssueStatus::Acik)
+                IssueStatus status = IssueStatus::Acik, RootCause cause = RootCause::TeknikHata)
 {
-    Issue issue(moduleId, title, "genel");
+    Issue issue(moduleId, title, "genel", cause);
     issue.setSolutionCost(cost);
     issue.setStatus(status);
     issue.setId(id);
@@ -81,7 +84,8 @@ struct Fixture {
     NetBenefitStrategy strategy;
     ImprovementPlanner planner{strategy};
     FakeStructureRepository structure{{makeModule(1, "Stok"), makeModule(2, "Fatura")}};
-    FakeIssueRepository issues{{makeIssue(1, 1, "Zaman aşımı", 100.0), makeIssue(2, 2, "Karmaşık ekran", 0.0),
+    FakeIssueRepository issues{{makeIssue(1, 1, "Zaman aşımı", 100.0),
+                                makeIssue(2, 2, "Karmaşık ekran", 0.0, IssueStatus::Acik, RootCause::KullanimZorlugu),
                                 makeIssue(3, 2, "Sessiz sorun", 50.0),
                                 makeIssue(4, 1, "Eski sorun", 10.0, IssueStatus::Cozuldu)}};
     DashboardService dashboard{analytics, planner, structure, issues};
@@ -152,8 +156,47 @@ TEST(DashboardServiceTest, NoLossMeansNoRatios)
                                                  DateTime(2025, 2, 1), kAssumptions);
     EXPECT_FALSE(data.weightedToRawRatio.has_value());
     EXPECT_FALSE(data.measuredShare.has_value());
+    EXPECT_FALSE(data.nonTechnicalShare.has_value());
     EXPECT_TRUE(data.mostExpensive.empty());
 }
+
+// --- İş birimi 2: kök nedene göre kayıp --------------------------------------------
+
+TEST(DashboardServiceTest, LossByRootCauseListsAllFourSortedByLoss)
+{
+    const Fixture f;
+    const DashboardData data = f.dashboard.build(kApp, std::nullopt, kStart, kEnd, kAssumptions);
+
+    ASSERT_EQ(4u, data.lossByRootCause.size());   // kaybı 0 olanlar da listede
+    EXPECT_EQ(RootCause::TeknikHata, data.lossByRootCause[0].rootCause);
+    EXPECT_DOUBLE_EQ(821.25, data.lossByRootCause[0].annualizedWeightedLossTl);
+    EXPECT_EQ(2u, data.lossByRootCause[0].issueCount);   // #1 ve kaybı olmayan #3 (çözülen #4 sayılmaz)
+    EXPECT_EQ(RootCause::KullanimZorlugu, data.lossByRootCause[1].rootCause);
+    EXPECT_DOUBLE_EQ(547.5, data.lossByRootCause[1].annualizedWeightedLossTl);
+    EXPECT_EQ("Arayüzü iyileştir", data.lossByRootCause[1].action.title);
+
+    // Kaybı 0 olan iki neden, sabit sırada (eğitim, sonra süreç) en altta.
+    EXPECT_EQ(RootCause::EgitimEksigi, data.lossByRootCause[2].rootCause);
+    EXPECT_EQ(RootCause::SurecUyumsuzlugu, data.lossByRootCause[3].rootCause);
+    EXPECT_DOUBLE_EQ(0.0, data.lossByRootCause[3].annualizedWeightedLossTl);
+}
+
+TEST(DashboardServiceTest, SharesAreOfClassifiedLossAndAddUpToOne)
+{
+    const Fixture f;
+    const DashboardData data = f.dashboard.build(kApp, std::nullopt, kStart, kEnd, kAssumptions);
+
+    ASSERT_TRUE(data.nonTechnicalShare.has_value());
+    EXPECT_DOUBLE_EQ(0.4, *data.nonTechnicalShare);   // 547,5 / 1.368,75
+
+    double sum = 0.0;
+    for (const RootCauseLoss& entry : data.lossByRootCause) {
+        ASSERT_TRUE(entry.share.has_value());
+        sum += *entry.share;
+    }
+    EXPECT_NEAR(1.0, sum, 1e-12);   // sınıflandırılmamış kayıp (547,5) paya katılmaz
+}
+
 
 TEST(DashboardServiceTest, ListsModulesOfTheApplication)
 {

@@ -19,16 +19,18 @@ bırakıp başka araca (Excel vb.) kaçtığını görünür yapar ve **hangi d�
 | İş birimi | İçerik | Durum |
 |---|---|---|
 | 1 — Çekirdek sistem | Domain, SQLite RAII katmanı, repository'ler, ERP simülatörü, beklenen süre ve kayıp süre, TL ve önceliklendirme, Qt paneli | ✅ Tamam |
-| 2 — Kök neden ayrımı | Nedene göre öneri üretimi | ⏳ Sırada |
-| 3 — Duyarlılık analizi | Kötümser / beklenen / iyimser senaryolar | — |
+| 2 — Kök neden ayrımı | Nedene göre önerilen aksiyon ve sorumlu, kök nedene göre kayıp dağılımı, panelde değiştirilebilir kök neden | ✅ Tamam |
+| 3 — Duyarlılık analizi | Kötümser / beklenen / iyimser senaryolar | ⏳ Sırada |
 | 4 — Geri ödeme süresi | Çözüm maliyetinin kaç ayda çıkacağı | — |
 | 5 — Yatırım sızıntısı | Yıllık kayıp / yatırım tutarı | — |
 
-219 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
+231 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
 
-**Demonun ana mesajı:** En pahalı sorun en öncelikli olan değildir. Demo verisinde "Stok kaydında zaman aşımı" yıllık
-kaybı en yüksek sorundur (≈ 87.800 TL) ama çözümü pahalı olduğu için 3. sıradadır; ucuz ve etkili çözümlü
-"Fatura ekranı karmaşık" 1. sıradadır.
+**Demonun ana mesajları:**
+1. **En pahalı sorun en öncelikli olan değildir.** Demo verisinde "Stok kaydında zaman aşımı" yıllık kaybı en yüksek
+   sorundur (≈ 87.800 TL) ama çözümü pahalı olduğu için 3. sıradadır; ucuz ve etkili çözümlü "Fatura ekranı karmaşık" 1. sıradadır.
+2. **Her yavaşlık "kodu düzeltin" demek değildir.** Sınıflandırılmış kaybın %56'sı teknik değildir: arayüz, eğitim ve
+   süreç kaynaklıdır; öneri ve sorumlu kök nedene göre değişir.
 
 ---
 
@@ -74,6 +76,8 @@ ctest --test-dir build -C Debug --output-on-failure
 
 Panelde denenebilecekler:
 - **Varsayımları değiştir:** Saatlik maliyeti 300'den 450'ye çıkar → "Kaydet ve yeniden hesapla" → tüm TL'ler 1,5 katına çıkar.
+- **Kök nedeni değiştir:** "Stok kaydında zaman aşımı" satırında Teknik hata → Eğitim eksiği. Önerilen aksiyon
+  "Eğitim ver" olur, net fayda (öncelik) değişmez, kök neden dağılımı güncellenir.
 - **Modül filtresi:** Tek bir modülün göstergeleri ve önceliği.
 - **Dosya → Demo verisini yeniden oluştur.**
 
@@ -124,6 +128,7 @@ ui ──▶ application ──▶ domain ◀── infrastructure
 | **Akıllı işaretçi / tek sahiplik** | `TaskAttempt` olaylarını `unique_ptr` ile sahiplenir; kopyalanamaz, taşınabilir | "Kim siler?" sorusu tasarımla cevaplanır. |
 | **Özel istisna sınıfları** | `DomainError` (iş kuralı), `DatabaseError` (altyapı) | Üst katman hata türlerini ayırabilir. |
 | **Kompozisyon kökü** | `src/ui/main.cpp`, `src/demo/main.cpp` | Somut sınıflar tek yerde bağlanır. |
+| **Tablo ile eşleme (bilinçli olarak kalıtım YOK)** | `RootCauseAdvisor` (kök neden → aksiyon), `Enums.cpp` | Davranış farkı yok, yalnızca farklı metin/sorumlu var; gereksiz desen eklenmedi. |
 
 Her sınıfın başında "bu neden böyle? / alternatif" notları vardır.
 

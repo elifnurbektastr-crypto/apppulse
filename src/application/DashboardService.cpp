@@ -83,6 +83,38 @@ DashboardData DashboardService::build(std::int64_t applicationId, std::optional<
     withLoss.resize(count);
     data.mostExpensive = std::move(withLoss);
 
+    // Kök nedene göre dağılım (İş birimi 2). Dört nedenin hepsi listelenir: Kaybı 0
+    // olan nedeni göstermek de bilgidir ("bu dönem süreç kaynaklı kayıp yok").
+    double classifiedTotal = 0.0;
+    double nonTechnicalTotal = 0.0;
+    for (RootCause cause : kAllRootCauses) {
+        RootCauseLoss entry;
+        entry.rootCause = cause;
+        entry.action = recommendActionFor(cause);
+        for (const DashboardRow& row : data.priorities) {
+            if (row.item.rootCause == cause) {
+                entry.annualizedWeightedLossTl += row.item.annualizedWeightedLossTl;
+                ++entry.issueCount;
+            }
+        }
+        classifiedTotal += entry.annualizedWeightedLossTl;
+        if (!isTechnical(cause)) {
+            nonTechnicalTotal += entry.annualizedWeightedLossTl;
+        }
+        data.lossByRootCause.push_back(entry);
+    }
+    if (classifiedTotal > 0.0) {
+        for (RootCauseLoss& entry : data.lossByRootCause) {
+            entry.share = entry.annualizedWeightedLossTl / classifiedTotal;
+        }
+        data.nonTechnicalShare = nonTechnicalTotal / classifiedTotal;
+    }
+    // stable_sort: Kaybı eşit nedenler (örn. ikisi de 0) yukarıdaki sabit sırada kalsın.
+    std::stable_sort(data.lossByRootCause.begin(), data.lossByRootCause.end(),
+                     [](const RootCauseLoss& a, const RootCauseLoss& b) {
+                         return a.annualizedWeightedLossTl > b.annualizedWeightedLossTl;
+                     });
+
     return data;
 }
 

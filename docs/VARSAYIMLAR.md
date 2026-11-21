@@ -79,7 +79,26 @@
   "ücretsiz çözüm" ile "henüz girilmedi" ayırt edilemez ve böyle bir sorun yapay olarak üst sıralara çıkar.
 - **Sıralama:** net fayda (büyükten küçüğe), eşitse yıllık kayıp (büyükten), eşitse sorun numarası. Sıra her çalıştırmada aynıdır.
 
-## 7. Demo verisi (simülatör)
+## 7. Kök neden ve önerilen aksiyon (İş birimi 2)
+
+| Kök neden | Önerilen aksiyon | Sorumlu |
+|---|---|---|
+| Teknik hata | Hatayı düzelt | Yazılım / BT ekibi |
+| Kullanım zorluğu | Arayüzü iyileştir | Ürün / UX ekibi |
+| Eğitim eksiği | Eğitim ver | İK / eğitim birimi ve ekip yöneticisi |
+| Süreç uyumsuzluğu | Süreci gözden geçir | Süreç sahibi (iş birimi) |
+
+- Kök neden **önceliği değiştirmez**, yalnızca **ne yapılacağını ve kimin yapacağını** belirler.
+  Net fayda her sorunun kendi giderilebilir oranı ve çözüm maliyetinden hesaplanır.
+- **Teknik olmayan pay** = teknik hata dışındaki kök nedenlerin yıllık kaybı / **sınıflandırılmış** (sorunlara atanmış) yıllık kayıp.
+  Sorunu belirsiz kaybın nedeni bilinmediği için bu paya katılmaz.
+- Kök neden yönetici tarafından değiştirilebilir (panelde); öneri ve dağılım bir sonraki hesapta güncellenir.
+- **Bilinen sınır — varsayılan kök neden:** Şemada `root_cause` alanının varsayılanı `TEKNIK_HATA`'dır. Kök nedeni henüz
+  incelenmemiş bir sorun bu yüzden "teknik hata" görünür ve teknik payı olduğundan yüksek gösterebilir — tam da ürünün
+  uyardığı "her şey kod sorunudur" yanılgısı. Daha doğru model `BELIRSIZ` gibi bir değer olurdu; onaylanmış şemayı
+  değiştirmemek için bu sürümde eklenmedi.
+
+## 8. Demo verisi (simülatör)
 
 - Tüm demo verisi **simüle edilmiştir**: kurum adı "(simüle veri)" içerir, kullanıcı kodları `sim-u..` biçimindedir,
   kaynak "ERP Simülatörü" olarak gösterilir.
@@ -91,7 +110,7 @@
   akışı bu sürümde yoktur (Tampon aşamasına bırakıldı).
 - Dönem: 1 Ekim – 30 Kasım (yalnızca iş günleri, 08:30–17:30). Ekim medyan için geçmiştir; analiz dönemi Kasım'dır.
 
-## 8. Bilinen sınırlar
+## 9. Bilinen sınırlar
 
 - **Saat dilimi yok:** Tüm zamanlar aynı yerel saat kabul edilir. Yaz saati geçişine denk gelen bir
   denemede 1 saatlik hata olabilir (Türkiye 2016'dan beri yaz saati uygulamıyor).

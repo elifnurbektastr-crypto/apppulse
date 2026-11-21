@@ -224,6 +224,25 @@ TEST(ImprovementPlannerTest, InvalidIssuesAreRejected)
     EXPECT_THROW(planner.plan(makeReport({}), {otherModule}), DomainError);
 }
 
+// --- İş birimi 2: kök nedene göre aksiyon -------------------------------------------
+
+TEST(ImprovementPlannerTest, ActionFollowsRootCauseButScoreDoesNot)
+{
+    // Onaylanan karar 2: Kök neden NE yapılacağını değiştirir, ÖNCELİĞİ değiştirmez.
+    std::vector<Issue> issues = {makeIssue(1, "A", 0.5, 40'000.0)};   // varsayılan: teknik hata
+    const NetBenefitStrategy strategy;
+    const ImprovementPlanner planner(strategy);
+    const ImprovementPlan before = planner.plan(makeReport({{1, 120'000.0}}), issues);
+
+    issues[0].setRootCause(RootCause::EgitimEksigi);   // inceleme sonrası: eğitim eksiği
+    const ImprovementPlan after = planner.plan(makeReport({{1, 120'000.0}}), issues);
+
+    EXPECT_EQ(ActionType::FixDefect, before.items[0].action.type);
+    EXPECT_EQ(ActionType::ProvideTraining, after.items[0].action.type);
+    EXPECT_EQ("Eğitim ver", after.items[0].action.title);
+    EXPECT_DOUBLE_EQ(before.items[0].score, after.items[0].score);
+}
+
 // --- Strateji değiştirilebilir ----------------------------------------------------
 
 TEST(ImprovementPlannerTest, DifferentStrategyChangesTheOrderWithoutChangingThePlanner)

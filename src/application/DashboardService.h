@@ -14,6 +14,7 @@
 //     sınıflandırılmamış kayıp
 //   - şirket geneli (ya da tek modül) öncelik listesi
 //   - en pahalı 3 sorun (yıllık kayba göre)
+//   - kök nedene göre kayıp dağılımı ve teknik olmayan kayıp payı (İş birimi 2)
 
 #include "application/AnalyticsService.h"
 #include "application/ImprovementPlanner.h"
@@ -36,6 +37,15 @@ struct DashboardRow {
     ImprovementRecommendation item;
 };
 
+// İş birimi 2: Kayıp hangi tür nedenden geliyor?
+struct RootCauseLoss {
+    domain::RootCause rootCause = domain::RootCause::TeknikHata;
+    double annualizedWeightedLossTl = 0.0;
+    std::optional<double> share;   // sınıflandırılmış kayıp içindeki payı (kayıp yoksa boş)
+    std::size_t issueCount = 0;    // plandaki (çözülmemiş) sorun sayısı
+    RecommendedAction action;
+};
+
 struct DashboardData {
     // Göstergeler (seçili modüller toplamı)
     double annualizedWeightedLossTl = 0.0;
@@ -46,6 +56,12 @@ struct DashboardData {
 
     std::vector<DashboardRow> priorities;            // öncelik sırasında
     std::vector<DashboardRow> mostExpensive;         // en fazla 3; yıllık kayba göre, kaybı > 0 olanlar
+
+    // Dört kök nedenin HEPSİ (kaybı 0 olsa da), yıllık kayba göre büyükten küçüğe.
+    // Pay, SINIFLANDIRILMIŞ kayba (sorunlara atanmış kayıp) göredir; sorunu belirsiz
+    // kaybın nedeni bilinmediği için paya katılmaz.
+    std::vector<RootCauseLoss> lossByRootCause;
+    std::optional<double> nonTechnicalShare;         // "kaybın %X'i teknik değil"
 };
 
 class DashboardService {

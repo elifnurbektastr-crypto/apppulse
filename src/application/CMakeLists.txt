@@ -35,4 +35,8 @@ target_sources(apppulse_core PRIVATE
     ImprovementPlanner.cpp
     DashboardService.h
     DashboardService.cpp
+    RootCauseAdvisor.h
+    RootCauseAdvisor.cpp
+    IssueClassification.h
+    IssueClassification.cpp
 )
