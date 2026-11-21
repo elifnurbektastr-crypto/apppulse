@@ -8,9 +8,11 @@ namespace apppulse::application {
 using namespace apppulse::domain;
 
 DashboardService::DashboardService(const AnalyticsService& analytics, const ImprovementPlanner& planner,
+                                   const ScenarioAnalyzer& scenarios,
                                    const IStructureRepository& structure, const IIssueRepository& issues)
     : analytics_(analytics)
     , planner_(planner)
+    , scenarios_(scenarios)
     , structure_(structure)
     , issues_(issues)
 {
@@ -37,9 +39,14 @@ DashboardData DashboardService::build(std::int64_t applicationId, std::optional<
         }
         const ModuleLossReport report =
             analytics_.analyzeModule(*module.id(), periodStart, periodEnd, assumptions);
-        const ImprovementPlan plan = planner_.plan(report, issues_.findByModule(*module.id()));
+        const std::vector<Issue> moduleIssues = issues_.findByModule(*module.id());
+        const ImprovementPlan plan = planner_.plan(report, moduleIssues);
+        const ModuleScenarios scenarios = scenarios_.analyzeModule(report, moduleIssues, assumptions);
 
         data.annualizedWeightedLossTl += report.total.annualizedWeightedCostTl;
+        data.annualLossRangeTl.pessimistic += scenarios.totalAnnualLossTl.pessimistic;
+        data.annualLossRangeTl.expected += scenarios.totalAnnualLossTl.expected;
+        data.annualLossRangeTl.optimistic += scenarios.totalAnnualLossTl.optimistic;
         data.unclassifiedAnnualizedLossTl += plan.unclassifiedAnnualizedLossTl;
         rawTl += report.total.costTl;
         weightedTl += report.total.weightedCostTl;
@@ -47,7 +54,19 @@ DashboardData DashboardService::build(std::int64_t applicationId, std::optional<
         totalMinutes += report.total.totalMinutes();
 
         for (const ImprovementRecommendation& item : plan.items) {
-            data.priorities.push_back({*module.id(), module.name(), item});
+            DashboardRow row;
+            row.moduleId = *module.id();
+            row.moduleName = module.name();
+            row.item = item;
+            // Bu sorunun senaryolarını bul (plan çözülmüş sorunları içermez; senaryolar hepsini içerir).
+            const auto found = std::find_if(scenarios.issues.begin(), scenarios.issues.end(),
+                [&](const IssueScenarios& s) { return s.issueId == item.issueId; });
+            if (found != scenarios.issues.end()) {
+                row.annualLossTl = found->annualLossTl;
+                row.netBenefitTl = found->netBenefitTl;
+                row.robustness = found->robustness;
+            }
+            data.priorities.push_back(std::move(row));
         }
     }
 

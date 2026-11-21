@@ -98,7 +98,25 @@
   uyardığı "her şey kod sorunudur" yanılgısı. Daha doğru model `BELIRSIZ` gibi bir değer olurdu; onaylanmış şemayı
   değiştirmemek için bu sürümde eklenmedi.
 
-## 8. Demo verisi (simülatör)
+## 8. Duyarlılık analizi — üç senaryo (İş birimi 3)
+
+| Senaryo | Güven katsayıları | Giderilebilir oran |
+|---|---|---|
+| Kötümser | her kaynak − delta (varsayılan 0,1) | `remediable_ratio_low` |
+| Beklenen | olduğu gibi | `remediable_ratio` |
+| İyimser | her kaynak + delta | `remediable_ratio_high` |
+
+- Katsayılar **0–1 aralığına sıkıştırılır** (örn. doğrulanmış 1,0 + 0,1 → 1,0).
+- Yalnızca güven katsayıları ve giderilebilir oran değişir; saatlik maliyet, yavaşlık eşiği ve beklenen süre senaryolarda **sabittir**.
+- Her senaryoda: net fayda = yıllık ağırlıklı kayıp × oran − çözüm maliyeti.
+- **Sıralama beklenen senaryoya göredir**; senaryolar her satıra bilgi olarak eklenir.
+- **Sağlamlık etiketi:** Sağlam (kötümser > 0) · Varsayıma bağlı (kötümser ≤ 0 < beklenen) ·
+  Yalnızca iyimser senaryoda kârlı (beklenen ≤ 0 < iyimser) · Kârlı değil (iyimser ≤ 0).
+- **Yorum sınırı:** Kötümser senaryo düşük katsayıları ve düşük oranları **aynı anda** varsayar. Bu bir
+  **kötü durum sınırıdır, olasılık değildir**; senaryoların gerçekleşme olasılığı hesaplanmaz
+  (bunun için örn. Monte Carlo benzetimi gerekirdi).
+
+## 9. Demo verisi (simülatör)
 
 - Tüm demo verisi **simüle edilmiştir**: kurum adı "(simüle veri)" içerir, kullanıcı kodları `sim-u..` biçimindedir,
   kaynak "ERP Simülatörü" olarak gösterilir.
@@ -110,7 +128,7 @@
   akışı bu sürümde yoktur (Tampon aşamasına bırakıldı).
 - Dönem: 1 Ekim – 30 Kasım (yalnızca iş günleri, 08:30–17:30). Ekim medyan için geçmiştir; analiz dönemi Kasım'dır.
 
-## 9. Bilinen sınırlar
+## 10. Bilinen sınırlar
 
 - **Saat dilimi yok:** Tüm zamanlar aynı yerel saat kabul edilir. Yaz saati geçişine denk gelen bir
   denemede 1 saatlik hata olabilir (Türkiye 2016'dan beri yaz saati uygulamıyor).

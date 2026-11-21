@@ -1,6 +1,6 @@
 # AppPulse — Güncel Sınıf Diyagramı
 
-> Bu diyagram **koddaki** sınıfları gösterir (İş birimi 2 sonu). Proje özetindeki ilk diyagramdan farklar ve
+> Bu diyagram **koddaki** sınıfları gösterir (İş birimi 3 sonu). Proje özetindeki ilk diyagramdan farklar ve
 > gerekçeleri en alttaki tabloda. Diyagramı okunur tutmak için yalnızca önemli alanlar ve metotlar gösterildi.
 > Diyagramlar Mermaid ile yazıldı; GitHub ve VS Code (Mermaid eklentisiyle) doğrudan çizer.
 
@@ -146,7 +146,13 @@ classDiagram
     class DashboardService {
         +build() DashboardData
     }
+    class ScenarioAnalyzer {
+        +analyzeModule() ModuleScenarios
+    }
+    note for ScenarioAnalyzer "Kotumser / beklenen / iyimser: katsayi +- delta, oran low/high"
 
+    ScenarioAnalyzer ..> AnalyticsService
+    DashboardService ..> ScenarioAnalyzer
     AnalyticsService ..> ITaskAttemptRepository
     AnalyticsService ..> IBaselineCalculator
     AnalyticsService ..> ICostCalculator
@@ -219,6 +225,7 @@ demo veritabanını kurar. `DatabaseError` altyapı katmanının istisna sınıf
 | `ICostCalculator` ← `TimeBasedCostCalculator` | Aynı | Tek uygulama, ama maliyet yöntemi değişebileceği için arayüz korundu. |
 | — | `DashboardService` | Panelin rakamları Qt'siz hesaplansın ve test edilsin; panel, konsol demosu ve testler aynı kaynağı kullansın. |
 | — | `TaskBaseline` sınıfı + `TaskAttempt`'in olaylara **sahip** olması | Beklenen süre saklanan bir varlık; olayların tek sahibi deneme (RAII). |
-| `ScenarioAnalyzer`, `ImpactReportService`, `AlertService` | Henüz yok | Sırasıyla İş birimi 3, Tampon ve sonrası. Kullanılmayan sınıf önceden yazılmadı. |
+| `ScenarioAnalyzer ..> AnalyticsService` | Aynı; ayrıca `DashboardService` onu kullanır | Beklenen senaryonun raporu dışarıdan verilir, yalnızca kötümser ve iyimser yeniden hesaplanır. |
+| `ImpactReportService`, `AlertService` | Henüz yok | Tampon ve sonrası. Kullanılmayan sınıf önceden yazılmadı. |
 | `CsvAdapter` | Henüz yok | Arayüz (`IEventSourceAdapter`) hazır; bu sürümde tek kaynak simülatör. |
 | `Intervention` | Henüz yok | Tablo şemada var; önce/sonra karşılaştırmasıyla (Tampon) eklenecek. |

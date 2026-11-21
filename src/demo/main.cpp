@@ -186,7 +186,8 @@ int main(int argc, char* argv[])
         }
 
         // --- Şirket geneli: panelle AYNI kaynak (DashboardService) ----------------
-        const DashboardService dashboard(analytics, planner, structure, issues);
+        const ScenarioAnalyzer scenarios(analytics);
+        const DashboardService dashboard(analytics, planner, scenarios, structure, issues);
         const DashboardData data =
             dashboard.build(demo.applicationId, std::nullopt, kDemoAnalysisStart, kDemoAnalysisEnd, *assumptions);
         std::cout << "\n=== ŞİRKET GENELİ ===\n"
@@ -203,8 +204,13 @@ int main(int argc, char* argv[])
             std::cout << "  " << rank++ << ". " << (row.item.recommended ? "ÖNERİLİR " : "önerilmez")
                       << "  net " << tl(row.item.score) << "  (yıllık kayıp "
                       << tl(row.item.annualizedWeightedLossTl) << ")  " << row.moduleName << ": "
-                      << row.item.title << "  -> " << row.item.action.title << "\n";
+                      << row.item.title << "  -> " << row.item.action.title << "\n"
+                      << "       senaryo aralığı: " << tl(row.netBenefitTl.pessimistic) << " … "
+                      << tl(row.netBenefitTl.optimistic) << "  [" << robustnessLabel(row.robustness) << "]\n";
         }
+        std::cout << "Yıllık kayıp aralığı: " << tl(data.annualLossRangeTl.pessimistic) << " … "
+                  << tl(data.annualLossRangeTl.optimistic)
+                  << "  (kötümser = düşük katsayı ve düşük oran birlikte: kötü durum sınırı, olasılık değil)\n";
 
         // --- Kök nedene göre kayıp (İş birimi 2) ------------------------------------
         std::cout << "\nKök nedene göre yıllık kayıp (sınıflandırılmış):\n";

@@ -15,9 +15,11 @@
 //   - şirket geneli (ya da tek modül) öncelik listesi
 //   - en pahalı 3 sorun (yıllık kayba göre)
 //   - kök nedene göre kayıp dağılımı ve teknik olmayan kayıp payı (İş birimi 2)
+//   - üç senaryolu kayıp ve net fayda aralıkları, sağlamlık etiketi (İş birimi 3)
 
 #include "application/AnalyticsService.h"
 #include "application/ImprovementPlanner.h"
+#include "application/ScenarioAnalyzer.h"
 #include "domain/Assumptions.h"
 #include "domain/DateTime.h"
 #include "domain/IIssueRepository.h"
@@ -35,6 +37,11 @@ struct DashboardRow {
     std::int64_t moduleId = 0;
     std::string moduleName;
     ImprovementRecommendation item;
+
+    // İş birimi 3: üç senaryo (item.score == netBenefitTl.expected) ve sağlamlık etiketi.
+    ScenarioValues annualLossTl;
+    ScenarioValues netBenefitTl;
+    Robustness robustness = Robustness::NotProfitable;
 };
 
 // İş birimi 2: Kayıp hangi tür nedenden geliyor?
@@ -49,6 +56,7 @@ struct RootCauseLoss {
 struct DashboardData {
     // Göstergeler (seçili modüller toplamı)
     double annualizedWeightedLossTl = 0.0;
+    ScenarioValues annualLossRangeTl;                // İş birimi 3: kötümser / beklenen / iyimser
     double periodLostHours = 0.0;                    // ölçüm + tahmin, dönem içi
     std::optional<double> weightedToRawRatio;        // ağırlıklı TL / ağırlıksız TL (kayıp yoksa boş)
     std::optional<double> measuredShare;             // ölçüme dayanan dakika / toplam dakika
@@ -70,6 +78,7 @@ public:
 
     // Bağımlılıklara sahip değil (referans); onlar servisten uzun yaşamalı.
     DashboardService(const AnalyticsService& analytics, const ImprovementPlanner& planner,
+                     const ScenarioAnalyzer& scenarios,
                      const domain::IStructureRepository& structure, const domain::IIssueRepository& issues);
 
     // Uygulamanın modülleri (panelin modül seçimi için).
@@ -83,6 +92,7 @@ public:
 private:
     const AnalyticsService& analytics_;
     const ImprovementPlanner& planner_;
+    const ScenarioAnalyzer& scenarios_;
     const domain::IStructureRepository& structure_;
     const domain::IIssueRepository& issues_;
 };

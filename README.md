@@ -20,17 +20,19 @@ bırakıp başka araca (Excel vb.) kaçtığını görünür yapar ve **hangi d�
 |---|---|---|
 | 1 — Çekirdek sistem | Domain, SQLite RAII katmanı, repository'ler, ERP simülatörü, beklenen süre ve kayıp süre, TL ve önceliklendirme, Qt paneli | ✅ Tamam |
 | 2 — Kök neden ayrımı | Nedene göre önerilen aksiyon ve sorumlu, kök nedene göre kayıp dağılımı, panelde değiştirilebilir kök neden | ✅ Tamam |
-| 3 — Duyarlılık analizi | Kötümser / beklenen / iyimser senaryolar | ⏳ Sırada |
-| 4 — Geri ödeme süresi | Çözüm maliyetinin kaç ayda çıkacağı | — |
+| 3 — Duyarlılık analizi | Kötümser / beklenen / iyimser senaryolar, sağlamlık etiketi, kayıp ve net fayda aralıkları | ✅ Tamam |
+| 4 — Geri ödeme süresi | Çözüm maliyetinin kaç ayda çıkacağı | ⏳ Sırada |
 | 5 — Yatırım sızıntısı | Yıllık kayıp / yatırım tutarı | — |
 
-231 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
+246 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
 
 **Demonun ana mesajları:**
 1. **En pahalı sorun en öncelikli olan değildir.** Demo verisinde "Stok kaydında zaman aşımı" yıllık kaybı en yüksek
    sorundur (≈ 87.800 TL) ama çözümü pahalı olduğu için 3. sıradadır; ucuz ve etkili çözümlü "Fatura ekranı karmaşık" 1. sıradadır.
 2. **Her yavaşlık "kodu düzeltin" demek değildir.** Sınıflandırılmış kaybın %56'sı teknik değildir: arayüz, eğitim ve
    süreç kaynaklıdır; öneri ve sorumlu kök nedene göre değişir.
+3. **En pahalı sorunun çözümü en riskli yatırımdır.** Ucuz çözümlü iki sorun her senaryoda kârlıdır ("Sağlam");
+   en pahalı sorunun 40.000 TL'lik çözümü kötümser senaryoda zarar ettirir ("Varsayıma bağlı": −9.206 … 38.855 TL).
 
 ---
 
@@ -76,6 +78,8 @@ ctest --test-dir build -C Debug --output-on-failure
 
 Panelde denenebilecekler:
 - **Varsayımları değiştir:** Saatlik maliyeti 300'den 450'ye çıkar → "Kaydet ve yeniden hesapla" → tüm TL'ler 1,5 katına çıkar.
+- **Senaryo aralığını genişlet:** "Güven payı (senaryo)" 0,10 → 0,20 → kaydet. Kayıp ve net fayda aralıkları genişler,
+  beklenen değerler değişmez; bazı sorunların sağlamlık etiketi değişebilir.
 - **Kök nedeni değiştir:** "Stok kaydında zaman aşımı" satırında Teknik hata → Eğitim eksiği. Önerilen aksiyon
   "Eğitim ver" olur, net fayda (öncelik) değişmez, kök neden dağılımı güncellenir.
 - **Modül filtresi:** Tek bir modülün göstergeleri ve önceliği.

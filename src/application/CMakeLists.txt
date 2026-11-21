@@ -39,4 +39,6 @@ target_sources(apppulse_core PRIVATE
     RootCauseAdvisor.cpp
     IssueClassification.h
     IssueClassification.cpp
+    ScenarioAnalyzer.h
+    ScenarioAnalyzer.cpp
 )

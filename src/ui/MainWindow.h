@@ -89,6 +89,7 @@ private:
     // Bileşenler (sahibi Qt ebeveyn zinciri; yukarıdaki nota bakın)
     QLabel* banner_ = nullptr;
     QLabel* annualLossValue_ = nullptr;
+    QLabel* annualLossNote_ = nullptr;
     QLabel* periodLossValue_ = nullptr;
     QLabel* reliabilityValue_ = nullptr;
     QLabel* unclassifiedValue_ = nullptr;
@@ -99,6 +100,7 @@ private:
     QLabel* nonTechnicalLabel_ = nullptr;
     QDoubleSpinBox* hourlyCost_ = nullptr;
     QDoubleSpinBox* slownessThreshold_ = nullptr;
+    QDoubleSpinBox* confidenceDelta_ = nullptr;
     QDoubleSpinBox* weights_[4] = {nullptr, nullptr, nullptr, nullptr};   // kAllDataSources sırasında
 };
 

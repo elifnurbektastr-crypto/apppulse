@@ -91,7 +91,8 @@ int main(int argc, char* argv[])
         const AnalyticsService analytics(attempts, baselineCalculator, costCalculator);
         const NetBenefitStrategy strategy;
         const ImprovementPlanner planner(strategy);
-        const DashboardService dashboard(analytics, planner, structure, issues);
+        const ScenarioAnalyzer scenarios(analytics);
+        const DashboardService dashboard(analytics, planner, scenarios, structure, issues);
 
         ui::MainWindow window(dashboard, assumptions, issues, toIdentity(demo), kDemoAnalysisStart, kDemoAnalysisEnd,
                               [&database] { return toIdentity(recreateDemo(database)); });

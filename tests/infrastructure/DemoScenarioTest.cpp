@@ -54,7 +54,8 @@ std::vector<DashboardRow> companyWidePlan(SqliteDatabase& db, const DemoSummary&
     const AnalyticsService analytics(attempts, baseline, cost);
     const NetBenefitStrategy strategy;
     const ImprovementPlanner planner(strategy);
-    const DashboardService dashboard(analytics, planner, structure, issues);
+    const ScenarioAnalyzer scenarios(analytics);
+    const DashboardService dashboard(analytics, planner, scenarios, structure, issues);
     const Assumptions assumptions = *SqliteAssumptionsRepository(db).findByOrganization(demo.organizationId);
 
     return dashboard.build(demo.applicationId, std::nullopt, kDemoAnalysisStart, kDemoAnalysisEnd, assumptions)
@@ -147,6 +148,19 @@ TEST_F(DemoScenarioTest, EachIssueGetsTheActionOfItsRootCause)
     EXPECT_EQ("Süreci gözden geçir", findRow(rows, "Onay akışı süreçle uyumsuz").item.action.title);
 }
 
+TEST_F(DemoScenarioTest, MostExpensiveFixIsAlsoTheRiskiestInvestment)
+{
+    // İş birimi 3'ün demo mesajı: En pahalı sorunun (pahalı) çözümü kötümser
+    // senaryoda kendini amorti etmiyor; ucuz çözümler her senaryoda kârlı.
+    // (Konsol demosunda tohum 42 ile paylar: Fatura kötümser +12.464 TL, Sayım +12.125 TL,
+    //  Zaman aşımı kötümser −9.206 TL, Onay akışı iyimser −6.826 TL.)
+    const std::vector<DashboardRow> rows = companyWidePlan(*db_, *demo_);
+    EXPECT_EQ(Robustness::Robust, findRow(rows, "Fatura ekranı karmaşık").robustness);
+    EXPECT_EQ(Robustness::Robust, findRow(rows, "Sayım ekranı bilinmiyor").robustness);
+    EXPECT_EQ(Robustness::AssumptionDependent, findRow(rows, "Stok kaydında zaman aşımı").robustness);
+    EXPECT_EQ(Robustness::NotProfitable, findRow(rows, "Onay akışı süreçle uyumsuz").robustness);
+}
+
 TEST_F(DemoScenarioTest, MostOfTheClassifiedLossIsNotTechnical)
 {
     // Demonun İş birimi 2 mesajı: Kaybın çoğu yazılım ekibinin değil; arayüz,
@@ -162,7 +176,8 @@ TEST_F(DemoScenarioTest, MostOfTheClassifiedLossIsNotTechnical)
     const AnalyticsService analytics(attempts, baseline, cost);
     const NetBenefitStrategy strategy;
     const ImprovementPlanner planner(strategy);
-    const DashboardService dashboard(analytics, planner, structure, issues);
+    const ScenarioAnalyzer scenarios(analytics);
+    const DashboardService dashboard(analytics, planner, scenarios, structure, issues);
     const Assumptions assumptions = *SqliteAssumptionsRepository(*db_).findByOrganization(demo_->organizationId);
 
     const DashboardData data =

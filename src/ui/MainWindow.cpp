@@ -37,12 +37,17 @@ namespace {
 // Öncelik tablosu sütunları (sıra = ekrandaki sıra)
 enum PriorityColumn {
     ColRank, ColStatus, ColModule, ColIssue, ColRootCause, ColAction, ColOwner, ColAnnualLoss,
-    ColRatio, ColSavings, ColCost, ColNetBenefit, ColWarning, PriorityColumnCount
+    ColRatio, ColSavings, ColCost, ColNetBenefit, ColRange, ColRobustness, ColWarning, PriorityColumnCount
+};
+
+struct CardLabels {
+    QLabel* value;
+    QLabel* note;
 };
 
 // Gösterge kartı: başlık (küçük), değer (büyük), açıklama (küçük, gri).
-// Değer etiketini döndürür ki sonradan güncellenebilsin.
-QLabel* addCard(QHBoxLayout* row, const QString& title, const QString& note)
+// Değer ve açıklama etiketlerini döndürür ki sonradan güncellenebilsinler.
+CardLabels addCard(QHBoxLayout* row, const QString& title, const QString& note)
 {
     auto* card = new QFrame;   // ebeveyni, layout'a eklenince pencere olur
     card->setFrameShape(QFrame::StyledPanel);
@@ -62,7 +67,19 @@ QLabel* addCard(QHBoxLayout* row, const QString& title, const QString& note)
     layout->addWidget(value);
     layout->addWidget(noteLabel);
     row->addWidget(card);
-    return value;
+    return {value, noteLabel};
+}
+
+// Sağlamlık etiketinin rengi: sağlam yeşil, varsayıma bağlı turuncu, diğerleri gri.
+QColor robustnessColor(Robustness robustness)
+{
+    switch (robustness) {
+    case Robustness::Robust:              return QColor("#1e7b34");
+    case Robustness::AssumptionDependent: return QColor("#c87500");
+    case Robustness::OptimisticOnly:
+    case Robustness::NotProfitable:       return QColor("#999999");
+    }
+    return QColor("#999999");
 }
 
 QTableWidgetItem* textItem(const QString& text)
@@ -125,14 +142,16 @@ void MainWindow::buildUi()
 
     // --- 2. Gösterge kartları ------------------------------------------------
     auto* cards = new QHBoxLayout;
-    annualLossValue_ = addCard(cards, QStringLiteral("Yıllık kayıp (güven ağırlıklı)"),
-                               QStringLiteral("Dönem kaybı × 365 / gün"));
+    const CardLabels annual = addCard(cards, QStringLiteral("Yıllık kayıp (güven ağırlıklı)"),
+                                      QStringLiteral("Dönem kaybı × 365 / gün"));
+    annualLossValue_ = annual.value;
+    annualLossNote_ = annual.note;   // İş birimi 3: altına kayıp aralığı yazılır
     periodLossValue_ = addCard(cards, QStringLiteral("Dönem kaybı"),
-                               QStringLiteral("Ölçülen + tahmini kayıp süre"));
+                               QStringLiteral("Ölçülen + tahmini kayıp süre")).value;
     reliabilityValue_ = addCard(cards, QStringLiteral("Veri güvenilirliği"),
-                                QStringLiteral("Ölçüme dayanan pay · güven ağırlıklı / ağırlıksız TL"));
+                                QStringLiteral("Ölçüme dayanan pay · güven ağırlıklı / ağırlıksız TL")).value;
     unclassifiedValue_ = addCard(cards, QStringLiteral("Sınıflandırılmamış kayıp (yıllık)"),
-                                 QStringLiteral("Sorunu belirsiz: önce sınıflandırılmalı, plana girmez"));
+                                 QStringLiteral("Sorunu belirsiz: önce sınıflandırılmalı, plana girmez")).value;
     root->addLayout(cards);
 
     // --- 3. Modül seçimi + öncelik listesi ------------------------------------
@@ -151,13 +170,24 @@ void MainWindow::buildUi()
                                   QStringLiteral("Önerilen aksiyon"), QStringLiteral("Sorumlu"),
                                   QStringLiteral("Yıllık kayıp"), QStringLiteral("Oran"),
                                   QStringLiteral("Yıllık tasarruf"), QStringLiteral("Çözüm maliyeti"),
-                                  QStringLiteral("Net fayda (ilk yıl)"), QStringLiteral("Uyarı")});
-    priorityTable_->horizontalHeader()->setSectionResizeMode(ColIssue, QHeaderView::Stretch);
+                                  QStringLiteral("Net fayda"), QStringLiteral("Senaryo aralığı"),
+                                  QStringLiteral("Sağlamlık"), QStringLiteral("Uyarı")});
+    // Kısa başlık + açıklama ipucu: Sütun sayısı arttıkça uzun başlıklar asıl bilgiyi
+    // (sorun adı) sıkıştırıyordu.
+    priorityTable_->horizontalHeaderItem(ColNetBenefit)->setToolTip(
+        QStringLiteral("Beklenen senaryoda ilk yıl net fayda = yıllık kayıp × oran − çözüm maliyeti"));
+    priorityTable_->horizontalHeaderItem(ColRange)->setToolTip(
+        QStringLiteral("Kötümser … iyimser senaryoda net fayda (ayrıntı için hücrenin üzerine gelin)"));
+    priorityTable_->horizontalHeaderItem(ColRobustness)->setToolTip(
+        QStringLiteral("Sağlam: her senaryoda kârlı · Varsayıma bağlı: kötümserde zarar · "
+                       "Yalnızca iyimserde kârlı · Kârlı değil"));
     priorityLayout->addWidget(priorityTable_);
     auto* formula = new QLabel(QStringLiteral(
         "Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. "
         "En pahalı sorun en öncelikli olmayabilir: ucuz ve etkili çözümler öne çıkar. "
-        "Kök neden önceliği değil, önerilen aksiyonu belirler."));
+        "Kök neden önceliği değil, önerilen aksiyonu belirler.\n"
+        "Senaryolar: güven katsayıları ± delta ve oran düşük/yüksek. Kötümser, ikisinin birlikte kötü "
+        "gittiği durumdur: bir olasılık değil, kötü durum sınırıdır."));
     formula->setStyleSheet("color: #666; font-size: 11px;");
     priorityLayout->addWidget(formula);
     root->addWidget(priorityBox, 3);   // 3: dikeyde en çok yeri bu alan alsın
@@ -202,6 +232,15 @@ void MainWindow::buildUi()
     slownessThreshold_->setSingleStep(0.05);
     slownessThreshold_->setPrefix(QStringLiteral("× "));
     form->addRow(QStringLiteral("Yavaşlık eşiği:"), slownessThreshold_);
+
+    confidenceDelta_ = new QDoubleSpinBox;
+    confidenceDelta_->setRange(0.0, 0.5);   // Assumptions kuralı: 0 - 0,5
+    confidenceDelta_->setDecimals(2);
+    confidenceDelta_->setSingleStep(0.05);
+    confidenceDelta_->setPrefix(QStringLiteral("± "));
+    confidenceDelta_->setToolTip(QStringLiteral("Senaryo aralığının genişliği: kötümser/iyimser senaryoda "
+                                                "her güven katsayısından çıkarılan/eklenen pay"));
+    form->addRow(QStringLiteral("Güven payı (senaryo):"), confidenceDelta_);
 
     for (std::size_t i = 0; i < kAllDataSources.size(); ++i) {
         weights_[i] = new QDoubleSpinBox;
@@ -255,6 +294,7 @@ void MainWindow::loadAssumptionsForm()
     }
     hourlyCost_->setValue(stored->hourlyCost());
     slownessThreshold_->setValue(stored->slownessThreshold());
+    confidenceDelta_->setValue(stored->confidenceDelta());
     for (std::size_t i = 0; i < kAllDataSources.size(); ++i) {
         weights_[i]->setValue(stored->confidenceWeight(kAllDataSources[i]));
     }
@@ -297,6 +337,8 @@ void MainWindow::refresh()
 
     // --- Kartlar --------------------------------------------------------------
     annualLossValue_->setText(formatTl(view.annualizedWeightedLossTl));
+    annualLossNote_->setText(QStringLiteral("Senaryo aralığı: ") + formatTl(view.annualLossRangeTl.pessimistic)
+                             + QStringLiteral(" – ") + formatTl(view.annualLossRangeTl.optimistic));
     periodLossValue_->setText(formatNumber(view.periodLostHours, 1) + QStringLiteral(" saat"));
     reliabilityValue_->setText(QStringLiteral("Ölçüm ") + formatPercent(view.measuredShare)
                                + QStringLiteral(" · Ağırlık ") + formatPercent(view.weightedToRawRatio));
@@ -340,6 +382,18 @@ void MainWindow::refresh()
         priorityTable_->setItem(row, ColCost, numberItem(formatTl(item.solutionCostTl)));
         priorityTable_->setItem(row, ColNetBenefit, numberItem(formatTl(item.score)));
 
+        // İş birimi 3: senaryo aralığı ve sağlamlık
+        auto* range = numberItem(formatTl(r.netBenefitTl.pessimistic) + QStringLiteral(" … ")
+                                 + formatTl(r.netBenefitTl.optimistic));
+        range->setToolTip(QStringLiteral("Kötümser: ") + formatTl(r.netBenefitTl.pessimistic)
+                          + QStringLiteral("\nBeklenen: ") + formatTl(r.netBenefitTl.expected)
+                          + QStringLiteral("\nİyimser: ") + formatTl(r.netBenefitTl.optimistic)
+                          + QStringLiteral("\n(yıllık kayıp ") + formatTl(r.annualLossTl.pessimistic)
+                          + QStringLiteral(" – ") + formatTl(r.annualLossTl.optimistic) + ')');
+        priorityTable_->setItem(row, ColRange, range);
+        auto* robustness = textItem(toQString(robustnessLabel(r.robustness)));
+        priorityTable_->setItem(row, ColRobustness, robustness);
+
         auto* warning = textItem(item.solutionCostMissing ? QStringLiteral("Maliyet girilmemiş olabilir")
                                                           : QString());
         if (item.solutionCostMissing) {
@@ -358,9 +412,14 @@ void MainWindow::refresh()
                 priorityTable_->item(row, col)->setForeground(color);
             }
         }
+        robustness->setForeground(robustnessColor(r.robustness));
+        QFont robustnessFont = robustness->font();
+        robustnessFont.setBold(r.robustness == Robustness::Robust);
+        robustness->setFont(robustnessFont);
     }
+    // Tüm sütunlar içeriğine göre (sorun adı kesilmesin); kalan boşluğu son sütun alsın.
     priorityTable_->resizeColumnsToContents();
-    priorityTable_->horizontalHeader()->setSectionResizeMode(ColIssue, QHeaderView::Stretch);
+    priorityTable_->horizontalHeader()->setStretchLastSection(true);
 
     // --- En pahalı 3 ------------------------------------------------------------
     expensiveTable_->setRowCount(static_cast<int>(view.mostExpensive.size()));
@@ -412,6 +471,7 @@ void MainWindow::saveAssumptions()
                                   .value_or(Assumptions(hourlyCost_->value()));
         updated.setHourlyCost(hourlyCost_->value());
         updated.setSlownessThreshold(slownessThreshold_->value());
+        updated.setConfidenceDelta(confidenceDelta_->value());
         for (std::size_t i = 0; i < kAllDataSources.size(); ++i) {
             updated.setConfidenceWeight(kAllDataSources[i], weights_[i]->value());
         }

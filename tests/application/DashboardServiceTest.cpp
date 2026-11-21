@@ -83,12 +83,13 @@ struct Fixture {
     AnalyticsService analytics{attempts, baseline, cost};
     NetBenefitStrategy strategy;
     ImprovementPlanner planner{strategy};
+    ScenarioAnalyzer scenarios{analytics};
     FakeStructureRepository structure{{makeModule(1, "Stok"), makeModule(2, "Fatura")}};
     FakeIssueRepository issues{{makeIssue(1, 1, "Zaman aşımı", 100.0),
                                 makeIssue(2, 2, "Karmaşık ekran", 0.0, IssueStatus::Acik, RootCause::KullanimZorlugu),
                                 makeIssue(3, 2, "Sessiz sorun", 50.0),
                                 makeIssue(4, 1, "Eski sorun", 10.0, IssueStatus::Cozuldu)}};
-    DashboardService dashboard{analytics, planner, structure, issues};
+    DashboardService dashboard{analytics, planner, scenarios, structure, issues};
 };
 
 } // namespace
@@ -158,6 +159,34 @@ TEST(DashboardServiceTest, NoLossMeansNoRatios)
     EXPECT_FALSE(data.measuredShare.has_value());
     EXPECT_FALSE(data.nonTechnicalShare.has_value());
     EXPECT_TRUE(data.mostExpensive.empty());
+}
+
+// --- İş birimi 3: senaryo aralıkları ------------------------------------------------
+
+TEST(DashboardServiceTest, RowsCarryScenarioRangesConsistentWithTheScore)
+{
+    const Fixture f;
+    const DashboardData data = f.dashboard.build(kApp, std::nullopt, kStart, kEnd, kAssumptions);
+
+    for (const DashboardRow& row : data.priorities) {
+        SCOPED_TRACE(row.item.title);
+        // Beklenen senaryo = öncelik puanı (sıralama beklenen senaryoya göre; karar 1)
+        EXPECT_DOUBLE_EQ(row.item.score, row.netBenefitTl.expected);
+        EXPECT_DOUBLE_EQ(row.item.annualizedWeightedLossTl, row.annualLossTl.expected);
+        EXPECT_LE(row.netBenefitTl.pessimistic, row.netBenefitTl.optimistic);
+    }
+    EXPECT_EQ(Robustness::Robust, data.priorities[0].robustness);          // #1
+    EXPECT_EQ(Robustness::NotProfitable, data.priorities[2].robustness);   // #3: kaybı yok
+}
+
+TEST(DashboardServiceTest, AnnualLossRangeCoversAllModules)
+{
+    // Kötümser: (58,5 + 40 + 40) × 365/30   iyimser: (76,5 + 50 + 50) × 365/30
+    const Fixture f;
+    const DashboardData data = f.dashboard.build(kApp, std::nullopt, kStart, kEnd, kAssumptions);
+    EXPECT_NEAR(138.5 * 365.0 / 30.0, data.annualLossRangeTl.pessimistic, 1e-9);
+    EXPECT_DOUBLE_EQ(data.annualizedWeightedLossTl, data.annualLossRangeTl.expected);
+    EXPECT_NEAR(176.5 * 365.0 / 30.0, data.annualLossRangeTl.optimistic, 1e-9);
 }
 
 // --- İş birimi 2: kök nedene göre kayıp --------------------------------------------
