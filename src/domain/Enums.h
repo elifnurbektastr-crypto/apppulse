@@ -24,6 +24,7 @@
 //   (overload). toString'de parametre tipi farklı olduğu için tek isim yeter;
 //   parse'ta parametre hep string, bu yüzden isimler ayrı.
 
+#include <array>
 #include <string_view>
 
 namespace apppulse::domain {
@@ -43,6 +44,15 @@ enum class DataSource {
     YoneticiTahmini,     // Yöneticinin elle girdiği tahmin.
     Dogrulanmis          // Teyit edilmiş veri.
 };
+
+// Tüm veri kaynakları; "her kaynak için ..." döngüleri için (örn. güven
+// katsayılarını kaydetmek, panelde listelemek). C++'ta enum'un değerlerini
+// otomatik dolaşmanın standart yolu yok; listeyi elle tutuyoruz ve
+// EnumsTest bu listenin eksiksiz olduğunu denetliyor.
+// "inline constexpr": Başlıkta tanımlı sabit; her .cpp aynı tek nesneyi görür.
+inline constexpr std::array<DataSource, 4> kAllDataSources = {
+    DataSource::Otomatik, DataSource::CalisanBildirimi,
+    DataSource::YoneticiTahmini, DataSource::Dogrulanmis};
 
 // Kullanım olayının alt türü (usage_event.event_type sütunu).
 // Her UsageEvent alt sınıfı kendi türünü type() ile bildirir; repository

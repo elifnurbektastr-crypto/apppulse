@@ -40,6 +40,10 @@ add_executable(apppulse_tests
     infrastructure/SqliteStatementTest.cpp
     infrastructure/SqliteTransactionTest.cpp
     infrastructure/SqliteTaskAttemptRepositoryTest.cpp
+    domain/StructureTest.cpp
+    infrastructure/SqliteStructureRepositoryTest.cpp
+    infrastructure/SqliteIssueRepositoryTest.cpp
+    infrastructure/SqliteAssumptionsRepositoryTest.cpp
 )
 
 # Testlerin ortak yardımcıları için: #include "support/TestDatabase.h"

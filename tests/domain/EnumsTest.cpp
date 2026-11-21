@@ -35,6 +35,15 @@ TEST(EnumsTest, DataSourceRoundTrip)
     }
 }
 
+TEST(EnumsTest, AllDataSourcesListIsComplete)
+{
+    // Yeni bir kaynak enum'a eklenip bu listeye eklenmezse, güven katsayısı
+    // hiç kaydedilmezdi. Liste, şemadaki CHECK listesiyle aynı sayıda olmalı.
+    EXPECT_EQ(4u, kAllDataSources.size());
+    EXPECT_EQ(DataSource::Otomatik, kAllDataSources[0]);
+    EXPECT_EQ(DataSource::Dogrulanmis, kAllDataSources[3]);
+}
+
 TEST(EnumsTest, EventTypeRoundTrip)
 {
     for (EventType value : {EventType::Friction, EventType::Workaround}) {

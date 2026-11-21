@@ -34,6 +34,15 @@ add_library(apppulse_domain STATIC
     Issue.h
     Issue.cpp
     ITaskAttemptRepository.h
+    Organization.h
+    Organization.cpp
+    Application.h
+    Application.cpp
+    Module.h
+    Module.cpp
+    IStructureRepository.h
+    IIssueRepository.h
+    IAssumptionsRepository.h
 )
 
 # PUBLIC: Bu kütüphaneyi kullanan herkes (testler, ileride core ve ui) de
