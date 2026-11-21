@@ -199,6 +199,13 @@ TEST_F(DemoScenarioTest, MostOfTheClassifiedLossIsNotTechnical)
         dashboard.build(demo_->applicationId, std::nullopt, kDemoAnalysisStart, kDemoAnalysisEnd, assumptions);
     ASSERT_TRUE(data.nonTechnicalShare.has_value());
     EXPECT_GT(*data.nonTechnicalShare, 0.5);
+
+    // İş birimi 5 (aynı kurulumu kullanmak için burada): ERP yatırımı 2.500.000 TL.
+    // Plan: 273.932 / 2.500.000 ≈ %11,0; aralık ≈ %9,6 – %12,3.
+    ASSERT_TRUE(data.leakage.has_value());
+    EXPECT_NEAR(0.1096, data.leakage->expected, 0.001);
+    EXPECT_NEAR(0.0963, data.leakage->pessimistic, 0.001);
+    EXPECT_NEAR(0.1228, data.leakage->optimistic, 0.001);
 }
 
 TEST_F(DemoScenarioTest, OpenOrCreateSeedsOnceThenReusesExistingData)

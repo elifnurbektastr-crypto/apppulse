@@ -1,5 +1,7 @@
 #include "application/DashboardService.h"
 
+#include "application/InvestmentLeakage.h"
+
 #include <algorithm>
 #include <iterator>
 
@@ -69,6 +71,18 @@ DashboardData DashboardService::build(std::int64_t applicationId, std::optional<
             }
             data.priorities.push_back(std::move(row));
         }
+    }
+
+    // İş birimi 5: yatırım sızıntısı (sınıflandırılmamış kayıp dahil toplam kayıp / yatırım).
+    if (const auto application = structure_.findApplication(applicationId)) {
+        data.investmentTl = application->investmentCost();
+    }
+    const auto expectedLeakage = leakageRatio(data.annualLossRangeTl.expected, data.investmentTl);
+    if (expectedLeakage.has_value()) {
+        data.leakage = ScenarioValues{*leakageRatio(data.annualLossRangeTl.pessimistic, data.investmentTl),
+                                      *expectedLeakage,
+                                      *leakageRatio(data.annualLossRangeTl.optimistic, data.investmentTl)};
+        data.leakageIsModuleContribution = moduleId.has_value();
     }
 
     data.periodLostHours = totalMinutes / 60.0;

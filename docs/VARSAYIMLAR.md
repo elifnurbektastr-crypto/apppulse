@@ -130,7 +130,20 @@
 - **Yaklaşık bir değerdir:** Paranın zaman değeri (iskonto, net bugünkü değer) hesaba katılmaz; tasarrufun çözüm uygulandığı
   anda başladığı ve her ay sabit olduğu varsayılır. Gerçekte uygulama ve öğrenme süresi geri ödemeyi uzatır.
 
-## 10. Demo verisi (simülatör)
+## 10. Yatırım sızıntısı (İş birimi 5)
+
+- **Sızıntı oranı** = yıllık güven ağırlıklı **toplam** kayıp / yatırım tutarı (`application.investment_cost`).
+  "Yatırımın yılda yüzde kaçı boşa gidiyor?" sorusunun cevabıdır. Demo: 273.932 / 2.500.000 ≈ **%11,0 / yıl**.
+- Paya **sınıflandırılmamış kayıp dahildir**: Sızıntı, sorunu belli olsun olmasın yazılımın kaybettirdiği her şeyi ölçer.
+- Yatırım tutarı **girilmemişse (ya da 0 ise) gösterge gizlenir**; uydurma bir tutar kullanılmaz. Tutar panelden
+  girilebilir ve silinebilir (boş = bilinmiyor).
+- Senaryo aralığı, kayıp aralığından türetilir (kötümser / beklenen / iyimser kayıp ÷ yatırım).
+- **Modül filtresi** seçiliyken gösterilen oran, o modülün kaybı / uygulama yatırımıdır: modülün sızıntıya **katkısı**.
+  Modüllerin katkıları toplandığında uygulama geneli oran çıkar.
+- **Yorum sınırları:** Yatırım tek seferlik, kayıp yıllıktır; oran amortismanı hesaba katmaz. Oran %100'ü geçebilir
+  (yıllık kayıp yatırımdan büyük).
+
+## 11. Demo verisi (simülatör)
 
 - Tüm demo verisi **simüle edilmiştir**: kurum adı "(simüle veri)" içerir, kullanıcı kodları `sim-u..` biçimindedir,
   kaynak "ERP Simülatörü" olarak gösterilir.
@@ -142,7 +155,7 @@
   akışı bu sürümde yoktur (Tampon aşamasına bırakıldı).
 - Dönem: 1 Ekim – 30 Kasım (yalnızca iş günleri, 08:30–17:30). Ekim medyan için geçmiştir; analiz dönemi Kasım'dır.
 
-## 11. Bilinen sınırlar
+## 12. Bilinen sınırlar
 
 - **Saat dilimi yok:** Tüm zamanlar aynı yerel saat kabul edilir. Yaz saati geçişine denk gelen bir
   denemede 1 saatlik hata olabilir (Türkiye 2016'dan beri yaz saati uygulamıyor).

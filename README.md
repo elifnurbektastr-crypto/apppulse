@@ -22,9 +22,10 @@ bırakıp başka araca (Excel vb.) kaçtığını görünür yapar ve **hangi d�
 | 2 — Kök neden ayrımı | Nedene göre önerilen aksiyon ve sorumlu, kök nedene göre kayıp dağılımı, panelde değiştirilebilir kök neden | ✅ Tamam |
 | 3 — Duyarlılık analizi | Kötümser / beklenen / iyimser senaryolar, sağlamlık etiketi, kayıp ve net fayda aralıkları | ✅ Tamam |
 | 4 — Geri ödeme süresi | Üç senaryolu geri ödeme süresi, panelde geri ödemeye göre sıralama | ✅ Tamam |
-| 5 — Yatırım sızıntısı | Yıllık kayıp / yatırım tutarı | ⏳ Sırada |
+| 5 — Yatırım sızıntısı | Yıllık kayıp / yatırım tutarı (senaryo aralığıyla), modül katkısı, panelden girilebilen yatırım | ✅ Tamam |
+| Tampon | CSV dışa aktarma, önce/sonra karşılaştırması, şüpheli kaçış teyidi, sunum provası | ⏳ Sırada |
 
-258 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
+267 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
 
 **Demonun ana mesajları:**
 1. **En pahalı sorun en öncelikli olan değildir.** Demo verisinde "Stok kaydında zaman aşımı" yıllık kaybı en yüksek
@@ -35,6 +36,8 @@ bırakıp başka araca (Excel vb.) kaçtığını görünür yapar ve **hangi d�
    en pahalı sorunun 40.000 TL'lik çözümü kötümser senaryoda zarar ettirir ("Varsayıma bağlı": −9.206 … 38.855 TL).
 4. **İlk yıl kârlı olmamak, hiç geri ödememek değildir.** Ucuz çözümler 1,5–1,8 ayda kendini öder; "kârlı değil"
    görünen onay akışı düzeltmesi ise ≈ 34 ayda (kötümser 65 ay) geri öder.
+5. **Yatırımın yılda yaklaşık %11'i boşa gidiyor.** 2.500.000 TL'lik ERP yatırımına karşı yıllık 273.932 TL kayıp
+   (senaryo aralığı %9,6 – %12,3).
 
 ---
 
@@ -84,7 +87,8 @@ Panelde denenebilecekler:
   beklenen değerler değişmez; bazı sorunların sağlamlık etiketi değişebilir.
 - **Kök nedeni değiştir:** "Stok kaydında zaman aşımı" satırında Teknik hata → Eğitim eksiği. Önerilen aksiyon
   "Eğitim ver" olur, net fayda (öncelik) değişmez, kök neden dağılımı güncellenir.
-- **Modül filtresi:** Tek bir modülün göstergeleri ve önceliği.
+- **Modül filtresi:** Tek bir modülün göstergeleri ve önceliği (sızıntı kartı o modülün katkısını gösterir).
+- **Yatırım tutarını sil:** "Yatırım tutarı" alanını boşalt → kaydet. Sızıntı kartı "girilmemiş" der; tutar uydurulmaz.
 - **Sırala: Geri ödeme süresi:** En hızlı geri ödenen üstte; "ÖNERİLİR" etiketleri değişmez. Geri ödeme hücresinin
   üzerine gelince kötümser / iyimser süre görünür.
 - **Dosya → Demo verisini yeniden oluştur.**

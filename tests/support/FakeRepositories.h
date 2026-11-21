@@ -103,17 +103,40 @@ private:
     std::vector<domain::Issue> issues_;
 };
 
-// Yalnızca modül listesi gereken testler için. Diğer metotlar boş döner.
+// Modül ve uygulama listesi gereken testler için. Uygulamalar kaydedilip okunabilir
+// (yatırım tutarı testleri); kurum metotları boş döner.
 class FakeStructureRepository final : public domain::IStructureRepository {
 public:
-    explicit FakeStructureRepository(std::vector<domain::Module> modules) : modules_(std::move(modules)) {}
+    explicit FakeStructureRepository(std::vector<domain::Module> modules,
+                                     std::vector<domain::Application> applications = {})
+        : modules_(std::move(modules))
+        , applications_(std::move(applications))
+    {
+    }
 
     void save(domain::Organization&) override {}
-    void save(domain::Application&) override {}
+    void save(domain::Application& application) override
+    {
+        for (auto& stored : applications_) {
+            if (stored.id() == application.id()) {
+                stored = application;
+                return;
+            }
+        }
+        applications_.push_back(application);
+    }
     void save(domain::Module&) override {}
     std::optional<domain::Organization> findOrganization(std::int64_t) const override { return std::nullopt; }
     std::vector<domain::Organization> findAllOrganizations() const override { return {}; }
-    std::optional<domain::Application> findApplication(std::int64_t) const override { return std::nullopt; }
+    std::optional<domain::Application> findApplication(std::int64_t id) const override
+    {
+        for (const auto& application : applications_) {
+            if (application.id() == id) {
+                return application;
+            }
+        }
+        return std::nullopt;
+    }
     std::vector<domain::Application> findApplicationsByOrganization(std::int64_t) const override { return {}; }
     std::optional<domain::Module> findModule(std::int64_t) const override { return std::nullopt; }
     std::vector<domain::Module> findModulesByApplication(std::int64_t applicationId) const override
@@ -126,6 +149,7 @@ public:
 
 private:
     std::vector<domain::Module> modules_;
+    std::vector<domain::Application> applications_;
 };
 
 } // namespace apppulse::testing

@@ -43,4 +43,6 @@ target_sources(apppulse_core PRIVATE
     ScenarioAnalyzer.cpp
     Payback.h
     Payback.cpp
+    InvestmentLeakage.h
+    InvestmentLeakage.cpp
 )

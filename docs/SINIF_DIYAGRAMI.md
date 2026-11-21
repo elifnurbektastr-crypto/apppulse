@@ -1,6 +1,6 @@
 # AppPulse — Güncel Sınıf Diyagramı
 
-> Bu diyagram **koddaki** sınıfları gösterir (İş birimi 4 sonu). Proje özetindeki ilk diyagramdan farklar ve
+> Bu diyagram **koddaki** sınıfları gösterir (İş birimi 5 sonu). Proje özetindeki ilk diyagramdan farklar ve
 > gerekçeleri en alttaki tabloda. Diyagramı okunur tutmak için yalnızca önemli alanlar ve metotlar gösterildi.
 > Diyagramlar Mermaid ile yazıldı; GitHub ve VS Code (Mermaid eklentisiyle) doğrudan çizer.
 
@@ -167,6 +167,9 @@ Sınıf olmayan saf fonksiyonlar (saklanacak durumları olmadığı için):
 `calculateAttemptLoss` (kayıp süre ve dayanağı), `allocateLoss` (kaybı sorunlara dağıtma), `median`,
 `isOutlier` / `isEligibleForBaseline`.
 
+İş birimi 5: `leakageRatio(yıllıkKayıp, yatırım?)` (yatırım yok ya da 0 ise boş) ve `updateInvestmentCost`
+(`InvestmentLeakage`); `DashboardService` uygulamanın yatırımını `IStructureRepository` üzerinden okur.
+
 İş birimi 4: `calculatePayback(maliyet, yıllıkTasarruf)` → `Payback` (Hemen / Ay / 10 yıldan uzun / Geri ödenmez);
 planlayıcı, senaryo analizi ve `DashboardService` (`PriorityOrder`: net fayda ya da geri ödeme) kullanır.
 Geri ödeme bilinçli olarak yeni bir `IPrioritizationStrategy` yapılmadı: "Önerilir" etiketinin anlamı sıralamadan bağımsız kalmalı.
@@ -215,6 +218,7 @@ classDiagram
     MainWindow ..> DashboardService
     MainWindow ..> IAssumptionsRepository
     MainWindow ..> IIssueRepository
+    MainWindow ..> IStructureRepository
 ```
 
 `DemoScenario` (fonksiyonlar: `seedDemoScenario`, `openOrCreateDemo`, `recreateDemo`) simülatörü ve depoları kullanarak

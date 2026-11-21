@@ -16,6 +16,7 @@
 //   - en pahalı 3 sorun (yıllık kayba göre)
 //   - kök nedene göre kayıp dağılımı ve teknik olmayan kayıp payı (İş birimi 2)
 //   - üç senaryolu kayıp ve net fayda aralıkları, sağlamlık etiketi (İş birimi 3)
+//   - yatırım sızıntısı oranı ve aralığı (İş birimi 5)
 
 #include "application/AnalyticsService.h"
 #include "application/ImprovementPlanner.h"
@@ -78,6 +79,13 @@ struct DashboardData {
     // kaybın nedeni bilinmediği için paya katılmaz.
     std::vector<RootCauseLoss> lossByRootCause;
     std::optional<double> nonTechnicalShare;         // "kaybın %X'i teknik değil"
+
+    // İş birimi 5: yatırım sızıntısı. Yatırım girilmemişse (ya da 0) leakage BOŞ.
+    // Modül filtresi seçiliyse oran = o modülün kaybı / uygulama yatırımı, yani modülün
+    // sızıntıya KATKISI (modüllerin katkıları toplanınca uygulama geneli çıkar).
+    std::optional<double> investmentTl;
+    std::optional<ScenarioValues> leakage;           // kötümser / beklenen / iyimser oran
+    bool leakageIsModuleContribution = false;
 };
 
 class DashboardService {

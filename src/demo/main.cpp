@@ -222,6 +222,14 @@ int main(int argc, char* argv[])
                       << paybackText(row.payback.pessimistic) << ", iyimser "
                       << paybackText(row.payback.optimistic) << ")\n";
         }
+        if (data.leakage) {
+            std::cout << "Yatırım sızıntısı: %" << formatNumber(data.leakage->expected * 100.0, 1)
+                      << " / yıl (aralık %" << formatNumber(data.leakage->pessimistic * 100.0, 1) << " – %"
+                      << formatNumber(data.leakage->optimistic * 100.0, 1) << ", yatırım "
+                      << tl(*data.investmentTl) << ")\n";
+        } else {
+            std::cout << "Yatırım sızıntısı: yatırım tutarı girilmemiş\n";
+        }
         std::cout << "Yıllık kayıp aralığı: " << tl(data.annualLossRangeTl.pessimistic) << " … "
                   << tl(data.annualLossRangeTl.optimistic)
                   << "  (kötümser = düşük katsayı ve düşük oran birlikte: kötü durum sınırı, olasılık değil)\n";

@@ -33,12 +33,27 @@ QString formatTl(double value)
     return formatNumber(value, 0) + QStringLiteral(" TL");
 }
 
-QString formatPercent(std::optional<double> ratio)
+QString formatPercent(std::optional<double> ratio, int decimals)
 {
     if (!ratio.has_value()) {
         return QStringLiteral("—");   // tanımsız (örn. hiç kayıp yok): 0 göstermek yanıltırdı
     }
-    return QStringLiteral("%") + formatNumber(*ratio * 100.0, 0);
+    return QStringLiteral("%") + formatNumber(*ratio * 100.0, decimals);
+}
+
+std::optional<double> parseAmount(const QString& text, bool& ok)
+{
+    const QString trimmed = text.trimmed();
+    ok = true;
+    if (trimmed.isEmpty()) {
+        return std::nullopt;   // boş = "bilinmiyor"
+    }
+    // Önce Türkçe biçim (nokta binlik, virgül ondalık), olmazsa düz sayı ("2500000.5").
+    double value = turkish().toDouble(trimmed, &ok);
+    if (!ok) {
+        value = QLocale::c().toDouble(trimmed, &ok);
+    }
+    return ok ? std::optional<double>(value) : std::nullopt;
 }
 
 QString formatDate(const DateTime& value)

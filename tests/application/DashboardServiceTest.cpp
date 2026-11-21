@@ -60,6 +60,14 @@ std::vector<TaskAttempt> scenarioAttempts()
     return attempts;
 }
 
+// Uygulama (id = kApp); yatırım tutarı İş birimi 5 testleri için 10.000 TL.
+Application makeApplication(std::optional<double> investment)
+{
+    Application application(1, "ERP", investment);
+    application.setId(kApp);
+    return application;
+}
+
 Module makeModule(std::int64_t id, const std::string& name)
 {
     Module module(kApp, name);
@@ -86,7 +94,7 @@ struct Fixture {
     NetBenefitStrategy strategy;
     ImprovementPlanner planner{strategy};
     ScenarioAnalyzer scenarios{analytics};
-    FakeStructureRepository structure{{makeModule(1, "Stok"), makeModule(2, "Fatura")}};
+    FakeStructureRepository structure{{makeModule(1, "Stok"), makeModule(2, "Fatura")}, {makeApplication(10'000.0)}};
     FakeIssueRepository issues{{makeIssue(1, 1, "Zaman aşımı", 100.0),
                                 makeIssue(2, 2, "Karmaşık ekran", 0.0, IssueStatus::Acik, RootCause::KullanimZorlugu),
                                 makeIssue(3, 2, "Sessiz sorun", 50.0),
@@ -225,6 +233,57 @@ TEST(DashboardServiceTest, SortOrderDoesNotChangeWhatIsRecommended)
         EXPECT_EQ(row.item.recommended, same->item.recommended);
         EXPECT_EQ(row.payback.expected.kind, row.item.payback.kind);   // senaryo ile plan tutarlı
     }
+}
+
+// --- İş birimi 5: yatırım sızıntısı ---------------------------------------------------
+
+TEST(DashboardServiceTest, LeakageIsTotalAnnualLossOverInvestment)
+{
+    // Yatırım 10.000 TL. Beklenen: 1.916,25 / 10.000 = 0,191625
+    // Kötümser: 138,5 × 365/30 / 10.000   İyimser: 176,5 × 365/30 / 10.000
+    // Sınıflandırılmamış kayıp (547,5) DAHİL (karar 1).
+    const Fixture f;
+    const DashboardData data = f.dashboard.build(kApp, std::nullopt, kStart, kEnd, kAssumptions);
+
+    EXPECT_EQ(10'000.0, data.investmentTl);
+    ASSERT_TRUE(data.leakage.has_value());
+    EXPECT_DOUBLE_EQ(0.191625, data.leakage->expected);
+    EXPECT_NEAR(138.5 * 365.0 / 30.0 / 10'000.0, data.leakage->pessimistic, 1e-12);
+    EXPECT_NEAR(176.5 * 365.0 / 30.0 / 10'000.0, data.leakage->optimistic, 1e-12);
+    EXPECT_FALSE(data.leakageIsModuleContribution);
+}
+
+TEST(DashboardServiceTest, ModuleFilterShowsTheModulesContribution)
+{
+    // Karar 4: Modül 2'nin katkısı = 547,5 / 10.000. Modül katkıları toplamı = uygulama geneli.
+    const Fixture f;
+    const DashboardData module1 = f.dashboard.build(kApp, std::int64_t{1}, kStart, kEnd, kAssumptions);
+    const DashboardData module2 = f.dashboard.build(kApp, std::int64_t{2}, kStart, kEnd, kAssumptions);
+    const DashboardData all = f.dashboard.build(kApp, std::nullopt, kStart, kEnd, kAssumptions);
+
+    ASSERT_TRUE(module2.leakage.has_value());
+    EXPECT_DOUBLE_EQ(0.05475, module2.leakage->expected);
+    EXPECT_TRUE(module2.leakageIsModuleContribution);
+    EXPECT_NEAR(all.leakage->expected, module1.leakage->expected + module2.leakage->expected, 1e-12);
+}
+
+TEST(DashboardServiceTest, NoInvestmentMeansNoLeakage)
+{
+    // Karar 2: Yatırım girilmemişse gösterge yok.
+    FakeTaskAttemptRepository attempts{scenarioAttempts};
+    FixedBaselineCalculator baseline{{{"stok_guncelleme", 12.0}}};
+    TimeBasedCostCalculator cost;
+    AnalyticsService analytics{attempts, baseline, cost};
+    NetBenefitStrategy strategy;
+    ImprovementPlanner planner{strategy};
+    ScenarioAnalyzer scenarios{analytics};
+    FakeStructureRepository structure{{makeModule(1, "Stok")}, {makeApplication(std::nullopt)}};
+    FakeIssueRepository issues{{}};
+    DashboardService dashboard{analytics, planner, scenarios, structure, issues};
+
+    const DashboardData data = dashboard.build(kApp, std::nullopt, kStart, kEnd, kAssumptions);
+    EXPECT_FALSE(data.investmentTl.has_value());
+    EXPECT_FALSE(data.leakage.has_value());
 }
 
 // --- İş birimi 2: kök nedene göre kayıp --------------------------------------------

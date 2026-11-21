@@ -6,6 +6,7 @@
 //   - application::DashboardService  (tüm rakamlar buradan; pencere hesap yapmaz)
 //   - domain::IAssumptionsRepository (varsayımları okumak/kaydetmek için ARAYÜZ)
 //   - domain::IIssueRepository       (kök neden değişikliği için; işi application::reclassifyIssue yapar)
+//   - domain::IStructureRepository   (yatırım tutarı için; işi application::updateInvestmentCost yapar)
 // SQLite, simülatör gibi somut sınıfları bilmez; onlar main.cpp'de (kompozisyon
 // kökü) oluşturulup buraya arayüz olarak verilir. Panel, Bölüm 5'teki
 // "ui -> application" kuralına uyar ve iş kuralı içermez.
@@ -22,6 +23,7 @@
 #include "domain/DateTime.h"
 #include "domain/IAssumptionsRepository.h"
 #include "domain/IIssueRepository.h"
+#include "domain/IStructureRepository.h"
 
 #include <QMainWindow>
 #include <QString>
@@ -32,6 +34,7 @@
 class QComboBox;
 class QDoubleSpinBox;
 class QLabel;
+class QLineEdit;
 class QTableWidget;
 
 namespace apppulse::ui {
@@ -56,6 +59,7 @@ public:
     MainWindow(const application::DashboardService& dashboard,
                domain::IAssumptionsRepository& assumptions,
                domain::IIssueRepository& issues,
+               domain::IStructureRepository& structure,
                DataIdentity identity,
                domain::DateTime periodStart, domain::DateTime periodEnd,
                std::function<DataIdentity()> regenerate,
@@ -81,6 +85,7 @@ private:
     const application::DashboardService& dashboard_;
     domain::IAssumptionsRepository& assumptions_;
     domain::IIssueRepository& issues_;
+    domain::IStructureRepository& structure_;
     DataIdentity identity_;
     domain::DateTime periodStart_;
     domain::DateTime periodEnd_;
@@ -93,6 +98,9 @@ private:
     QLabel* periodLossValue_ = nullptr;
     QLabel* reliabilityValue_ = nullptr;
     QLabel* unclassifiedValue_ = nullptr;
+    QLabel* leakageValue_ = nullptr;
+    QLabel* leakageNote_ = nullptr;
+    QLineEdit* investment_ = nullptr;
     QComboBox* moduleFilter_ = nullptr;
     QComboBox* sortOrder_ = nullptr;
     QTableWidget* priorityTable_ = nullptr;

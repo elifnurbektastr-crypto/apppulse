@@ -1,5 +1,6 @@
 #include "ui/MainWindow.h"
 
+#include "application/InvestmentLeakage.h"
 #include "application/IssueClassification.h"
 #include "ui/UiText.h"
 
@@ -15,6 +16,7 @@
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QPushButton>
@@ -110,12 +112,14 @@ QTableWidget* createTable(const QStringList& headers)
 } // namespace (anonim)
 
 MainWindow::MainWindow(const DashboardService& dashboard, IAssumptionsRepository& assumptions,
-                       IIssueRepository& issues, DataIdentity identity, DateTime periodStart,
-                       DateTime periodEnd, std::function<DataIdentity()> regenerate, QWidget* parent)
+                       IIssueRepository& issues, IStructureRepository& structure, DataIdentity identity,
+                       DateTime periodStart, DateTime periodEnd, std::function<DataIdentity()> regenerate,
+                       QWidget* parent)
     : QMainWindow(parent)
     , dashboard_(dashboard)
     , assumptions_(assumptions)
     , issues_(issues)
+    , structure_(structure)
     , identity_(std::move(identity))
     , periodStart_(periodStart)
     , periodEnd_(periodEnd)
@@ -153,6 +157,10 @@ void MainWindow::buildUi()
                                 QStringLiteral("Ölçüme dayanan pay · güven ağırlıklı / ağırlıksız TL")).value;
     unclassifiedValue_ = addCard(cards, QStringLiteral("Sınıflandırılmamış kayıp (yıllık)"),
                                  QStringLiteral("Sorunu belirsiz: önce sınıflandırılmalı, plana girmez")).value;
+    // İş birimi 5: yıllık kayıp / yatırım tutarı. Not satırı aralığı ve yatırımı gösterir.
+    const CardLabels leakage = addCard(cards, QStringLiteral("Yatırım sızıntısı (yıllık)"), QString());
+    leakageValue_ = leakage.value;
+    leakageNote_ = leakage.note;
     root->addLayout(cards);
 
     // --- 3. Modül seçimi + öncelik listesi ------------------------------------
@@ -255,6 +263,14 @@ void MainWindow::buildUi()
                                                 "her güven katsayısından çıkarılan/eklenen pay"));
     form->addRow(QStringLiteral("Güven payı (senaryo):"), confidenceDelta_);
 
+    // İş birimi 5: Yatırım tutarı. Boş bırakılabilir ("bilinmiyor"): Bu yüzden sayı kutusu
+    // (her zaman bir sayı gösterir) yerine metin alanı.
+    investment_ = new QLineEdit;
+    investment_->setPlaceholderText(QStringLiteral("boş = bilinmiyor (örn. 2.500.000)"));
+    investment_->setToolTip(QStringLiteral("Yazılıma yapılan tek seferlik yatırım (TL). Girilmezse "
+                                           "yatırım sızıntısı gösterilmez."));
+    form->addRow(QStringLiteral("Yatırım tutarı (TL):"), investment_);
+
     for (std::size_t i = 0; i < kAllDataSources.size(); ++i) {
         weights_[i] = new QDoubleSpinBox;
         weights_[i]->setRange(0.0, 1.0);
@@ -309,6 +325,10 @@ void MainWindow::loadAssumptionsForm()
     hourlyCost_->setValue(stored->hourlyCost());
     slownessThreshold_->setValue(stored->slownessThreshold());
     confidenceDelta_->setValue(stored->confidenceDelta());
+
+    const std::optional<Application> application = structure_.findApplication(identity_.applicationId);
+    const std::optional<double> investment = application ? application->investmentCost() : std::nullopt;
+    investment_->setText(investment ? formatNumber(*investment, 0) : QString());
     for (std::size_t i = 0; i < kAllDataSources.size(); ++i) {
         weights_[i]->setValue(stored->confidenceWeight(kAllDataSources[i]));
     }
@@ -358,6 +378,19 @@ void MainWindow::refresh()
     reliabilityValue_->setText(QStringLiteral("Ölçüm ") + formatPercent(view.measuredShare)
                                + QStringLiteral(" · Ağırlık ") + formatPercent(view.weightedToRawRatio));
     unclassifiedValue_->setText(formatTl(view.unclassifiedAnnualizedLossTl));
+
+    // İş birimi 5: Yatırım girilmemişse oran gösterilmez (uydurulmaz).
+    if (view.leakage) {
+        leakageValue_->setText(formatPercent(view.leakage->expected, 1) + QStringLiteral(" / yıl"));
+        leakageNote_->setText((view.leakageIsModuleContribution ? QStringLiteral("Bu modülün katkısı · ")
+                                                               : QString())
+                              + QStringLiteral("aralık ") + formatPercent(view.leakage->pessimistic, 1)
+                              + QStringLiteral(" – ") + formatPercent(view.leakage->optimistic, 1)
+                              + QStringLiteral(" · yatırım ") + formatTl(*view.investmentTl));
+    } else {
+        leakageValue_->setText(QStringLiteral("—"));
+        leakageNote_->setText(QStringLiteral("Yatırım tutarı girilmemiş: Varsayımlar bölümünden girin"));
+    }
 
     // --- Öncelik tablosu ------------------------------------------------------
     priorityTable_->setRowCount(static_cast<int>(view.priorities.size()));
@@ -488,6 +521,14 @@ void MainWindow::saveAssumptions()
 {
     // Domain kuralları (Assumptions setter'ları) burada da geçerli: Geçersiz bir
     // değer DomainError fırlatır ve kullanıcıya gösterilir; hiçbir şey kaydedilmez.
+    // Yatırım tutarı önce okunur: Metin sayı değilse hiçbir şey kaydedilmeden durulur.
+    bool investmentOk = false;
+    const std::optional<double> investment = parseAmount(investment_->text(), investmentOk);
+    if (!investmentOk) {
+        showError(QStringLiteral("Yatırım tutarı geçersiz"),
+                  QStringLiteral("Bir tutar girin (örn. 2.500.000) ya da \"bilinmiyor\" için boş bırakın."));
+        return;
+    }
     try {
         Assumptions updated = assumptions_.findByOrganization(identity_.organizationId)
                                   .value_or(Assumptions(hourlyCost_->value()));
@@ -498,6 +539,7 @@ void MainWindow::saveAssumptions()
             updated.setConfidenceWeight(kAllDataSources[i], weights_[i]->value());
         }
         assumptions_.save(identity_.organizationId, updated);
+        updateInvestmentCost(structure_, identity_.applicationId, investment);   // İş birimi 5
     } catch (const std::exception& e) {
         showError(QStringLiteral("Varsayımlar kaydedilemedi"), QString::fromUtf8(e.what()));
         return;
