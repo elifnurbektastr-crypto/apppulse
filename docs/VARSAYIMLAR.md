@@ -116,7 +116,21 @@
   **kötü durum sınırıdır, olasılık değildir**; senaryoların gerçekleşme olasılığı hesaplanmaz
   (bunun için örn. Monte Carlo benzetimi gerekirdi).
 
-## 9. Demo verisi (simülatör)
+## 9. Geri ödeme süresi (İş birimi 4)
+
+- **Aylık tasarruf** = yıllık ağırlıklı kayıp × giderilebilir oran / 12.
+  **Geri ödeme (ay)** = çözüm maliyeti / aylık tasarruf.
+- "Fayda ≤ 0 ise geri ödenmez" kuralındaki fayda **aylık tasarruftur**, net fayda değil. İlk yıl net faydası negatif olan
+  bir sorun "geri ödenmez" değil, 12 aydan uzun sürede geri öder (demo: Onay akışı ≈ 34 ay).
+- Gösterim: tasarruf ≤ 0 → **geri ödenmez** (maliyet 0 olsa bile: fayda yok) · maliyet 0 ve tasarruf > 0 → **hemen** ·
+  120 aydan uzun → **10 yıldan uzun** · diğer durumlarda ay (tek ondalık).
+- Üç senaryolu hesaplanır (tasarruf senaryonun kaybı × oranı); kötümser senaryoda süre uzar.
+- Panelde sıralama seçilebilir: **net fayda** (varsayılan) veya **geri ödeme süresi** (kısa önce, geri ödenmeyenler en sonda).
+  **"Önerilir"** etiketinin anlamı sıralamadan bağımsızdır: her zaman ilk yıl net fayda > 0.
+- **Yaklaşık bir değerdir:** Paranın zaman değeri (iskonto, net bugünkü değer) hesaba katılmaz; tasarrufun çözüm uygulandığı
+  anda başladığı ve her ay sabit olduğu varsayılır. Gerçekte uygulama ve öğrenme süresi geri ödemeyi uzatır.
+
+## 10. Demo verisi (simülatör)
 
 - Tüm demo verisi **simüle edilmiştir**: kurum adı "(simüle veri)" içerir, kullanıcı kodları `sim-u..` biçimindedir,
   kaynak "ERP Simülatörü" olarak gösterilir.
@@ -128,7 +142,7 @@
   akışı bu sürümde yoktur (Tampon aşamasına bırakıldı).
 - Dönem: 1 Ekim – 30 Kasım (yalnızca iş günleri, 08:30–17:30). Ekim medyan için geçmiştir; analiz dönemi Kasım'dır.
 
-## 10. Bilinen sınırlar
+## 11. Bilinen sınırlar
 
 - **Saat dilimi yok:** Tüm zamanlar aynı yerel saat kabul edilir. Yaz saati geçişine denk gelen bir
   denemede 1 saatlik hata olabilir (Türkiye 2016'dan beri yaz saati uygulamıyor).

@@ -27,6 +27,8 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+
 using namespace apppulse::application;
 using namespace apppulse::domain;
 using namespace apppulse::testing;
@@ -187,6 +189,42 @@ TEST(DashboardServiceTest, AnnualLossRangeCoversAllModules)
     EXPECT_NEAR(138.5 * 365.0 / 30.0, data.annualLossRangeTl.pessimistic, 1e-9);
     EXPECT_DOUBLE_EQ(data.annualizedWeightedLossTl, data.annualLossRangeTl.expected);
     EXPECT_NEAR(176.5 * 365.0 / 30.0, data.annualLossRangeTl.optimistic, 1e-9);
+}
+
+// --- İş birimi 4: geri ödemeye göre sıralama ------------------------------------------
+
+TEST(DashboardServiceTest, PaybackOrderPutsFastestFirstAndNeverLast)
+{
+    // #2: maliyet 0, tasarruf var -> "hemen" (0 ay)
+    // #1: 100 / (410,625 / 12) ≈ 2,9 ay
+    // #3: kaybı yok -> "geri ödenmez"
+    const Fixture f;
+    const DashboardData data =
+        f.dashboard.build(kApp, std::nullopt, kStart, kEnd, kAssumptions, PriorityOrder::Payback);
+
+    ASSERT_EQ(3u, data.priorities.size());
+    EXPECT_EQ(2, data.priorities[0].item.issueId);
+    EXPECT_EQ(PaybackKind::Immediate, data.priorities[0].item.payback.kind);
+    EXPECT_EQ(1, data.priorities[1].item.issueId);
+    EXPECT_EQ(3, data.priorities[2].item.issueId);
+    EXPECT_EQ(PaybackKind::Never, data.priorities[2].item.payback.kind);
+}
+
+TEST(DashboardServiceTest, SortOrderDoesNotChangeWhatIsRecommended)
+{
+    // Karar 4: Sıralama ölçütü değişince bir sorunun önerilip önerilmemesi değişmez.
+    const Fixture f;
+    const DashboardData byNet = f.dashboard.build(kApp, std::nullopt, kStart, kEnd, kAssumptions);
+    const DashboardData byPayback =
+        f.dashboard.build(kApp, std::nullopt, kStart, kEnd, kAssumptions, PriorityOrder::Payback);
+
+    for (const DashboardRow& row : byNet.priorities) {
+        const auto same = std::find_if(byPayback.priorities.begin(), byPayback.priorities.end(),
+            [&](const DashboardRow& other) { return other.item.issueId == row.item.issueId; });
+        ASSERT_NE(byPayback.priorities.end(), same);
+        EXPECT_EQ(row.item.recommended, same->item.recommended);
+        EXPECT_EQ(row.payback.expected.kind, row.item.payback.kind);   // senaryo ile plan tutarlı
+    }
 }
 
 // --- İş birimi 2: kök nedene göre kayıp --------------------------------------------

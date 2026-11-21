@@ -37,7 +37,8 @@ namespace {
 // Öncelik tablosu sütunları (sıra = ekrandaki sıra)
 enum PriorityColumn {
     ColRank, ColStatus, ColModule, ColIssue, ColRootCause, ColAction, ColOwner, ColAnnualLoss,
-    ColRatio, ColSavings, ColCost, ColNetBenefit, ColRange, ColRobustness, ColWarning, PriorityColumnCount
+    ColRatio, ColSavings, ColCost, ColNetBenefit, ColRange, ColRobustness, ColPayback, ColWarning,
+    PriorityColumnCount
 };
 
 struct CardLabels {
@@ -160,10 +161,18 @@ void MainWindow::buildUi()
     moduleFilter_ = new QComboBox;
     moduleFilter_->setMinimumWidth(220);
     filterRow->addWidget(moduleFilter_);
+    filterRow->addSpacing(24);
+
+    // İş birimi 4: sıralama ölçütü. "Önerilir" etiketinin anlamı ölçütten bağımsız.
+    filterRow->addWidget(new QLabel(QStringLiteral("Sırala:")));
+    sortOrder_ = new QComboBox;
+    sortOrder_->addItem(QStringLiteral("Net fayda (ilk yıl)"), static_cast<int>(PriorityOrder::NetBenefit));
+    sortOrder_->addItem(QStringLiteral("Geri ödeme süresi (kısa önce)"), static_cast<int>(PriorityOrder::Payback));
+    filterRow->addWidget(sortOrder_);
     filterRow->addStretch();
     root->addLayout(filterRow);
 
-    auto* priorityBox = new QGroupBox(QStringLiteral("Öncelik listesi — ilk yıl net faydaya göre"));
+    auto* priorityBox = new QGroupBox(QStringLiteral("Öncelik listesi"));
     auto* priorityLayout = new QVBoxLayout(priorityBox);
     priorityTable_ = createTable({QStringLiteral("#"), QStringLiteral("Durum"), QStringLiteral("Modül"),
                                   QStringLiteral("Sorun"), QStringLiteral("Kök neden (değiştirilebilir)"),
@@ -171,7 +180,11 @@ void MainWindow::buildUi()
                                   QStringLiteral("Yıllık kayıp"), QStringLiteral("Oran"),
                                   QStringLiteral("Yıllık tasarruf"), QStringLiteral("Çözüm maliyeti"),
                                   QStringLiteral("Net fayda"), QStringLiteral("Senaryo aralığı"),
-                                  QStringLiteral("Sağlamlık"), QStringLiteral("Uyarı")});
+                                  QStringLiteral("Sağlamlık"), QStringLiteral("Geri ödeme"),
+                                  QStringLiteral("Uyarı")});
+    priorityTable_->horizontalHeaderItem(ColPayback)->setToolTip(
+        QStringLiteral("Çözüm maliyeti / aylık tasarruf (beklenen senaryo). Yaklaşık: paranın zaman "
+                       "değeri hesaba katılmaz. Senaryo aralığı için hücrenin üzerine gelin."));
     // Kısa başlık + açıklama ipucu: Sütun sayısı arttıkça uzun başlıklar asıl bilgiyi
     // (sorun adı) sıkıştırıyordu.
     priorityTable_->horizontalHeaderItem(ColNetBenefit)->setToolTip(
@@ -261,6 +274,7 @@ void MainWindow::buildUi()
     // Lambda kullanıyoruz; this'i yakalıyor. Pencere yok olunca bağlantı da kopar.
     connect(saveButton, &QPushButton::clicked, this, [this] { saveAssumptions(); });
     connect(moduleFilter_, &QComboBox::currentIndexChanged, this, [this](int) { refresh(); });
+    connect(sortOrder_, &QComboBox::currentIndexChanged, this, [this](int) { refresh(); });
 }
 
 void MainWindow::buildMenu()
@@ -327,7 +341,8 @@ void MainWindow::refresh()
     DashboardData view;
     try {
         QApplication::setOverrideCursor(Qt::WaitCursor);
-        view = dashboard_.build(identity_.applicationId, moduleId, periodStart_, periodEnd_, *assumptions);
+        const auto order = static_cast<PriorityOrder>(sortOrder_->currentData().toInt());
+        view = dashboard_.build(identity_.applicationId, moduleId, periodStart_, periodEnd_, *assumptions, order);
         QApplication::restoreOverrideCursor();
     } catch (const std::exception& e) {
         QApplication::restoreOverrideCursor();
@@ -393,6 +408,13 @@ void MainWindow::refresh()
         priorityTable_->setItem(row, ColRange, range);
         auto* robustness = textItem(toQString(robustnessLabel(r.robustness)));
         priorityTable_->setItem(row, ColRobustness, robustness);
+
+        // İş birimi 4: geri ödeme (beklenen) + senaryo aralığı ipucu
+        auto* payback = numberItem(formatPayback(item.payback));
+        payback->setToolTip(QStringLiteral("Kötümser: ") + formatPayback(r.payback.pessimistic)
+                            + QStringLiteral("\nBeklenen: ") + formatPayback(r.payback.expected)
+                            + QStringLiteral("\nİyimser: ") + formatPayback(r.payback.optimistic));
+        priorityTable_->setItem(row, ColPayback, payback);
 
         auto* warning = textItem(item.solutionCostMissing ? QStringLiteral("Maliyet girilmemiş olabilir")
                                                           : QString());

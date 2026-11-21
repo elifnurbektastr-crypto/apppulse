@@ -6,6 +6,7 @@
 // Enum'ların ekran adları burada: Veritabanı kodu (TEKNIK_HATA) ile kullanıcıya
 // gösterilen metin (Teknik hata) farklı şeylerdir; ikincisi yalnızca UI'ın işi.
 
+#include "application/Payback.h"
 #include "domain/DateTime.h"
 #include "domain/Enums.h"
 
@@ -22,6 +23,7 @@ QString formatTl(double value);                        // "273.932 TL"
 QString formatNumber(double value, int decimals);      // "1,33"
 QString formatPercent(std::optional<double> ratio);    // 0,83 -> "%83"; boşsa "—"
 QString formatDate(const domain::DateTime& value);     // "01.11.2026"
+QString formatPayback(const application::Payback& p);  // "9,1 ay", "hemen", "10 yıldan uzun", "geri ödenmez"
 
 QString rootCauseLabel(domain::RootCause cause);       // "Teknik hata"
 QString dataSourceLabel(domain::DataSource source);    // "Çalışan bildirimi"

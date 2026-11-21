@@ -25,7 +25,7 @@ std::vector<Module> DashboardService::modules(std::int64_t applicationId) const
 
 DashboardData DashboardService::build(std::int64_t applicationId, std::optional<std::int64_t> moduleId,
                                       const DateTime& periodStart, const DateTime& periodEnd,
-                                      const Assumptions& assumptions) const
+                                      const Assumptions& assumptions, PriorityOrder order) const
 {
     DashboardData data;
     double rawTl = 0.0;
@@ -65,6 +65,7 @@ DashboardData DashboardService::build(std::int64_t applicationId, std::optional<
                 row.annualLossTl = found->annualLossTl;
                 row.netBenefitTl = found->netBenefitTl;
                 row.robustness = found->robustness;
+                row.payback = found->payback;
             }
             data.priorities.push_back(std::move(row));
         }
@@ -79,7 +80,11 @@ DashboardData DashboardService::build(std::int64_t applicationId, std::optional<
     }
 
     // Modüller arası öncelik: ImprovementPlanner ile aynı kural (puan ↓, kayıp ↓, sorun no ↑).
-    std::sort(data.priorities.begin(), data.priorities.end(), [](const DashboardRow& a, const DashboardRow& b) {
+    // Geri ödeme sıralamasında önce süre (kısa önce, "geri ödenmez" en sonda), eşitse aynı kural.
+    std::sort(data.priorities.begin(), data.priorities.end(), [order](const DashboardRow& a, const DashboardRow& b) {
+        if (order == PriorityOrder::Payback && a.item.payback.sortKey() != b.item.payback.sortKey()) {
+            return a.item.payback.sortKey() < b.item.payback.sortKey();
+        }
         if (a.item.score != b.item.score) {
             return a.item.score > b.item.score;
         }

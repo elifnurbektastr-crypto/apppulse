@@ -94,6 +94,7 @@ private:
     QLabel* reliabilityValue_ = nullptr;
     QLabel* unclassifiedValue_ = nullptr;
     QComboBox* moduleFilter_ = nullptr;
+    QComboBox* sortOrder_ = nullptr;
     QTableWidget* priorityTable_ = nullptr;
     QTableWidget* expensiveTable_ = nullptr;
     QTableWidget* rootCauseTable_ = nullptr;

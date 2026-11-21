@@ -161,6 +161,21 @@ TEST_F(DemoScenarioTest, MostExpensiveFixIsAlsoTheRiskiestInvestment)
     EXPECT_EQ(Robustness::NotProfitable, findRow(rows, "Onay akışı süreçle uyumsuz").robustness);
 }
 
+TEST_F(DemoScenarioTest, PaybackMonthsMatchThePlan)
+{
+    // İş birimi 4 planındaki elle hesaplanmış değerler (tohum 42):
+    //   Sayım 3.000 / (23.877 / 12) ≈ 1,5   Fatura 5.000 / (33.106 / 12) ≈ 1,8
+    //   Zaman aşımı 40.000 / (52.666 / 12) ≈ 9,1   Onay akışı 15.000 / (5.228 / 12) ≈ 34,4
+    const std::vector<DashboardRow> rows = companyWidePlan(*db_, *demo_);
+    EXPECT_NEAR(1.51, findRow(rows, "Sayım ekranı bilinmiyor").item.payback.months, 0.05);
+    EXPECT_NEAR(1.81, findRow(rows, "Fatura ekranı karmaşık").item.payback.months, 0.05);
+    EXPECT_NEAR(9.11, findRow(rows, "Stok kaydında zaman aşımı").item.payback.months, 0.05);
+    EXPECT_NEAR(34.43, findRow(rows, "Onay akışı süreçle uyumsuz").item.payback.months, 0.05);
+
+    // "Kârlı değil" (ilk yıl) ama "geri ödenmez" değil: yaklaşık 3 yılda geri öder.
+    EXPECT_EQ(PaybackKind::Months, findRow(rows, "Onay akışı süreçle uyumsuz").item.payback.kind);
+}
+
 TEST_F(DemoScenarioTest, MostOfTheClassifiedLossIsNotTechnical)
 {
     // Demonun İş birimi 2 mesajı: Kaybın çoğu yazılım ekibinin değil; arayüz,

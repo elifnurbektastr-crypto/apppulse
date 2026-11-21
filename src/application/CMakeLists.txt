@@ -41,4 +41,6 @@ target_sources(apppulse_core PRIVATE
     IssueClassification.cpp
     ScenarioAnalyzer.h
     ScenarioAnalyzer.cpp
+    Payback.h
+    Payback.cpp
 )

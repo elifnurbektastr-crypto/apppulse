@@ -6,7 +6,8 @@
 //   1. Sınıflandırılmamış kayıp plana girmez (düzeltilecek belirli sorunu yok);
 //      ayrı bir rakam olarak taşınır: "önce sınıflandırılması gereken kayıp".
 //   2. Çözülmüş (COZULDU) sorunlar plana girmez. ACIK ve INCELENIYOR girer.
-//   3. Puanı ≤ 0 olanlar listede KALIR, alta düşer, "önerilmez" işaretlenir.
+//   3. İlk yıl net faydası ≤ 0 olanlar listede KALIR, "önerilmez" işaretlenir.
+//      ("Önerilir" stratejinin puanından değil, doğrudan net faydadan gelir.)
 //   4. Dönemde kaybı ölçülmemiş açık sorunlar da listede (kayıp 0).
 //   5. Çözüm maliyeti 0 olan satırlar "maliyet girilmemiş olabilir" diye işaretlenir.
 //   6. Sıralama: puan (büyükten), eşitse yıllık kayıp (büyükten), eşitse
@@ -19,6 +20,7 @@
 
 #include "application/IPrioritizationStrategy.h"
 #include "application/ModuleLossReport.h"
+#include "application/Payback.h"
 #include "application/RootCauseAdvisor.h"
 #include "domain/Issue.h"
 
@@ -40,11 +42,16 @@ struct ImprovementRecommendation {
     double solutionCostTl = 0.0;             // tek seferlik
     double score = 0.0;                      // stratejinin puanı (NetBenefit: ilk yıl net fayda)
 
-    bool recommended = false;                // puan > 0
+    // İlk yıl net fayda > 0 (yıllık tasarruf − maliyet). Hangi strateji ya da
+    // sıralama kullanılırsa kullanılsın anlamı AYNIDIR (İş birimi 4, karar 4).
+    bool recommended = false;
     bool solutionCostMissing = false;        // maliyet 0: girilmemiş olabilir (uyarı)
 
     // İş birimi 2: Kök nedene göre NE yapılmalı, KİM yapmalı (sıralamayı etkilemez).
     RecommendedAction action;
+
+    // İş birimi 4: beklenen senaryoda geri ödeme süresi.
+    Payback payback;
 };
 
 struct ImprovementPlan {

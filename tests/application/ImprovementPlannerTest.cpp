@@ -261,4 +261,23 @@ TEST(ImprovementPlannerTest, DifferentStrategyChangesTheOrderWithoutChangingTheP
     EXPECT_EQ(1, plan.items[0].issueId);   // A artık ilk: 120.000
     EXPECT_EQ(2, plan.items[1].issueId);
     EXPECT_EQ(3, plan.items[2].issueId);
+
+    // İş birimi 4, karar 4: "Önerilir" stratejiden bağımsız. C'nin puanı bu stratejide
+    // pozitif (20.000), ama ilk yıl net faydası negatif (-5.000) -> önerilmez.
+    EXPECT_GT(plan.items[2].score, 0.0);
+    EXPECT_FALSE(plan.items[2].recommended);
+}
+
+// --- İş birimi 4: geri ödeme ----------------------------------------------------------
+
+TEST(ImprovementPlannerTest, EachRowCarriesItsPayback)
+{
+    // B: 5.000 / (35.000 / 12) = 1,714 ay    C: 15.000 / (10.000 / 12) = 18 ay
+    const NetBenefitStrategy strategy;
+    const ImprovementPlanner planner(strategy);
+    const ImprovementPlan plan = planner.plan(abcReport(), abcIssues());
+
+    EXPECT_EQ(PaybackKind::Months, plan.items[0].payback.kind);
+    EXPECT_NEAR(5'000.0 / (35'000.0 / 12.0), plan.items[0].payback.months, 1e-9);
+    EXPECT_DOUBLE_EQ(18.0, plan.items[2].payback.months);   // önerilmez ama 18 ayda geri öder
 }

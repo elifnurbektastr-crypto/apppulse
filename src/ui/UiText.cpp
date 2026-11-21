@@ -48,6 +48,18 @@ QString formatDate(const DateTime& value)
     return iso.mid(8, 2) + '.' + iso.mid(5, 2) + '.' + iso.left(4);
 }
 
+QString formatPayback(const application::Payback& p)
+{
+    using application::PaybackKind;
+    switch (p.kind) {
+    case PaybackKind::Immediate:          return QStringLiteral("hemen");
+    case PaybackKind::Months:             return formatNumber(p.months, 1) + QStringLiteral(" ay");
+    case PaybackKind::LongerThanTenYears: return QStringLiteral("10 yıldan uzun");
+    case PaybackKind::Never:              return QStringLiteral("geri ödenmez");
+    }
+    return QStringLiteral("?");
+}
+
 QString rootCauseLabel(RootCause cause)
 {
     switch (cause) {

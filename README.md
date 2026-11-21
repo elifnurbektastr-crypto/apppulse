@@ -21,10 +21,10 @@ bırakıp başka araca (Excel vb.) kaçtığını görünür yapar ve **hangi d�
 | 1 — Çekirdek sistem | Domain, SQLite RAII katmanı, repository'ler, ERP simülatörü, beklenen süre ve kayıp süre, TL ve önceliklendirme, Qt paneli | ✅ Tamam |
 | 2 — Kök neden ayrımı | Nedene göre önerilen aksiyon ve sorumlu, kök nedene göre kayıp dağılımı, panelde değiştirilebilir kök neden | ✅ Tamam |
 | 3 — Duyarlılık analizi | Kötümser / beklenen / iyimser senaryolar, sağlamlık etiketi, kayıp ve net fayda aralıkları | ✅ Tamam |
-| 4 — Geri ödeme süresi | Çözüm maliyetinin kaç ayda çıkacağı | ⏳ Sırada |
-| 5 — Yatırım sızıntısı | Yıllık kayıp / yatırım tutarı | — |
+| 4 — Geri ödeme süresi | Üç senaryolu geri ödeme süresi, panelde geri ödemeye göre sıralama | ✅ Tamam |
+| 5 — Yatırım sızıntısı | Yıllık kayıp / yatırım tutarı | ⏳ Sırada |
 
-246 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
+258 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
 
 **Demonun ana mesajları:**
 1. **En pahalı sorun en öncelikli olan değildir.** Demo verisinde "Stok kaydında zaman aşımı" yıllık kaybı en yüksek
@@ -33,6 +33,8 @@ bırakıp başka araca (Excel vb.) kaçtığını görünür yapar ve **hangi d�
    süreç kaynaklıdır; öneri ve sorumlu kök nedene göre değişir.
 3. **En pahalı sorunun çözümü en riskli yatırımdır.** Ucuz çözümlü iki sorun her senaryoda kârlıdır ("Sağlam");
    en pahalı sorunun 40.000 TL'lik çözümü kötümser senaryoda zarar ettirir ("Varsayıma bağlı": −9.206 … 38.855 TL).
+4. **İlk yıl kârlı olmamak, hiç geri ödememek değildir.** Ucuz çözümler 1,5–1,8 ayda kendini öder; "kârlı değil"
+   görünen onay akışı düzeltmesi ise ≈ 34 ayda (kötümser 65 ay) geri öder.
 
 ---
 
@@ -83,6 +85,8 @@ Panelde denenebilecekler:
 - **Kök nedeni değiştir:** "Stok kaydında zaman aşımı" satırında Teknik hata → Eğitim eksiği. Önerilen aksiyon
   "Eğitim ver" olur, net fayda (öncelik) değişmez, kök neden dağılımı güncellenir.
 - **Modül filtresi:** Tek bir modülün göstergeleri ve önceliği.
+- **Sırala: Geri ödeme süresi:** En hızlı geri ödenen üstte; "ÖNERİLİR" etiketleri değişmez. Geri ödeme hücresinin
+  üzerine gelince kötümser / iyimser süre görünür.
 - **Dosya → Demo verisini yeniden oluştur.**
 
 ---

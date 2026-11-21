@@ -29,6 +29,7 @@
 
 #include "application/AnalyticsService.h"
 #include "application/ModuleLossReport.h"
+#include "application/Payback.h"
 #include "domain/Assumptions.h"
 #include "domain/Issue.h"
 
@@ -55,11 +56,20 @@ enum class Robustness {
     NotProfitable          // iyimser ≤ 0
 };
 
+// İş birimi 4: Geri ödeme süresinin üç senaryodaki değeri (kötümserde tasarruf
+// düşük olduğu için süre UZUN).
+struct ScenarioPayback {
+    Payback pessimistic;
+    Payback expected;
+    Payback optimistic;
+};
+
 struct IssueScenarios {
     std::int64_t issueId = 0;
     ScenarioValues annualLossTl;     // yıllık güven ağırlıklı kayıp
     ScenarioValues netBenefitTl;     // ilk yıl net fayda
     Robustness robustness = Robustness::NotProfitable;
+    ScenarioPayback payback;
 };
 
 struct ModuleScenarios {

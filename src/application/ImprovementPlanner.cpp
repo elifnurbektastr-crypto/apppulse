@@ -52,7 +52,11 @@ ImprovementPlan ImprovementPlanner::plan(const ModuleLossReport& report,
         item.expectedAnnualSavingsTl = expectedAnnualSavingsTl(issue, annualLoss);
         item.solutionCostTl = issue.solutionCost();
         item.score = strategy_.score(issue, annualLoss);   // sanal çağrı: hangi strateji olduğu bilinmiyor
-        item.recommended = item.score > 0.0;
+        // "Önerilir" stratejiden BAĞIMSIZ: ilk yıl net fayda > 0. (Önceden "puan > 0"
+        // idi; NetBenefitStrategy ile aynı sonucu verir, ama başka bir strateji,
+        // örn. "en yüksek kayıp", her kayıplı sorunu önerilir gösterirdi.)
+        item.recommended = item.expectedAnnualSavingsTl - item.solutionCostTl > 0.0;
+        item.payback = calculatePayback(item.solutionCostTl, item.expectedAnnualSavingsTl);
         item.solutionCostMissing = issue.solutionCost() == 0.0;
         item.action = recommendActionFor(issue.rootCause());   // puana dokunmaz
         result.items.push_back(std::move(item));

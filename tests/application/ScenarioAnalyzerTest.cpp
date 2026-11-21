@@ -202,6 +202,18 @@ TEST(ScenarioAnalyzerTest, IssueWithoutLossCostsItsSolutionInEveryScenario)
     EXPECT_EQ(Robustness::NotProfitable, silent.robustness);
 }
 
+TEST(ScenarioAnalyzerTest, PaybackPerScenarioIsLongerWhenPessimistic)
+{
+    // İş birimi 4. Maliyet 300; tasarruflar: kötümser 711,75×0,3 = 213,525
+    //   beklenen 821,25×0,5 = 410,625   iyimser 930,75×0,7 = 651,525
+    const Fixture f;
+    const IssueScenarios s = f.analyze({issueWithCost(300.0)}).issues[0];
+    EXPECT_NEAR(300.0 / (213.525 / 12.0), s.payback.pessimistic.months, 1e-9);   // ≈ 16,9 ay
+    EXPECT_NEAR(300.0 / (410.625 / 12.0), s.payback.expected.months, 1e-9);      // ≈ 8,8 ay
+    EXPECT_NEAR(300.0 / (651.525 / 12.0), s.payback.optimistic.months, 1e-9);    // ≈ 5,5 ay
+    EXPECT_GT(s.payback.pessimistic.months, s.payback.optimistic.months);
+}
+
 TEST(ScenarioAnalyzerTest, UnsavedIssueIsRejected)
 {
     const Fixture f;

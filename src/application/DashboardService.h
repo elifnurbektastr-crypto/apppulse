@@ -42,6 +42,14 @@ struct DashboardRow {
     ScenarioValues annualLossTl;
     ScenarioValues netBenefitTl;
     Robustness robustness = Robustness::NotProfitable;
+    ScenarioPayback payback;   // İş birimi 4 (payback.expected == item.payback)
+};
+
+// Öncelik listesinin sıralama ölçütü (İş birimi 4, karar 4). "Önerilir" etiketinin
+// anlamı ölçütten bağımsızdır (her zaman ilk yıl net fayda > 0).
+enum class PriorityOrder {
+    NetBenefit,   // ilk yıl net fayda, büyükten küçüğe (varsayılan)
+    Payback       // geri ödeme süresi, kısadan uzuna; hiç geri ödenmeyen en sonda
 };
 
 // İş birimi 2: Kayıp hangi tür nedenden geliyor?
@@ -87,7 +95,8 @@ public:
     // moduleId boşsa uygulamanın TÜM modülleri; doluysa yalnızca o modül.
     DashboardData build(std::int64_t applicationId, std::optional<std::int64_t> moduleId,
                         const domain::DateTime& periodStart, const domain::DateTime& periodEnd,
-                        const domain::Assumptions& assumptions) const;
+                        const domain::Assumptions& assumptions,
+                        PriorityOrder order = PriorityOrder::NetBenefit) const;
 
 private:
     const AnalyticsService& analytics_;

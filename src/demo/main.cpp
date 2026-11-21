@@ -79,6 +79,17 @@ std::string formatNumber(double value, int decimals = 2)
 
 std::string tl(double value) { return formatNumber(value) + " TL"; }
 
+std::string paybackText(const Payback& p)
+{
+    switch (p.kind) {
+    case PaybackKind::Immediate:          return "hemen";
+    case PaybackKind::Months:             return formatNumber(p.months, 1) + " ay";
+    case PaybackKind::LongerThanTenYears: return "10 yıldan uzun";
+    case PaybackKind::Never:              return "geri ödenmez";
+    }
+    return "?";
+}
+
 std::string readTextFile(const std::string& path)
 {
     std::ifstream in(path, std::ios::binary);
@@ -206,7 +217,10 @@ int main(int argc, char* argv[])
                       << tl(row.item.annualizedWeightedLossTl) << ")  " << row.moduleName << ": "
                       << row.item.title << "  -> " << row.item.action.title << "\n"
                       << "       senaryo aralığı: " << tl(row.netBenefitTl.pessimistic) << " … "
-                      << tl(row.netBenefitTl.optimistic) << "  [" << robustnessLabel(row.robustness) << "]\n";
+                      << tl(row.netBenefitTl.optimistic) << "  [" << robustnessLabel(row.robustness) << "]"
+                      << "  geri ödeme: " << paybackText(row.payback.expected) << " (kötümser "
+                      << paybackText(row.payback.pessimistic) << ", iyimser "
+                      << paybackText(row.payback.optimistic) << ")\n";
         }
         std::cout << "Yıllık kayıp aralığı: " << tl(data.annualLossRangeTl.pessimistic) << " … "
                   << tl(data.annualLossRangeTl.optimistic)

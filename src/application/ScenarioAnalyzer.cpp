@@ -117,13 +117,17 @@ ModuleScenarios ScenarioAnalyzer::analyzeModule(const ModuleLossReport& expected
         scenarios.annualLossTl = {lookup(pessimisticLoss, id), lookup(expectedLoss, id),
                                   lookup(optimisticLoss, id)};
 
-        // net fayda = kayıp × oran − maliyet (NetBenefitStrategy ile aynı formül, üç kez)
+        // Senaryo tasarrufu = kayıp × oran. Net fayda = tasarruf − maliyet
+        // (NetBenefitStrategy ile aynı formül, üç kez). Geri ödeme de aynı tasarruftan.
         const double cost = issue.solutionCost();
-        scenarios.netBenefitTl = {
-            scenarios.annualLossTl.pessimistic * remediableRatioFor(Scenario::Pessimistic, issue) - cost,
-            scenarios.annualLossTl.expected * remediableRatioFor(Scenario::Expected, issue) - cost,
-            scenarios.annualLossTl.optimistic * remediableRatioFor(Scenario::Optimistic, issue) - cost};
+        const ScenarioValues savings = {
+            scenarios.annualLossTl.pessimistic * remediableRatioFor(Scenario::Pessimistic, issue),
+            scenarios.annualLossTl.expected * remediableRatioFor(Scenario::Expected, issue),
+            scenarios.annualLossTl.optimistic * remediableRatioFor(Scenario::Optimistic, issue)};
+        scenarios.netBenefitTl = {savings.pessimistic - cost, savings.expected - cost, savings.optimistic - cost};
         scenarios.robustness = classifyRobustness(scenarios.netBenefitTl);
+        scenarios.payback = {calculatePayback(cost, savings.pessimistic), calculatePayback(cost, savings.expected),
+                             calculatePayback(cost, savings.optimistic)};
         result.issues.push_back(scenarios);
     }
     return result;
