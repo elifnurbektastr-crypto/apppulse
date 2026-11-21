@@ -36,6 +36,15 @@
 
 namespace apppulse::application {
 
+// Grafik için (Tampon 6a): Bir haftadaki kayıp. YILLIKLANDIRILMAZ: "o hafta kaç TL
+// kaybedildi?" doğrudan okunsun. Yalnızca TAM haftalar (Pazartesi 00:00'dan 7 gün)
+// üretilir; yarım hafta kaybı olduğundan düşük gösterirdi.
+struct WeeklyLoss {
+    domain::DateTime weekStart = domain::DateTime(2000, 1, 3);   // Pazartesi 00:00
+    double weightedLossTl = 0.0;   // sorunun o haftaki güven ağırlıklı kaybı
+    int attempts = 0;              // modülün o haftaki deneme sayısı
+};
+
 struct InterventionImpact {
     std::int64_t interventionId = 0;
     std::int64_t issueId = 0;
@@ -56,7 +65,15 @@ struct InterventionImpact {
 
     bool sufficientData = false;
     std::optional<double> realizationRate;   // yetersiz veri ya da tahmin 0 ise boş
+
+    // Verinin tamamı boyunca haftalık kayıp (yalnızca tam haftalar, tarih sırasıyla).
+    // Pencerelerle sınırlı DEĞİL: çizgi grafikte eğilimin tamamı görünsün.
+    std::vector<WeeklyLoss> weekly;
 };
+
+// [dataStart, dataEnd) içine TAM sığan Pazartesi başlangıçlı haftaların başlangıçları.
+// Saf fonksiyon (test edilebilsin diye dışarıda).
+std::vector<domain::DateTime> fullWeekStarts(const domain::DateTime& dataStart, const domain::DateTime& dataEnd);
 
 class ImpactReportService {
 public:

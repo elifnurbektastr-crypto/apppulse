@@ -37,7 +37,44 @@ WindowResult analyzeWindow(const AnalyticsService& analytics, std::int64_t modul
     return result;
 }
 
+// [start, end) penceresinde bu sorunun yıllıklandırılmamış ağırlıklı kaybı.
+WeeklyLoss analyzeWeek(const AnalyticsService& analytics, std::int64_t moduleId, std::int64_t issueId,
+                       const DateTime& start, const DateTime& end, const Assumptions& assumptions)
+{
+    WeeklyLoss week;
+    week.weekStart = start;
+    const ModuleLossReport report = analytics.analyzeModule(moduleId, start, end, assumptions);
+    week.attempts = report.attemptCount;
+    const auto found = std::find_if(report.issues.begin(), report.issues.end(),
+                                    [issueId](const IssueLoss& loss) { return loss.issueId == issueId; });
+    if (found != report.issues.end()) {
+        week.weightedLossTl = found->totals.weightedCostTl;
+    }
+    return week;
+}
+
 } // namespace (anonim)
+
+std::vector<DateTime> fullWeekStarts(const DateTime& dataStart, const DateTime& dataEnd)
+{
+    constexpr double kMinutesPerWeek = 7.0 * kMinutesPerDay;
+    // dataStart'ın gece yarısı, sonra ilk Pazartesi. O Pazartesi dataStart'tan önce kalırsa
+    // (dataStart Pazartesi 09:00 gibi) o hafta tam değildir: bir sonrakine geç.
+    // Not: minuteOfDay tam dakika verir; saniyeli bir başlangıçta "gece yarısı" birkaç saniye
+    // kayar ve aşağıdaki kontrol o haftayı da atlar. Güvenli taraf: hafta eksik sayılmaz, atlanır.
+    const DateTime midnight = dataStart.plusMinutes(-static_cast<double>(dataStart.minuteOfDay()));
+    const int daysToMonday = (8 - dataStart.isoWeekday()) % 7;
+    DateTime start = midnight.plusMinutes(daysToMonday * kMinutesPerDay);
+    if (start < dataStart) {
+        start = start.plusMinutes(kMinutesPerWeek);
+    }
+    std::vector<DateTime> starts;
+    while (!(dataEnd < start.plusMinutes(kMinutesPerWeek))) {   // start + 7 gün <= dataEnd
+        starts.push_back(start);
+        start = start.plusMinutes(kMinutesPerWeek);
+    }
+    return starts;
+}
 
 ImpactReportService::ImpactReportService(const AnalyticsService& analytics, const ITaskAttemptRepository& attempts,
                                          const IIssueRepository& issues,
@@ -113,6 +150,15 @@ std::vector<InterventionImpact> ImpactReportService::analyze(const std::vector<s
                                  && before.attempts >= minimumAttempts_ && after.attempts >= minimumAttempts_;
             if (impact.sufficientData && impact.estimatedAnnualSavingsTl > 0.0) {
                 impact.realizationRate = impact.realizedAnnualSavingsTl / impact.estimatedAnnualSavingsTl;
+            }
+
+            // Grafik serisi: Her hafta için aynı analiz servisi (aynı kayıp kuralları).
+            // Neden ayrı ayrı çağrı? Basit ve doğru; demo boyutunda (8 hafta) hız sorunu yok.
+            // Alternatif: denemeleri bir kez çekip haftalara bölmek (daha hızlı, ama kayıp
+            // dağıtma kurallarını burada yeniden yazmak gerekirdi).
+            for (const DateTime& weekStart : fullWeekStarts(dataStart, dataEnd)) {
+                impact.weekly.push_back(analyzeWeek(analytics_, moduleId, intervention.issueId(), weekStart,
+                                                    weekStart.plusMinutes(7.0 * kMinutesPerDay), assumptions));
             }
             impacts.push_back(impact);
         }

@@ -47,4 +47,6 @@ target_sources(apppulse_core PRIVATE
     InvestmentLeakage.cpp
     ImpactReportService.h
     ImpactReportService.cpp
+    ChartScale.h
+    ChartScale.cpp
 )

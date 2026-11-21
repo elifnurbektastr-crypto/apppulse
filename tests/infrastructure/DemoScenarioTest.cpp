@@ -225,6 +225,16 @@ TEST_F(DemoScenarioTest, MostOfTheClassifiedLossIsNotTechnical)
     ASSERT_TRUE(barcode.realizationRate.has_value());
     EXPECT_NEAR(0.63, *barcode.realizationRate, 0.02);
     EXPECT_LT(*barcode.realizationRate, 1.0);    // "tahmini tasarruf ≠ gerçekleşen tasarruf"
+
+    // Grafik serisi: 5 Ekim - 23 Kasım arası 8 tam hafta; 9 Kasım'dan sonraki 3 haftanın
+    // ortalama kaybı önceki 5 haftanınkinden düşük.
+    ASSERT_EQ(8u, barcode.weekly.size());
+    double before = 0.0;
+    double after = 0.0;
+    for (const WeeklyLoss& week : barcode.weekly) {
+        (week.weekStart < kDemoInterventionDate ? before : after) += week.weightedLossTl;
+    }
+    EXPECT_LT(after / 3.0, before / 5.0);
 }
 
 TEST_F(DemoScenarioTest, SolvedIssueIsNotInThePriorityList)

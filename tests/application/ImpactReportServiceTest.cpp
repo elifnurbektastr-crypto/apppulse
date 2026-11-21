@@ -152,6 +152,49 @@ TEST(ImpactReportServiceTest, NoBeforeLossMeansNoRate)
     EXPECT_FALSE(impacts[0].realizationRate.has_value());
 }
 
+TEST(ImpactReportServiceTest, FullWeeksStartOnMondayInsideTheData)
+{
+    // Veri 1 Ekim (Perşembe) 09:00 - 1 Aralık: ilk tam hafta 5 Ekim, son tam hafta 23 Kasım.
+    // 30 Kasım haftası 7 Aralık'a uzandığı için tam değil.
+    const auto weeks = fullWeekStarts(DateTime(2026, 10, 1, 9, 0, 0), kDataEnd);
+    ASSERT_EQ(8u, weeks.size());
+    EXPECT_EQ(DateTime(2026, 10, 5), weeks.front());
+    EXPECT_EQ(DateTime(2026, 11, 23), weeks.back());
+}
+
+TEST(ImpactReportServiceTest, MondayMidnightStartCountsAsAFullWeek)
+{
+    EXPECT_EQ(DateTime(2026, 10, 5), fullWeekStarts(DateTime(2026, 10, 5), kDataEnd).front());
+    // Pazartesi 09:00'da başlayan veri: o hafta eksik, ilk tam hafta 12 Ekim.
+    EXPECT_EQ(DateTime(2026, 10, 12), fullWeekStarts(DateTime(2026, 10, 5, 9, 0, 0), kDataEnd).front());
+    // Bir haftadan kısa veri: hiç tam hafta yok.
+    EXPECT_TRUE(fullWeekStarts(DateTime(2026, 11, 23), DateTime(2026, 11, 29)).empty());
+}
+
+TEST(ImpactReportServiceTest, WeeklySeriesIsNotAnnualized)
+{
+    // b) 1 Kasım (Pazar) -> 26 Ekim haftası: 81 TL; c) 20 Kasım -> 16 Kasım haftası: 36 TL.
+    const Fixture f({fixAt(kApplied)});
+    const auto impacts = f.service.analyze({1}, kDataEnd, kAssumptions);
+    ASSERT_EQ(1u, impacts.size());
+    const auto& weekly = impacts[0].weekly;
+    ASSERT_EQ(8u, weekly.size());
+
+    double total = 0.0;
+    for (const WeeklyLoss& week : weekly) {
+        total += week.weightedLossTl;
+        if (week.weekStart == DateTime(2026, 10, 26)) {
+            EXPECT_DOUBLE_EQ(81.0, week.weightedLossTl);
+            EXPECT_EQ(1, week.attempts);
+        } else if (week.weekStart == DateTime(2026, 11, 16)) {
+            EXPECT_DOUBLE_EQ(36.0, week.weightedLossTl);
+        } else {
+            EXPECT_DOUBLE_EQ(0.0, week.weightedLossTl);
+        }
+    }
+    EXPECT_DOUBLE_EQ(117.0, total);
+}
+
 TEST(ImpactReportServiceTest, InvalidThresholdsAreRejected)
 {
     FakeTaskAttemptRepository attempts{scenario};

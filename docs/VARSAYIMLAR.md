@@ -154,6 +154,9 @@
 - **Yetersiz veri:** Pencerelerden birinde 14 günden az veri ya da 20'den az deneme varsa gerçekleşme oranı gösterilmez.
   Deneme sayısı modül düzeyindedir (veri hacmine dair kaba bir göstergedir).
 - Gerçekleşen tasarruf negatif olabilir (iyileştirmeden sonra durum kötüleşmiş).
+- **Haftalık kayıp serisi (grafik):** Verinin tamamı boyunca, Pazartesi 00:00'dan başlayan **yalnızca tam haftalar**;
+  yarım hafta kaybı olduğundan düşük gösterirdi. Değerler o haftanın güven ağırlıklı TL kaybıdır,
+  **yıllıklandırılmaz**. Demo: 5 Ekim – 23 Kasım arası 8 hafta (5 önce, 3 sonra).
 - **Yorum sınırı:** Önce/sonra farkı **korelasyondur, kesin neden değildir.** Aynı dönemde başka değişiklikler de
   (yeni personel, iş hacmi, mevsim) etkili olmuş olabilir.
 

@@ -259,7 +259,13 @@ int main(int argc, char* argv[])
                       << tl(row.estimatedAnnualSavingsTl) << "/yıl  ->  gerçekleşme: "
                       << (row.realizationRate ? "%" + formatNumber(*row.realizationRate * 100.0, 0)
                                               : std::string("yetersiz veri"))
-                      << "\n";
+                      << "\n     haftalık kayıp (TL, tam haftalar):";
+            for (const WeeklyLoss& week : row.weekly) {
+                std::cout << "  " << week.weekStart.toString().substr(5, 5) << " "
+                          << formatNumber(week.weightedLossTl, 0)
+                          << (week.weekStart < row.appliedAt ? "" : "*");
+            }
+            std::cout << "   (* = iyileştirmeden sonra)\n";
         }
         std::cout << "Teknik olmayan pay: %"
                   << (data.nonTechnicalShare ? formatNumber(*data.nonTechnicalShare * 100.0, 0) : std::string("-"))
