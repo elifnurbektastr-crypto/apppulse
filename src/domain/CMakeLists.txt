@@ -42,6 +42,10 @@ add_library(apppulse_domain STATIC
 # include satırından okunabilir; bağımlılık kuralını göz kontrolüyle denetleriz.
 target_include_directories(apppulse_domain PUBLIC ${PROJECT_SOURCE_DIR}/src)
 
+# Uyarı/UTF-8 ayarları (kök CMakeLists.txt'teki apppulse_compile_options).
+# PRIVATE: Ayarlar yalnızca domain'in kendi derlemesine uygulanır, kullananlara geçmez.
+target_link_libraries(apppulse_domain PRIVATE apppulse_compile_options)
+
 # Sürüm bilgisini CMake'ten (project(... VERSION 0.1.0)) koda aktarıyoruz.
 # Neden? Sürüm tek bir yerde yazılı kalsın; iki yerde elle tutulursa zamanla tutarsızlaşır.
 target_compile_definitions(apppulse_domain PRIVATE

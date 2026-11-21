@@ -36,13 +36,29 @@ add_executable(apppulse_tests
     domain/UsageEventTest.cpp
     domain/TaskAttemptTest.cpp
     domain/IssueTest.cpp
+    infrastructure/SqliteDatabaseTest.cpp
+    infrastructure/SqliteStatementTest.cpp
 )
 
-# Testler domain'e ve GoogleTest'e bağlanır.
+# Testler core'a (o da domain'e) ve GoogleTest'e bağlanır.
 # GTest::gtest_main: main() fonksiyonunu GoogleTest sağlar; biz sadece TEST yazarız.
+# apppulse_compile_options: /utf-8 dahil; olmazsa testlerdeki Türkçe metinler bozulur.
 target_link_libraries(apppulse_tests PRIVATE
-    apppulse_domain
+    apppulse_core
+    apppulse_compile_options
     GTest::gtest_main
+)
+
+# Testlerin ihtiyaç duyduğu yollar, derleme zamanında koda sabit olarak verilir:
+#   APPPULSE_SCHEMA_PATH: gerçek şema dosyası (testler şemanın SQLite'ta
+#                         gerçekten çalıştığını doğrular).
+#   APPPULSE_TEST_TMP_DIR: dosya tabanlı veritabanı testleri için klasör.
+#     Neden sistemin TEMP klasörü değil? Windows kullanıcı adı Türkçe karakter
+#     içerdiğinde (C:\Users\ÖĞRENCİ...) TEMP yolu UTF-8 olmayan kodlamayla gelir ve
+#     SQLite'a doğru aktarılamayabilir. Derleme klasörü (C:/dev/...) güvenli.
+target_compile_definitions(apppulse_tests PRIVATE
+    APPPULSE_SCHEMA_PATH="${PROJECT_SOURCE_DIR}/data/schema.sql"
+    APPPULSE_TEST_TMP_DIR="${CMAKE_CURRENT_BINARY_DIR}"
 )
 
 # Testleri tek tek ctest'e tanıtır. Böylece 'ctest' çıktısında her TEST ayrı
