@@ -234,6 +234,17 @@ classDiagram
     MainWindow ..> IAssumptionsRepository
     MainWindow ..> IIssueRepository
     MainWindow ..> IStructureRepository
+
+    class ChartWidget {
+        <<abstract, QWidget>>
+        +setTitle()
+        #hasData()* bool
+        #paintChart()*
+        #tooltipAt()* QString
+    }
+    note for ChartWidget "Template Method: akis tabanda, cizim alt sinifta"
+    ChartWidget <|-- RankedBarChart
+    MainWindow *-- RankedBarChart
 ```
 
 `DemoScenario` (fonksiyonlar: `seedDemoScenario`, `openOrCreateDemo`, `recreateDemo`) simülatörü ve depoları kullanarak

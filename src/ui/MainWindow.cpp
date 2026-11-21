@@ -2,6 +2,7 @@
 
 #include "application/InvestmentLeakage.h"
 #include "application/IssueClassification.h"
+#include "ui/RankedBarChart.h"
 #include "ui/UiText.h"
 
 #include <QAction>
@@ -230,8 +231,15 @@ void MainWindow::buildUi()
     insights->addTab(expensivePage, QStringLiteral("En pahalı 3 sorun"));
 
     // İş birimi 2: Kayıp hangi tür nedenden geliyor? Kimin işi?
+    // Grafik solda (tek bakışta "en çok nereden?"), tablo sağda (kesin rakamlar ve aksiyon).
     auto* rootCausePage = new QWidget;
-    auto* rootCauseLayout = new QVBoxLayout(rootCausePage);
+    auto* rootCauseRow = new QHBoxLayout(rootCausePage);
+    rootCauseChart_ = new RankedBarChart;
+    rootCauseChart_->setTitle(QStringLiteral("Yıllık kayıp, kök nedene göre (güven ağırlıklı)"));
+    rootCauseChart_->setEmptyText(QStringLiteral("Sınıflandırılmış kayıp yok"));
+    rootCauseRow->addWidget(rootCauseChart_, 2);
+    auto* rootCauseLayout = new QVBoxLayout;
+    rootCauseRow->addLayout(rootCauseLayout, 3);
     rootCauseTable_ = createTable({QStringLiteral("Kök neden"), QStringLiteral("Yıllık kayıp"),
                                    QStringLiteral("Pay"), QStringLiteral("Sorun"),
                                    QStringLiteral("Önerilen aksiyon")});
@@ -527,6 +535,27 @@ void MainWindow::refresh()
     }
     rootCauseTable_->resizeColumnsToContents();
     rootCauseTable_->horizontalHeader()->setSectionResizeMode(4, QHeaderView::Stretch);
+
+    // Grafik: Kaybı 0 olan kök nedenler çubuksuz ama etiketli görünür ("bu nedenden kayıp yok"
+    // da bir bilgi). Hiç sınıflandırılmış kayıp yoksa grafik boş durum yazısını gösterir.
+    std::vector<RankedBarChart::Bar> bars;
+    bool anyLoss = false;
+    for (const RootCauseLoss& entry : view.lossByRootCause) {
+        anyLoss = anyLoss || entry.annualizedWeightedLossTl > 0.0;
+        RankedBarChart::Bar bar;
+        bar.label = rootCauseLabel(entry.rootCause);
+        bar.value = entry.annualizedWeightedLossTl;
+        bar.valueText = formatTl(entry.annualizedWeightedLossTl)
+                      + (entry.share ? QStringLiteral(" · ") + formatPercent(entry.share) : QString());
+        bar.tooltip = QStringLiteral("%1\nYıllık kayıp: %2\nPay: %3\nSorun sayısı: %4\nÖnerilen aksiyon: %5")
+                          .arg(bar.label, formatTl(entry.annualizedWeightedLossTl), formatPercent(entry.share),
+                               QString::number(entry.issueCount), toQString(entry.action.title));
+        bars.push_back(std::move(bar));
+    }
+    if (!anyLoss) {
+        bars.clear();
+    }
+    rootCauseChart_->setBars(std::move(bars));
 
     // --- Önce / sonra (Tampon) ---------------------------------------------------
     impactTable_->setRowCount(static_cast<int>(view.interventions.size()));

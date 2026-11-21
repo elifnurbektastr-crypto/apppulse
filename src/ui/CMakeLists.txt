@@ -15,6 +15,10 @@ add_executable(apppulse_ui WIN32
     MainWindow.cpp
     UiText.h
     UiText.cpp
+    ChartWidget.h
+    ChartWidget.cpp
+    RankedBarChart.h
+    RankedBarChart.cpp
 )
 set_target_properties(apppulse_ui PROPERTIES AUTOMOC ON)
 

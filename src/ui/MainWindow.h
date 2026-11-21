@@ -39,6 +39,8 @@ class QTableWidget;
 
 namespace apppulse::ui {
 
+class RankedBarChart;
+
 // Panelin hangi veriyi gösterdiği (başlık şeridi ve hesap parametreleri).
 struct DataIdentity {
     std::int64_t organizationId = 0;
@@ -107,6 +109,7 @@ private:
     QTableWidget* expensiveTable_ = nullptr;
     QTableWidget* rootCauseTable_ = nullptr;
     QTableWidget* impactTable_ = nullptr;
+    RankedBarChart* rootCauseChart_ = nullptr;
     QLabel* nonTechnicalLabel_ = nullptr;
     QDoubleSpinBox* hourlyCost_ = nullptr;
     QDoubleSpinBox* slownessThreshold_ = nullptr;
