@@ -11,3 +11,6 @@ CMakeUserPresets.json
 # Çalışma sırasında oluşan veritabanı dosyaları (şema data/schema.sql içinde)
 *.db
 *.sqlite
+
+# Araç günlükleri (örn. aqtinstall.log)
+*.log

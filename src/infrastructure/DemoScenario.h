@@ -34,6 +34,8 @@ struct DemoModule {
 struct DemoSummary {
     std::int64_t organizationId = 0;
     std::int64_t applicationId = 0;
+    std::string organizationName;
+    std::string applicationName;
     std::vector<DemoModule> modules;
     std::size_t attemptCount = 0;
     std::string sourceName;   // "ERP Simülatörü"
@@ -48,5 +50,13 @@ inline const domain::DateTime kDemoAnalysisEnd = domain::DateTime(2026, 12, 1); 
 // BOŞ bir veritabanına (şema yüklenmiş) demo verisini yazar.
 // Aynı veritabanına ikinci kez çağrılırsa kurum adı benzersiz olduğu için DatabaseError.
 DemoSummary seedDemoScenario(SqliteDatabase& database, unsigned seed = 42);
+
+// Panel açılışı için: Veritabanı boşsa şemayı (schemaPath) yükler ve demo verisini
+// kurar; demo verisi zaten varsa onu bulup özetini döndürür (tekrar kurmaz).
+DemoSummary openOrCreateDemo(SqliteDatabase& database, const std::string& schemaPath, unsigned seed = 42);
+
+// "Demo verisini yeniden oluştur": Tüm tablolardaki satırları siler (şema kalır)
+// ve demo verisini baştan kurar. Tek transaction değildir; yarıda kalırsa tekrar çağrılabilir.
+DemoSummary recreateDemo(SqliteDatabase& database, unsigned seed = 42);
 
 } // namespace apppulse::infrastructure

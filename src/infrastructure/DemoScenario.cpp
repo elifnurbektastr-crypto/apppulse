@@ -3,13 +3,18 @@
 #include "domain/Assumptions.h"
 #include "domain/Issue.h"
 #include "domain/TaskBaseline.h"
+#include "infrastructure/DatabaseError.h"
 #include "infrastructure/SimulatorAdapter.h"
 #include "infrastructure/SqliteAssumptionsRepository.h"
 #include "infrastructure/SqliteDatabase.h"
+#include "infrastructure/SqliteStatement.h"
 #include "infrastructure/SqliteIssueRepository.h"
 #include "infrastructure/SqliteStructureRepository.h"
 #include "infrastructure/SqliteTaskAttemptRepository.h"
 #include "infrastructure/SqliteTaskBaselineRepository.h"
+
+#include <fstream>
+#include <sstream>
 
 namespace apppulse::infrastructure {
 
@@ -40,10 +45,12 @@ DemoSummary seedDemoScenario(SqliteDatabase& database, unsigned seed)
     Organization organization(kDemoOrganizationName);
     structure.save(organization);
     summary.organizationId = *organization.id();
+    summary.organizationName = organization.name();
 
     Application erp(summary.organizationId, "ERP", 2'500'000.0);
     structure.save(erp);
     summary.applicationId = *erp.id();
+    summary.applicationName = erp.name();
 
     Module stock(summary.applicationId, "Stok");
     Module invoice(summary.applicationId, "Fatura");
@@ -106,6 +113,70 @@ DemoSummary seedDemoScenario(SqliteDatabase& database, unsigned seed)
     database.execute("PRAGMA synchronous = FULL;");
 
     return summary;
+}
+
+DemoSummary openOrCreateDemo(SqliteDatabase& database, const std::string& schemaPath, unsigned seed)
+{
+    // Şema var mı? (Yeni oluşturulmuş dosyada hiç tablo yoktur.)
+    const bool hasSchema = [&] {
+        SqliteStatement check(database,
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'organization'");
+        check.step();
+        return check.getInt64(0) > 0;
+    }();   // anında çağrılan lambda: başlatması birkaç adım süren bir const değişken için
+
+    if (!hasSchema) {
+        std::ifstream in(schemaPath, std::ios::binary);
+        if (!in) {
+            throw DatabaseError("Şema dosyası okunamadı: " + schemaPath, -1);
+        }
+        std::ostringstream sql;
+        sql << in.rdbuf();
+        database.execute(sql.str());
+    }
+
+    // Demo kurumu zaten var mı? Varsa yeniden kurmadan özetini çıkar.
+    SqliteStructureRepository structure(database);
+    for (const Organization& organization : structure.findAllOrganizations()) {
+        if (organization.name() != kDemoOrganizationName) {
+            continue;
+        }
+        const auto applications = structure.findApplicationsByOrganization(*organization.id());
+        if (applications.empty()) {
+            break;   // yarım kalmış kurulum: aşağıda yeniden kurulur
+        }
+        DemoSummary summary;
+        summary.organizationId = *organization.id();
+        summary.organizationName = organization.name();
+        summary.applicationId = *applications.front().id();
+        summary.applicationName = applications.front().name();
+        for (const Module& module : structure.findModulesByApplication(summary.applicationId)) {
+            summary.modules.push_back({*module.id(), module.name()});
+        }
+        SqliteStatement count(database, "SELECT COUNT(*) FROM task_attempt");
+        count.step();
+        summary.attemptCount = static_cast<std::size_t>(count.getInt64(0));
+        summary.sourceName = "ERP Simülatörü";
+        return summary;
+    }
+    return recreateDemo(database, seed);
+}
+
+DemoSummary recreateDemo(SqliteDatabase& database, unsigned seed)
+{
+    // Yabancı anahtarlar yüzünden sıra önemli: önce "çocuk" tablolar, sonra "ebeveynler".
+    database.execute(
+        "DELETE FROM usage_event;"
+        "DELETE FROM intervention;"
+        "DELETE FROM task_attempt;"
+        "DELETE FROM task_baseline;"
+        "DELETE FROM issue;"
+        "DELETE FROM confidence_weight;"
+        "DELETE FROM assumption;"
+        "DELETE FROM module;"
+        "DELETE FROM application;"
+        "DELETE FROM organization;");
+    return seedDemoScenario(database, seed);
 }
 
 } // namespace apppulse::infrastructure

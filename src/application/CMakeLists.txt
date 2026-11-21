@@ -33,4 +33,6 @@ target_sources(apppulse_core PRIVATE
     NetBenefitStrategy.cpp
     ImprovementPlanner.h
     ImprovementPlanner.cpp
+    DashboardService.h
+    DashboardService.cpp
 )

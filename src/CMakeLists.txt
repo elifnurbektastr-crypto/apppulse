@@ -31,5 +31,16 @@ add_subdirectory(infrastructure)
 # Konsol demo programı (Qt'den önce uçtan uca çalıştırma ve rakam doğrulama).
 add_subdirectory(demo)
 
-# Sonraki adımlarda:
-#   add_subdirectory(ui)            -> Qt paneli (apppulse_ui)
+# --- Qt paneli (İSTEĞE BAĞLI) -----------------------------------------------------
+# Qt bulunamazsa panel atlanır; çekirdek ve testler yine derlenir (onaylanan karar 5).
+# Qt'nin yeri: -DAPPPULSE_QT_DIR=... ile değiştirilebilir. Varsayılan, aqtinstall ile
+# kurduğumuz klasör. CMAKE_PREFIX_PATH, CMake'in paketleri aradığı yerlerin listesidir.
+set(APPPULSE_QT_DIR "C:/Qt/6.8.3/msvc2022_64" CACHE PATH "Qt 6 kurulum klasörü (msvc2022_64)")
+list(APPEND CMAKE_PREFIX_PATH "${APPPULSE_QT_DIR}")
+find_package(Qt6 COMPONENTS Widgets QUIET)
+if(Qt6_FOUND)
+    message(STATUS "Qt ${Qt6_VERSION} bulundu: panel (apppulse_ui) derlenecek")
+    add_subdirectory(ui)
+else()
+    message(STATUS "Qt 6 bulunamadı: panel (apppulse_ui) atlanıyor; çekirdek ve testler derlenecek")
+endif()

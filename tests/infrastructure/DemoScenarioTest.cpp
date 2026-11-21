@@ -11,6 +11,7 @@
 #include "infrastructure/DemoScenario.h"
 
 #include "application/AnalyticsService.h"
+#include "application/DashboardService.h"
 #include "application/FallbackBaselineCalculator.h"
 #include "application/ImprovementPlanner.h"
 #include "application/ManualBaselineCalculator.h"
@@ -39,16 +40,12 @@ using apppulse::testing::queryInt;
 
 namespace {
 
-struct Row {
-    std::string title;
-    ImprovementRecommendation item;
-};
-
-// Konsol demosuyla AYNI kompozisyon: tüm modüllerin planlarını tek listede birleştirir.
-std::vector<Row> companyWidePlan(SqliteDatabase& db, const DemoSummary& demo)
+// Panel ve konsol demosuyla AYNI kompozisyon: şirket geneli öncelik listesi DashboardService'ten.
+std::vector<DashboardRow> companyWidePlan(SqliteDatabase& db, const DemoSummary& demo)
 {
     const SqliteTaskAttemptRepository attempts(db);
     const SqliteIssueRepository issues(db);
+    const SqliteStructureRepository structure(db);
     const SqliteTaskBaselineRepository baselines(db);
     const ManualBaselineCalculator manual(baselines);
     const MedianBaselineCalculator median;
@@ -57,23 +54,17 @@ std::vector<Row> companyWidePlan(SqliteDatabase& db, const DemoSummary& demo)
     const AnalyticsService analytics(attempts, baseline, cost);
     const NetBenefitStrategy strategy;
     const ImprovementPlanner planner(strategy);
+    const DashboardService dashboard(analytics, planner, structure, issues);
     const Assumptions assumptions = *SqliteAssumptionsRepository(db).findByOrganization(demo.organizationId);
 
-    std::vector<Row> rows;
-    for (const DemoModule& module : demo.modules) {
-        const ModuleLossReport report =
-            analytics.analyzeModule(module.id, kDemoAnalysisStart, kDemoAnalysisEnd, assumptions);
-        for (const auto& item : planner.plan(report, issues.findByModule(module.id)).items) {
-            rows.push_back({item.title, item});
-        }
-    }
-    std::sort(rows.begin(), rows.end(), [](const Row& a, const Row& b) { return a.item.score > b.item.score; });
-    return rows;
+    return dashboard.build(demo.applicationId, std::nullopt, kDemoAnalysisStart, kDemoAnalysisEnd, assumptions)
+        .priorities;   // değerle dönen vektörü TAŞIYARAK döndürüyoruz (sarkan referans yok)
 }
 
-const Row& findRow(const std::vector<Row>& rows, const std::string& title)
+const DashboardRow& findRow(const std::vector<DashboardRow>& rows, const std::string& title)
 {
-    const auto it = std::find_if(rows.begin(), rows.end(), [&](const Row& r) { return r.title == title; });
+    const auto it = std::find_if(rows.begin(), rows.end(),
+                                 [&](const DashboardRow& r) { return r.item.title == title; });
     if (it == rows.end()) {
         throw std::runtime_error("Satır bulunamadı: " + title);
     }
@@ -126,23 +117,50 @@ TEST_F(DemoScenarioTest, DataIsClearlyLabeledAsSimulated)
 
 TEST_F(DemoScenarioTest, MostExpensiveIssueIsNotTheTopPriority)
 {
-    const std::vector<Row> rows = companyWidePlan(*db_, *demo_);
+    const std::vector<DashboardRow> rows = companyWidePlan(*db_, *demo_);
     ASSERT_EQ(4u, rows.size());
 
-    const auto mostExpensive = std::max_element(rows.begin(), rows.end(), [](const Row& a, const Row& b) {
-        return a.item.annualizedWeightedLossTl < b.item.annualizedWeightedLossTl;
-    });
-    EXPECT_EQ("Stok kaydında zaman aşımı", mostExpensive->title);
-    EXPECT_NE("Stok kaydında zaman aşımı", rows.front().title);   // ama ilk sırada değil
+    const auto mostExpensive = std::max_element(rows.begin(), rows.end(),
+        [](const DashboardRow& a, const DashboardRow& b) {
+            return a.item.annualizedWeightedLossTl < b.item.annualizedWeightedLossTl;
+        });
+    EXPECT_EQ("Stok kaydında zaman aşımı", mostExpensive->item.title);
+    EXPECT_NE("Stok kaydında zaman aşımı", rows.front().item.title);   // ama ilk sırada değil
 }
 
 TEST_F(DemoScenarioTest, ProcessMismatchIsNotRecommendedOthersAre)
 {
-    const std::vector<Row> rows = companyWidePlan(*db_, *demo_);
+    const std::vector<DashboardRow> rows = companyWidePlan(*db_, *demo_);
     EXPECT_FALSE(findRow(rows, "Onay akışı süreçle uyumsuz").item.recommended);
     EXPECT_TRUE(findRow(rows, "Fatura ekranı karmaşık").item.recommended);
     EXPECT_TRUE(findRow(rows, "Sayım ekranı bilinmiyor").item.recommended);
     EXPECT_TRUE(findRow(rows, "Stok kaydında zaman aşımı").item.recommended);
+}
+
+TEST_F(DemoScenarioTest, OpenOrCreateSeedsOnceThenReusesExistingData)
+{
+    // Panel açılışı: Boş veritabanında kurar, ikinci açılışta mevcut veriyi bulur.
+    SqliteDatabase fresh(":memory:");   // şema bile yok
+    const DemoSummary first = openOrCreateDemo(fresh, APPPULSE_SCHEMA_PATH);
+    const DemoSummary second = openOrCreateDemo(fresh, APPPULSE_SCHEMA_PATH);
+
+    EXPECT_EQ(first.organizationId, second.organizationId);
+    EXPECT_EQ(first.applicationId, second.applicationId);
+    EXPECT_EQ(first.attemptCount, second.attemptCount);
+    EXPECT_EQ(3u, second.modules.size());
+    EXPECT_EQ(kDemoOrganizationName, second.organizationName);
+    EXPECT_EQ(1, queryInt(fresh, "SELECT COUNT(*) FROM organization"));   // iki kez kurulmadı
+}
+
+TEST_F(DemoScenarioTest, RecreateReplacesTheData)
+{
+    SqliteDatabase fresh = createSchemaDatabase();
+    const DemoSummary original = seedDemoScenario(fresh, 42);
+    const DemoSummary other = recreateDemo(fresh, 7);   // farklı tohum
+
+    EXPECT_EQ(1, queryInt(fresh, "SELECT COUNT(*) FROM organization"));
+    EXPECT_EQ(static_cast<std::int64_t>(other.attemptCount), queryInt(fresh, "SELECT COUNT(*) FROM task_attempt"));
+    EXPECT_EQ(original.attemptCount, other.attemptCount);   // miktar profillerden gelir, aynı
 }
 
 TEST_F(DemoScenarioTest, SeedingTheSameDatabaseTwiceIsRejected)

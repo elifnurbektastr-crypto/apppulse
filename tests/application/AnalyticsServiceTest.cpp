@@ -21,56 +21,18 @@
 #include "application/TimeBasedCostCalculator.h"
 #include "domain/DomainError.h"
 #include "support/AttemptFactory.h"
+#include "support/FakeRepositories.h"   // FakeTaskAttemptRepository, FixedBaselineCalculator
 
 #include <gtest/gtest.h>
-
-#include <functional>
-#include <map>
 
 using namespace apppulse::application;
 using namespace apppulse::domain;
 using apppulse::testing::addScenarioEvents;
+using apppulse::testing::FakeTaskAttemptRepository;
+using apppulse::testing::FixedBaselineCalculator;
 using apppulse::testing::makeAttempt;
 
 namespace {
-
-// --- Sahte depo ---------------------------------------------------------------------
-// TaskAttempt kopyalanamadığı için sahte depo hazır bir listeyi döndüremez
-// (döndürmek kopyalamak demektir). Bunun yerine her çağrıda denemeleri YENİDEN
-// ÜRETEN bir fonksiyon tutar. std::function: "çağrılabilir herhangi bir şey"
-// (lambda, fonksiyon) saklayabilen kap.
-class FakeTaskAttemptRepository final : public ITaskAttemptRepository {
-public:
-    explicit FakeTaskAttemptRepository(std::function<std::vector<TaskAttempt>()> produce)
-        : produce_(std::move(produce))
-    {
-    }
-    void save(TaskAttempt& /*attempt*/) override {}
-    std::optional<TaskAttempt> findById(std::int64_t /*id*/) const override { return std::nullopt; }
-    std::vector<TaskAttempt> findByModule(std::int64_t /*moduleId*/) const override { return produce_(); }
-
-private:
-    std::function<std::vector<TaskAttempt>()> produce_;
-};
-
-// --- Sabit baseline: iş türü -> beklenen süre (test kontrolünde) --------------------
-class FixedBaselineCalculator final : public IBaselineCalculator {
-public:
-    explicit FixedBaselineCalculator(std::map<std::string, double> values) : values_(std::move(values)) {}
-
-    std::optional<double> expectedMinutes(std::int64_t, const std::string& taskType,
-                                          const std::vector<TaskAttempt>&, const Assumptions&) const override
-    {
-        const auto it = values_.find(taskType);
-        if (it == values_.end()) {
-            return std::nullopt;
-        }
-        return it->second;
-    }
-
-private:
-    std::map<std::string, double> values_;
-};
 
 const DateTime kPeriodStart = DateTime::parse("2026-11-01T00:00:00");
 const DateTime kPeriodEnd = DateTime::parse("2026-12-01T00:00:00");   // 30 gün

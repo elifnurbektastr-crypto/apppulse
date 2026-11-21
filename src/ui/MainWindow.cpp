@@ -1,0 +1,392 @@
+#include "ui/MainWindow.h"
+
+#include "ui/UiText.h"
+
+#include <QAction>
+#include <QApplication>
+#include <QColor>
+#include <QComboBox>
+#include <QFont>
+#include <QDoubleSpinBox>
+#include <QFormLayout>
+#include <QFrame>
+#include <QGroupBox>
+#include <QHBoxLayout>
+#include <QHeaderView>
+#include <QLabel>
+#include <QMenuBar>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QSignalBlocker>
+#include <QStatusBar>
+#include <QTableWidget>
+#include <QVariant>
+#include <QVBoxLayout>
+
+#include <exception>
+#include <utility>
+
+namespace apppulse::ui {
+
+using namespace apppulse::application;
+using namespace apppulse::domain;
+
+namespace {
+
+// Öncelik tablosu sütunları (sıra = ekrandaki sıra)
+enum PriorityColumn {
+    ColRank, ColStatus, ColModule, ColIssue, ColRootCause, ColAnnualLoss,
+    ColRatio, ColSavings, ColCost, ColNetBenefit, ColWarning, PriorityColumnCount
+};
+
+// Gösterge kartı: başlık (küçük), değer (büyük), açıklama (küçük, gri).
+// Değer etiketini döndürür ki sonradan güncellenebilsin.
+QLabel* addCard(QHBoxLayout* row, const QString& title, const QString& note)
+{
+    auto* card = new QFrame;   // ebeveyni, layout'a eklenince pencere olur
+    card->setFrameShape(QFrame::StyledPanel);
+    card->setStyleSheet("QFrame { background: #f7f7f9; border: 1px solid #d8d8e0; border-radius: 6px; }"
+                        "QLabel { border: none; }");
+    auto* layout = new QVBoxLayout(card);
+
+    auto* titleLabel = new QLabel(title);
+    titleLabel->setStyleSheet("color: #555; font-size: 11px;");
+    auto* value = new QLabel(QStringLiteral("—"));
+    value->setStyleSheet("font-size: 20px; font-weight: bold; color: #1d2b4f;");
+    auto* noteLabel = new QLabel(note);
+    noteLabel->setStyleSheet("color: #888; font-size: 10px;");
+    noteLabel->setWordWrap(true);
+
+    layout->addWidget(titleLabel);
+    layout->addWidget(value);
+    layout->addWidget(noteLabel);
+    row->addWidget(card);
+    return value;
+}
+
+QTableWidgetItem* textItem(const QString& text)
+{
+    return new QTableWidgetItem(text);   // sahipliği tabloya geçer (setItem ile)
+}
+
+QTableWidgetItem* numberItem(const QString& text)
+{
+    auto* item = new QTableWidgetItem(text);
+    item->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    return item;
+}
+
+QTableWidget* createTable(const QStringList& headers)
+{
+    auto* table = new QTableWidget;
+    table->setColumnCount(static_cast<int>(headers.size()));
+    table->setHorizontalHeaderLabels(headers);
+    table->setEditTriggers(QAbstractItemView::NoEditTriggers);   // salt okunur
+    table->setSelectionBehavior(QAbstractItemView::SelectRows);
+    table->verticalHeader()->setVisible(false);
+    table->setAlternatingRowColors(true);
+    return table;
+}
+
+} // namespace (anonim)
+
+MainWindow::MainWindow(const DashboardService& dashboard, IAssumptionsRepository& assumptions,
+                       DataIdentity identity, DateTime periodStart, DateTime periodEnd,
+                       std::function<DataIdentity()> regenerate, QWidget* parent)
+    : QMainWindow(parent)
+    , dashboard_(dashboard)
+    , assumptions_(assumptions)
+    , identity_(std::move(identity))
+    , periodStart_(periodStart)
+    , periodEnd_(periodEnd)
+    , regenerate_(std::move(regenerate))
+{
+    setWindowTitle(QStringLiteral("AppPulse — Yazılım yatırımı karar destek paneli"));
+    resize(1280, 800);
+    buildUi();
+    buildMenu();
+    reloadModules();
+    loadAssumptionsForm();
+    refresh();
+}
+
+void MainWindow::buildUi()
+{
+    auto* central = new QWidget;
+    auto* root = new QVBoxLayout(central);
+
+    // --- 1. Başlık şeridi: SİMÜLE VERİ etiketi (Bölüm 10) ---------------------
+    banner_ = new QLabel;
+    banner_->setStyleSheet("background: #f39c12; color: white; font-weight: bold; padding: 8px;"
+                           "border-radius: 4px; font-size: 13px;");
+    root->addWidget(banner_);
+
+    // --- 2. Gösterge kartları ------------------------------------------------
+    auto* cards = new QHBoxLayout;
+    annualLossValue_ = addCard(cards, QStringLiteral("Yıllık kayıp (güven ağırlıklı)"),
+                               QStringLiteral("Dönem kaybı × 365 / gün"));
+    periodLossValue_ = addCard(cards, QStringLiteral("Dönem kaybı"),
+                               QStringLiteral("Ölçülen + tahmini kayıp süre"));
+    reliabilityValue_ = addCard(cards, QStringLiteral("Veri güvenilirliği"),
+                                QStringLiteral("Ölçüme dayanan pay · güven ağırlıklı / ağırlıksız TL"));
+    unclassifiedValue_ = addCard(cards, QStringLiteral("Sınıflandırılmamış kayıp (yıllık)"),
+                                 QStringLiteral("Sorunu belirsiz: önce sınıflandırılmalı, plana girmez"));
+    root->addLayout(cards);
+
+    // --- 3. Modül seçimi + öncelik listesi ------------------------------------
+    auto* filterRow = new QHBoxLayout;
+    filterRow->addWidget(new QLabel(QStringLiteral("Modül:")));
+    moduleFilter_ = new QComboBox;
+    moduleFilter_->setMinimumWidth(220);
+    filterRow->addWidget(moduleFilter_);
+    filterRow->addStretch();
+    root->addLayout(filterRow);
+
+    auto* priorityBox = new QGroupBox(QStringLiteral("Öncelik listesi — ilk yıl net faydaya göre"));
+    auto* priorityLayout = new QVBoxLayout(priorityBox);
+    priorityTable_ = createTable({QStringLiteral("#"), QStringLiteral("Durum"), QStringLiteral("Modül"),
+                                  QStringLiteral("Sorun"), QStringLiteral("Kök neden"),
+                                  QStringLiteral("Yıllık kayıp"), QStringLiteral("Oran"),
+                                  QStringLiteral("Yıllık tasarruf"), QStringLiteral("Çözüm maliyeti"),
+                                  QStringLiteral("Net fayda (ilk yıl)"), QStringLiteral("Uyarı")});
+    priorityTable_->horizontalHeader()->setSectionResizeMode(ColIssue, QHeaderView::Stretch);
+    priorityLayout->addWidget(priorityTable_);
+    auto* formula = new QLabel(QStringLiteral(
+        "Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. "
+        "En pahalı sorun en öncelikli olmayabilir: ucuz ve etkili çözümler öne çıkar."));
+    formula->setStyleSheet("color: #666; font-size: 11px;");
+    priorityLayout->addWidget(formula);
+    root->addWidget(priorityBox, 3);   // 3: dikeyde en çok yeri bu alan alsın
+
+    // --- 4. Alt satır: en pahalı 3 | varsayımlar -----------------------------
+    auto* bottom = new QHBoxLayout;
+
+    auto* expensiveBox = new QGroupBox(QStringLiteral("En pahalı 3 sorun (yıllık kayba göre)"));
+    auto* expensiveLayout = new QVBoxLayout(expensiveBox);
+    expensiveTable_ = createTable({QStringLiteral("#"), QStringLiteral("Modül"), QStringLiteral("Sorun"),
+                                   QStringLiteral("Yıllık kayıp")});
+    expensiveTable_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
+    expensiveLayout->addWidget(expensiveTable_);
+    bottom->addWidget(expensiveBox, 1);
+
+    auto* assumptionsBox = new QGroupBox(QStringLiteral("Varsayımlar (bilimsel sabit değil, değiştirilebilir)"));
+    auto* form = new QFormLayout(assumptionsBox);
+    hourlyCost_ = new QDoubleSpinBox;
+    hourlyCost_->setRange(0.0, 100000.0);
+    hourlyCost_->setDecimals(0);
+    hourlyCost_->setSingleStep(25.0);
+    hourlyCost_->setSuffix(QStringLiteral(" TL/saat"));
+    form->addRow(QStringLiteral("Saatlik maliyet:"), hourlyCost_);
+
+    slownessThreshold_ = new QDoubleSpinBox;
+    slownessThreshold_->setRange(1.0, 5.0);
+    slownessThreshold_->setDecimals(2);
+    slownessThreshold_->setSingleStep(0.05);
+    slownessThreshold_->setPrefix(QStringLiteral("× "));
+    form->addRow(QStringLiteral("Yavaşlık eşiği:"), slownessThreshold_);
+
+    for (std::size_t i = 0; i < kAllDataSources.size(); ++i) {
+        weights_[i] = new QDoubleSpinBox;
+        weights_[i]->setRange(0.0, 1.0);
+        weights_[i]->setDecimals(2);
+        weights_[i]->setSingleStep(0.05);
+        form->addRow(QStringLiteral("Güven: ") + dataSourceLabel(kAllDataSources[i]) + ':', weights_[i]);
+    }
+    auto* saveButton = new QPushButton(QStringLiteral("Kaydet ve yeniden hesapla"));
+    form->addRow(saveButton);
+    bottom->addWidget(assumptionsBox, 1);
+
+    root->addLayout(bottom, 2);
+    setCentralWidget(central);   // pencere, central'ın (ve tüm çocuklarının) sahibi olur
+
+    // --- Sinyal/slot bağlantıları -------------------------------------------
+    // connect(gönderen, sinyal, alıcı, işlev): "Bu olay olunca şunu çalıştır."
+    // Lambda kullanıyoruz; this'i yakalıyor. Pencere yok olunca bağlantı da kopar.
+    connect(saveButton, &QPushButton::clicked, this, [this] { saveAssumptions(); });
+    connect(moduleFilter_, &QComboBox::currentIndexChanged, this, [this](int) { refresh(); });
+}
+
+void MainWindow::buildMenu()
+{
+    QMenu* fileMenu = menuBar()->addMenu(QStringLiteral("&Dosya"));
+    if (regenerate_) {
+        QAction* regenerate = fileMenu->addAction(QStringLiteral("Demo verisini &yeniden oluştur"));
+        connect(regenerate, &QAction::triggered, this, [this] { regenerateDemo(); });
+        fileMenu->addSeparator();
+    }
+    QAction* quit = fileMenu->addAction(QStringLiteral("Çı&kış"));
+    connect(quit, &QAction::triggered, this, &QWidget::close);
+}
+
+void MainWindow::reloadModules()
+{
+    // Doldururken her eklemede "seçim değişti" sinyali çıkmasın (gereksiz yeniden hesap).
+    const QSignalBlocker blocker(moduleFilter_);   // RAII: kapsam bitince engel kalkar
+    moduleFilter_->clear();
+    moduleFilter_->addItem(QStringLiteral("Tüm modüller"), QVariant());   // boş veri = filtre yok
+    for (const Module& module : dashboard_.modules(identity_.applicationId)) {
+        moduleFilter_->addItem(toQString(module.name()), QVariant::fromValue<qlonglong>(*module.id()));
+    }
+}
+
+void MainWindow::loadAssumptionsForm()
+{
+    const std::optional<Assumptions> stored = assumptions_.findByOrganization(identity_.organizationId);
+    if (!stored.has_value()) {
+        return;   // refresh() kullanıcıyı uyaracak
+    }
+    hourlyCost_->setValue(stored->hourlyCost());
+    slownessThreshold_->setValue(stored->slownessThreshold());
+    for (std::size_t i = 0; i < kAllDataSources.size(); ++i) {
+        weights_[i]->setValue(stored->confidenceWeight(kAllDataSources[i]));
+    }
+}
+
+void MainWindow::refresh()
+{
+    banner_->setText((identity_.simulated ? QStringLiteral("⚠ SİMÜLE VERİ — ") : QString())
+                     + identity_.organizationName + QStringLiteral(" · ") + identity_.applicationName
+                     + QStringLiteral(" · Dönem: ") + formatDate(periodStart_) + QStringLiteral(" – ")
+                     + formatDate(periodEnd_.plusMinutes(-1)) + QStringLiteral(" · Kaynak: ")
+                     + identity_.sourceName);
+
+    const std::optional<Assumptions> assumptions = assumptions_.findByOrganization(identity_.organizationId);
+    if (!assumptions.has_value()) {
+        showError(QStringLiteral("Varsayımlar eksik"),
+                  QStringLiteral("Bu kurum için saatlik maliyet girilmemiş. TL hesaplanamaz; "
+                                 "önce varsayımları girip kaydedin."));
+        return;
+    }
+
+    // Seçili modül (boş QVariant = tüm modüller)
+    std::optional<std::int64_t> moduleId;
+    const QVariant selected = moduleFilter_->currentData();
+    if (selected.isValid()) {
+        moduleId = selected.toLongLong();
+    }
+
+    // Adı "data" DEĞİL: QWidget'ın kendi "data" üyesini gizlerdi (uyarı C4458).
+    DashboardData view;
+    try {
+        QApplication::setOverrideCursor(Qt::WaitCursor);
+        view = dashboard_.build(identity_.applicationId, moduleId, periodStart_, periodEnd_, *assumptions);
+        QApplication::restoreOverrideCursor();
+    } catch (const std::exception& e) {
+        QApplication::restoreOverrideCursor();
+        showError(QStringLiteral("Hesaplama hatası"), QString::fromUtf8(e.what()));
+        return;
+    }
+
+    // --- Kartlar --------------------------------------------------------------
+    annualLossValue_->setText(formatTl(view.annualizedWeightedLossTl));
+    periodLossValue_->setText(formatNumber(view.periodLostHours, 1) + QStringLiteral(" saat"));
+    reliabilityValue_->setText(QStringLiteral("Ölçüm ") + formatPercent(view.measuredShare)
+                               + QStringLiteral(" · Ağırlık ") + formatPercent(view.weightedToRawRatio));
+    unclassifiedValue_->setText(formatTl(view.unclassifiedAnnualizedLossTl));
+
+    // --- Öncelik tablosu ------------------------------------------------------
+    priorityTable_->setRowCount(static_cast<int>(view.priorities.size()));
+    for (int row = 0; row < static_cast<int>(view.priorities.size()); ++row) {
+        const DashboardRow& r = view.priorities[static_cast<std::size_t>(row)];
+        const ImprovementRecommendation& item = r.item;
+
+        auto* status = textItem(item.recommended ? QStringLiteral("ÖNERİLİR") : QStringLiteral("önerilmez"));
+        priorityTable_->setItem(row, ColRank, numberItem(QString::number(row + 1)));
+        priorityTable_->setItem(row, ColStatus, status);
+        priorityTable_->setItem(row, ColModule, textItem(toQString(r.moduleName)));
+        priorityTable_->setItem(row, ColIssue, textItem(toQString(item.title)));
+        priorityTable_->setItem(row, ColRootCause, textItem(rootCauseLabel(item.rootCause)));
+        priorityTable_->setItem(row, ColAnnualLoss, numberItem(formatTl(item.annualizedWeightedLossTl)));
+        priorityTable_->setItem(row, ColRatio, numberItem(formatNumber(item.remediableRatio, 2)));
+        priorityTable_->setItem(row, ColSavings, numberItem(formatTl(item.expectedAnnualSavingsTl)));
+        priorityTable_->setItem(row, ColCost, numberItem(formatTl(item.solutionCostTl)));
+        priorityTable_->setItem(row, ColNetBenefit, numberItem(formatTl(item.score)));
+
+        auto* warning = textItem(item.solutionCostMissing ? QStringLiteral("Maliyet girilmemiş olabilir")
+                                                          : QString());
+        if (item.solutionCostMissing) {
+            warning->setToolTip(QStringLiteral("Çözüm maliyeti 0: 'ücretsiz' mi yoksa 'henüz girilmedi' mi "
+                                               "ayırt edilemez. Bu satır yapay olarak üst sıralara çıkabilir."));
+        }
+        priorityTable_->setItem(row, ColWarning, warning);
+
+        // Görsel ayrım: öneriler yeşil-kalın, önerilmeyenler gri.
+        QFont font = status->font();
+        font.setBold(item.recommended);
+        status->setFont(font);
+        const QColor color = item.recommended ? QColor("#1e7b34") : QColor("#999999");
+        for (int col = 0; col < PriorityColumnCount; ++col) {
+            if (col == ColStatus || !item.recommended) {
+                priorityTable_->item(row, col)->setForeground(color);
+            }
+        }
+    }
+    priorityTable_->resizeColumnsToContents();
+    priorityTable_->horizontalHeader()->setSectionResizeMode(ColIssue, QHeaderView::Stretch);
+
+    // --- En pahalı 3 ------------------------------------------------------------
+    expensiveTable_->setRowCount(static_cast<int>(view.mostExpensive.size()));
+    for (int row = 0; row < static_cast<int>(view.mostExpensive.size()); ++row) {
+        const DashboardRow& r = view.mostExpensive[static_cast<std::size_t>(row)];
+        expensiveTable_->setItem(row, 0, numberItem(QString::number(row + 1)));
+        expensiveTable_->setItem(row, 1, textItem(toQString(r.moduleName)));
+        expensiveTable_->setItem(row, 2, textItem(toQString(r.item.title)));
+        expensiveTable_->setItem(row, 3, numberItem(formatTl(r.item.annualizedWeightedLossTl)));
+    }
+    expensiveTable_->resizeColumnsToContents();
+    expensiveTable_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
+
+    statusBar()->showMessage(QStringLiteral("Hesaplandı: saatlik ") + formatTl(assumptions->hourlyCost())
+                             + QStringLiteral(", yavaşlık eşiği ") + formatNumber(assumptions->slownessThreshold(), 2)
+                             + QStringLiteral(". Rakamlar saklanmaz; her seferinde güncel veri ve varsayımlarla hesaplanır."));
+}
+
+void MainWindow::saveAssumptions()
+{
+    // Domain kuralları (Assumptions setter'ları) burada da geçerli: Geçersiz bir
+    // değer DomainError fırlatır ve kullanıcıya gösterilir; hiçbir şey kaydedilmez.
+    try {
+        Assumptions updated = assumptions_.findByOrganization(identity_.organizationId)
+                                  .value_or(Assumptions(hourlyCost_->value()));
+        updated.setHourlyCost(hourlyCost_->value());
+        updated.setSlownessThreshold(slownessThreshold_->value());
+        for (std::size_t i = 0; i < kAllDataSources.size(); ++i) {
+            updated.setConfidenceWeight(kAllDataSources[i], weights_[i]->value());
+        }
+        assumptions_.save(identity_.organizationId, updated);
+    } catch (const std::exception& e) {
+        showError(QStringLiteral("Varsayımlar kaydedilemedi"), QString::fromUtf8(e.what()));
+        return;
+    }
+    refresh();
+}
+
+void MainWindow::regenerateDemo()
+{
+    const auto answer = QMessageBox::question(
+        this, QStringLiteral("Demo verisi"),
+        QStringLiteral("Tüm veriler silinip demo verisi yeniden oluşturulacak "
+                       "(varsayımlardaki değişiklikler de sıfırlanır). Devam edilsin mi?"));
+    if (answer != QMessageBox::Yes) {
+        return;
+    }
+    try {
+        QApplication::setOverrideCursor(Qt::WaitCursor);
+        identity_ = regenerate_();
+        QApplication::restoreOverrideCursor();
+    } catch (const std::exception& e) {
+        QApplication::restoreOverrideCursor();
+        showError(QStringLiteral("Demo verisi oluşturulamadı"), QString::fromUtf8(e.what()));
+        return;
+    }
+    reloadModules();
+    loadAssumptionsForm();
+    refresh();
+}
+
+void MainWindow::showError(const QString& title, const QString& message)
+{
+    QMessageBox::warning(this, title, message);
+}
+
+} // namespace apppulse::ui

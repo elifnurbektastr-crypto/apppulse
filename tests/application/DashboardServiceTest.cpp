@@ -1,0 +1,165 @@
+// DashboardService testleri: Panelin gösterdiği rakamlar, Qt ve veritabanı
+// OLMADAN, sahte depolarla doğrulanıyor.
+//
+// Elle hesaplanmış senaryo (300 TL/saat, 30 gün, yıllık çarpan 365/30):
+//   Modül 1 "Stok":
+//     a) 30 dk, beklenen 12 -> ölçüm 18 dk: sürtünme #1 (OTOMATIK) 9 dk + kaçış #1 (CALISAN) 9 dk
+//        ağırlıksız 90 TL; ağırlıklı 40,5 + 27 = 67,5 TL
+//     b) 22 dk olaysız -> ölçüm 10 dk sınıfsız (OTOMATIK): ağırlıksız 50, ağırlıklı 45
+//   Modül 2 "Fatura":
+//     c) fatura (baseline yok) -> tahmin 2 × 5 = 10 dk, sorun #2: ağırlıksız 50, ağırlıklı 45
+//   Sorunlar: #1 (M1, oran 0,5, maliyet 100), #2 (M2, oran 0,5, maliyet 0),
+//             #3 (M2, kaybı yok, maliyet 50), #4 (M1, ÇÖZÜLDÜ -> listede yok)
+//
+//   Toplam ağırlıklı 157,5 -> yıllık 1.916,25 | ağırlıksız 190 | dakika 38 (ölçüm 28)
+//   Yıllık: #1 = 821,25  #2 = 547,5  sınıfsız = 547,5
+//   Net fayda: #1 = 821,25×0,5−100 = 310,625   #2 = 273,75   #3 = −50
+
+#include "application/DashboardService.h"
+
+#include "application/NetBenefitStrategy.h"
+#include "application/TimeBasedCostCalculator.h"
+#include "support/AttemptFactory.h"
+#include "support/FakeRepositories.h"
+
+#include <gtest/gtest.h>
+
+using namespace apppulse::application;
+using namespace apppulse::domain;
+using namespace apppulse::testing;
+
+namespace {
+
+constexpr std::int64_t kApp = 1;
+const DateTime kStart = DateTime(2026, 11, 1);
+const DateTime kEnd = DateTime(2026, 12, 1);
+const Assumptions kAssumptions(300.0);
+
+std::vector<TaskAttempt> scenarioAttempts()
+{
+    std::vector<TaskAttempt> attempts;
+
+    TaskAttempt a = makeAttempt(30.0, TaskOutcome::BaskaYoldaTamamlandi, 1);
+    addScenarioEvents(a);
+    a.events()[0]->setIssueId(1);
+    a.events()[1]->setIssueId(1);
+    attempts.push_back(std::move(a));
+
+    attempts.push_back(makeAttempt(22.0, TaskOutcome::SistemdeTamamlandi, 1));
+
+    TaskAttempt c = makeAttempt(20.0, TaskOutcome::SistemdeTamamlandi, 2, "fatura");
+    auto friction = std::make_unique<FrictionEvent>(kTestStart, DataSource::Otomatik, FrictionKind::Tekrar, 1, 2);
+    friction->setIssueId(2);
+    c.addEvent(std::move(friction));
+    attempts.push_back(std::move(c));
+    return attempts;
+}
+
+Module makeModule(std::int64_t id, const std::string& name)
+{
+    Module module(kApp, name);
+    module.setId(id);
+    return module;
+}
+
+Issue makeIssue(std::int64_t id, std::int64_t moduleId, const std::string& title, double cost,
+                IssueStatus status = IssueStatus::Acik)
+{
+    Issue issue(moduleId, title, "genel");
+    issue.setSolutionCost(cost);
+    issue.setStatus(status);
+    issue.setId(id);
+    return issue;
+}
+
+// Testlerin ortak kurulumu: tüm bağımlılıklar sahte ya da saf hesaplayıcı.
+struct Fixture {
+    FakeTaskAttemptRepository attempts{scenarioAttempts};
+    FixedBaselineCalculator baseline{{{"stok_guncelleme", 12.0}}};
+    TimeBasedCostCalculator cost;
+    AnalyticsService analytics{attempts, baseline, cost};
+    NetBenefitStrategy strategy;
+    ImprovementPlanner planner{strategy};
+    FakeStructureRepository structure{{makeModule(1, "Stok"), makeModule(2, "Fatura")}};
+    FakeIssueRepository issues{{makeIssue(1, 1, "Zaman aşımı", 100.0), makeIssue(2, 2, "Karmaşık ekran", 0.0),
+                                makeIssue(3, 2, "Sessiz sorun", 50.0),
+                                makeIssue(4, 1, "Eski sorun", 10.0, IssueStatus::Cozuldu)}};
+    DashboardService dashboard{analytics, planner, structure, issues};
+};
+
+} // namespace
+
+TEST(DashboardServiceTest, IndicatorsForAllModules)
+{
+    const Fixture f;
+    const DashboardData data = f.dashboard.build(kApp, std::nullopt, kStart, kEnd, kAssumptions);
+
+    EXPECT_DOUBLE_EQ(1916.25, data.annualizedWeightedLossTl);
+    EXPECT_DOUBLE_EQ(38.0 / 60.0, data.periodLostHours);
+    ASSERT_TRUE(data.weightedToRawRatio.has_value());
+    EXPECT_DOUBLE_EQ(157.5 / 190.0, *data.weightedToRawRatio);   // güven katsayılarıyla indirim
+    ASSERT_TRUE(data.measuredShare.has_value());
+    EXPECT_DOUBLE_EQ(28.0 / 38.0, *data.measuredShare);          // ölçüme dayanan pay
+    EXPECT_DOUBLE_EQ(547.5, data.unclassifiedAnnualizedLossTl);
+}
+
+TEST(DashboardServiceTest, CompanyWidePrioritiesAcrossModules)
+{
+    const Fixture f;
+    const DashboardData data = f.dashboard.build(kApp, std::nullopt, kStart, kEnd, kAssumptions);
+
+    ASSERT_EQ(3u, data.priorities.size());               // #4 çözüldü, listede yok
+    EXPECT_EQ(1, data.priorities[0].item.issueId);
+    EXPECT_EQ("Stok", data.priorities[0].moduleName);
+    EXPECT_DOUBLE_EQ(310.625, data.priorities[0].item.score);
+    EXPECT_EQ(2, data.priorities[1].item.issueId);
+    EXPECT_EQ("Fatura", data.priorities[1].moduleName);
+    EXPECT_TRUE(data.priorities[1].item.solutionCostMissing);
+    EXPECT_EQ(3, data.priorities[2].item.issueId);
+    EXPECT_FALSE(data.priorities[2].item.recommended);
+}
+
+TEST(DashboardServiceTest, MostExpensiveOnlyIncludesIssuesWithLoss)
+{
+    const Fixture f;
+    const DashboardData data = f.dashboard.build(kApp, std::nullopt, kStart, kEnd, kAssumptions);
+
+    ASSERT_EQ(2u, data.mostExpensive.size());            // #3'ün kaybı yok
+    EXPECT_EQ(1, data.mostExpensive[0].item.issueId);    // 821,25
+    EXPECT_EQ(2, data.mostExpensive[1].item.issueId);    // 547,5
+}
+
+TEST(DashboardServiceTest, ModuleFilterLimitsEverything)
+{
+    const Fixture f;
+    const DashboardData data = f.dashboard.build(kApp, std::int64_t{2}, kStart, kEnd, kAssumptions);
+
+    EXPECT_DOUBLE_EQ(547.5, data.annualizedWeightedLossTl);
+    EXPECT_DOUBLE_EQ(0.0, data.unclassifiedAnnualizedLossTl);
+    ASSERT_EQ(2u, data.priorities.size());
+    for (const DashboardRow& row : data.priorities) {
+        EXPECT_EQ(2, row.moduleId);
+    }
+    ASSERT_TRUE(data.measuredShare.has_value());
+    EXPECT_DOUBLE_EQ(0.0, *data.measuredShare);          // Fatura'da tüm kayıp tahmin
+}
+
+TEST(DashboardServiceTest, NoLossMeansNoRatios)
+{
+    // Kayıp yoksa oranlar tanımsızdır (0/0); "0" göstermek yanıltıcı olurdu.
+    const Fixture f;
+    const DashboardData data = f.dashboard.build(kApp, std::nullopt, DateTime(2025, 1, 1),
+                                                 DateTime(2025, 2, 1), kAssumptions);
+    EXPECT_FALSE(data.weightedToRawRatio.has_value());
+    EXPECT_FALSE(data.measuredShare.has_value());
+    EXPECT_TRUE(data.mostExpensive.empty());
+}
+
+TEST(DashboardServiceTest, ListsModulesOfTheApplication)
+{
+    const Fixture f;
+    const auto modules = f.dashboard.modules(kApp);
+    ASSERT_EQ(2u, modules.size());
+    EXPECT_EQ("Stok", modules[0].name());
+    EXPECT_TRUE(f.dashboard.modules(99).empty());
+}

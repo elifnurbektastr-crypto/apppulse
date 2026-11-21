@@ -1,0 +1,74 @@
+#pragma once
+// -----------------------------------------------------------------------------
+// DashboardService - panelin gösterdiği her şeyi Qt'siz hesaplayan servis
+// -----------------------------------------------------------------------------
+// Onaylanan karar 1 (adım 7): Hesap mantığı Qt'ye girmez. Panel (ui) yalnızca
+// bu servisin ürettiği DashboardData'yı ekrana yazar. Böylece:
+//   - panelin rakamları Qt olmadan test edilir,
+//   - konsol demosu ve panel AYNI rakamları üretir (tek kaynak),
+//   - Bölüm 5: "ui, application'ı kullanır" kuralı korunur.
+//
+// Birleştirdiği parçalar: AnalyticsService (modül raporu) + ImprovementPlanner
+// (modül planı) + depolar (modül listesi, sorunlar). Ürettiği:
+//   - göstergeler: yıllık kayıp, dönem kaybı (saat), veri güvenilirliği,
+//     sınıflandırılmamış kayıp
+//   - şirket geneli (ya da tek modül) öncelik listesi
+//   - en pahalı 3 sorun (yıllık kayba göre)
+
+#include "application/AnalyticsService.h"
+#include "application/ImprovementPlanner.h"
+#include "domain/Assumptions.h"
+#include "domain/DateTime.h"
+#include "domain/IIssueRepository.h"
+#include "domain/IStructureRepository.h"
+
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace apppulse::application {
+
+struct DashboardRow {
+    std::int64_t moduleId = 0;
+    std::string moduleName;
+    ImprovementRecommendation item;
+};
+
+struct DashboardData {
+    // Göstergeler (seçili modüller toplamı)
+    double annualizedWeightedLossTl = 0.0;
+    double periodLostHours = 0.0;                    // ölçüm + tahmin, dönem içi
+    std::optional<double> weightedToRawRatio;        // ağırlıklı TL / ağırlıksız TL (kayıp yoksa boş)
+    std::optional<double> measuredShare;             // ölçüme dayanan dakika / toplam dakika
+    double unclassifiedAnnualizedLossTl = 0.0;
+
+    std::vector<DashboardRow> priorities;            // öncelik sırasında
+    std::vector<DashboardRow> mostExpensive;         // en fazla 3; yıllık kayba göre, kaybı > 0 olanlar
+};
+
+class DashboardService {
+public:
+    static constexpr std::size_t kMostExpensiveCount = 3;
+
+    // Bağımlılıklara sahip değil (referans); onlar servisten uzun yaşamalı.
+    DashboardService(const AnalyticsService& analytics, const ImprovementPlanner& planner,
+                     const domain::IStructureRepository& structure, const domain::IIssueRepository& issues);
+
+    // Uygulamanın modülleri (panelin modül seçimi için).
+    std::vector<domain::Module> modules(std::int64_t applicationId) const;
+
+    // moduleId boşsa uygulamanın TÜM modülleri; doluysa yalnızca o modül.
+    DashboardData build(std::int64_t applicationId, std::optional<std::int64_t> moduleId,
+                        const domain::DateTime& periodStart, const domain::DateTime& periodEnd,
+                        const domain::Assumptions& assumptions) const;
+
+private:
+    const AnalyticsService& analytics_;
+    const ImprovementPlanner& planner_;
+    const domain::IStructureRepository& structure_;
+    const domain::IIssueRepository& issues_;
+};
+
+} // namespace apppulse::application

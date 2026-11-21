@@ -1,0 +1,73 @@
+#include "ui/UiText.h"
+
+#include <QLocale>
+
+namespace apppulse::ui {
+
+using namespace apppulse::domain;
+
+namespace {
+
+const QLocale& turkish()
+{
+    // static yerel değişken: İlk çağrıda bir kez oluşturulur, sonra hep aynısı kullanılır.
+    static const QLocale locale(QLocale::Turkish, QLocale::Turkey);
+    return locale;
+}
+
+} // namespace (anonim)
+
+QString toQString(const std::string& utf8)
+{
+    // Projedeki tüm std::string'ler UTF-8; QString'e doğru kodlamayla çeviriyoruz.
+    return QString::fromStdString(utf8);
+}
+
+QString formatNumber(double value, int decimals)
+{
+    return turkish().toString(value, 'f', decimals);
+}
+
+QString formatTl(double value)
+{
+    return formatNumber(value, 0) + QStringLiteral(" TL");
+}
+
+QString formatPercent(std::optional<double> ratio)
+{
+    if (!ratio.has_value()) {
+        return QStringLiteral("—");   // tanımsız (örn. hiç kayıp yok): 0 göstermek yanıltırdı
+    }
+    return QStringLiteral("%") + formatNumber(*ratio * 100.0, 0);
+}
+
+QString formatDate(const DateTime& value)
+{
+    // DateTime ISO metni "YYYY-MM-DDTHH:MM:SS" -> "DD.MM.YYYY"
+    const QString iso = toQString(value.toString());
+    return iso.mid(8, 2) + '.' + iso.mid(5, 2) + '.' + iso.left(4);
+}
+
+QString rootCauseLabel(RootCause cause)
+{
+    switch (cause) {
+    case RootCause::TeknikHata:       return QStringLiteral("Teknik hata");
+    case RootCause::KullanimZorlugu:  return QStringLiteral("Kullanım zorluğu");
+    case RootCause::EgitimEksigi:     return QStringLiteral("Eğitim eksiği");
+    case RootCause::SurecUyumsuzlugu: return QStringLiteral("Süreç uyumsuzluğu");
+    }
+    return QStringLiteral("?");
+}
+
+QString dataSourceLabel(DataSource source)
+{
+    switch (source) {
+    case DataSource::Otomatik:         return QStringLiteral("Otomatik ölçüm");
+    case DataSource::CalisanBildirimi: return QStringLiteral("Çalışan bildirimi");
+    case DataSource::YoneticiTahmini:  return QStringLiteral("Yönetici tahmini");
+    case DataSource::Dogrulanmis:      return QStringLiteral("Doğrulanmış");
+    }
+    return QStringLiteral("?");
+}
+
+} // namespace apppulse::ui

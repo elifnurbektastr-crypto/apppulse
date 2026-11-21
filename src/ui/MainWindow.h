@@ -1,0 +1,98 @@
+#pragma once
+// -----------------------------------------------------------------------------
+// MainWindow - AppPulse panelinin ana penceresi
+// -----------------------------------------------------------------------------
+// Pencere YALNIZCA şunları görür:
+//   - application::DashboardService  (tüm rakamlar buradan; pencere hesap yapmaz)
+//   - domain::IAssumptionsRepository (varsayımları okumak/kaydetmek için ARAYÜZ)
+// SQLite, simülatör gibi somut sınıfları bilmez; onlar main.cpp'de (kompozisyon
+// kökü) oluşturulup buraya arayüz olarak verilir. Panel, Bölüm 5'teki
+// "ui -> application" kuralına uyar ve iş kuralı içermez.
+//
+// Qt notları:
+//   - QMainWindow'dan KALITIM: Qt'nin pencere sınıfını genişletmenin standart yolu.
+//   - Q_OBJECT: Qt'nin sinyal/slot sistemi için gerekli makro (moc işler).
+//   - Alt bileşenler (QLabel, QTableWidget...) ham işaretçiyle tutulur ama
+//     SİLİNMEZ: Qt'de bir bileşen "ebeveyn"ine (parent) bağlandığında, ebeveyn
+//     yok olurken çocuklarını da siler. Bu Qt'nin kendi sahiplik modelidir;
+//     unique_ptr kullanmak çifte silmeye yol açardı.
+
+#include "application/DashboardService.h"
+#include "domain/DateTime.h"
+#include "domain/IAssumptionsRepository.h"
+
+#include <QMainWindow>
+#include <QString>
+
+#include <cstdint>
+#include <functional>
+
+class QComboBox;
+class QDoubleSpinBox;
+class QLabel;
+class QTableWidget;
+
+namespace apppulse::ui {
+
+// Panelin hangi veriyi gösterdiği (başlık şeridi ve hesap parametreleri).
+struct DataIdentity {
+    std::int64_t organizationId = 0;
+    std::int64_t applicationId = 0;
+    QString organizationName;
+    QString applicationName;
+    QString sourceName;
+    bool simulated = false;
+};
+
+class MainWindow : public QMainWindow {
+    Q_OBJECT
+
+public:
+    // regenerate: "Demo verisini yeniden oluştur" için main.cpp'nin verdiği işlev.
+    // Boşsa menüde bu seçenek gösterilmez. std::function sayesinde pencere,
+    // demo verisinin NASIL oluşturulduğunu (simülatör, SQLite) bilmez.
+    MainWindow(const application::DashboardService& dashboard,
+               domain::IAssumptionsRepository& assumptions,
+               DataIdentity identity,
+               domain::DateTime periodStart, domain::DateTime periodEnd,
+               std::function<DataIdentity()> regenerate,
+               QWidget* parent = nullptr);
+
+private:
+    // Kurulum (yalnızca kurucuda bir kez)
+    void buildUi();
+    void buildMenu();
+
+    // Veri -> ekran
+    void reloadModules();        // modül seçim kutusunu doldurur
+    void loadAssumptionsForm();  // varsayım alanlarını depodan doldurur
+    void refresh();              // tüm rakamları yeniden hesaplayıp gösterir
+
+    // Kullanıcı eylemleri
+    void saveAssumptions();
+    void regenerateDemo();
+
+    void showError(const QString& title, const QString& message);
+
+    const application::DashboardService& dashboard_;
+    domain::IAssumptionsRepository& assumptions_;
+    DataIdentity identity_;
+    domain::DateTime periodStart_;
+    domain::DateTime periodEnd_;
+    std::function<DataIdentity()> regenerate_;
+
+    // Bileşenler (sahibi Qt ebeveyn zinciri; yukarıdaki nota bakın)
+    QLabel* banner_ = nullptr;
+    QLabel* annualLossValue_ = nullptr;
+    QLabel* periodLossValue_ = nullptr;
+    QLabel* reliabilityValue_ = nullptr;
+    QLabel* unclassifiedValue_ = nullptr;
+    QComboBox* moduleFilter_ = nullptr;
+    QTableWidget* priorityTable_ = nullptr;
+    QTableWidget* expensiveTable_ = nullptr;
+    QDoubleSpinBox* hourlyCost_ = nullptr;
+    QDoubleSpinBox* slownessThreshold_ = nullptr;
+    QDoubleSpinBox* weights_[4] = {nullptr, nullptr, nullptr, nullptr};   // kAllDataSources sırasında
+};
+
+} // namespace apppulse::ui

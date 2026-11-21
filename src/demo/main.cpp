@@ -13,6 +13,7 @@
 // yalnızca arayüzleri görür; hangi somut sınıfın kullanılacağına burada karar verilir.
 
 #include "application/AnalyticsService.h"
+#include "application/DashboardService.h"
 #include "application/FallbackBaselineCalculator.h"
 #include "application/ImprovementPlanner.h"
 #include "application/ManualBaselineCalculator.h"
@@ -23,6 +24,7 @@
 #include "infrastructure/SqliteAssumptionsRepository.h"
 #include "infrastructure/SqliteDatabase.h"
 #include "infrastructure/SqliteIssueRepository.h"
+#include "infrastructure/SqliteStructureRepository.h"
 #include "infrastructure/SqliteTaskAttemptRepository.h"
 #include "infrastructure/SqliteTaskBaselineRepository.h"
 
@@ -87,12 +89,6 @@ std::string readTextFile(const std::string& path)
     content << in.rdbuf();
     return content.str();
 }
-
-// Şirket geneli listede satırın hangi modülden geldiğini de göstermek için.
-struct RankedRow {
-    std::string moduleName;
-    ImprovementRecommendation item;
-};
 
 void printModuleReport(const std::string& moduleName, const ModuleLossReport& report,
                        const ImprovementPlan& plan)
@@ -161,6 +157,7 @@ int main(int argc, char* argv[])
         const SqliteIssueRepository issues(database);
         const SqliteTaskBaselineRepository baselines(database);
         const SqliteAssumptionsRepository assumptionsRepository(database);
+        const SqliteStructureRepository structure(database);
 
         const ManualBaselineCalculator manual(baselines);
         const MedianBaselineCalculator median;
@@ -179,30 +176,29 @@ int main(int argc, char* argv[])
                   << formatNumber(assumptions->slownessThreshold()) << ", aykırı > "
                   << formatNumber(assumptions->outlierMaxMinutes(), 0) << " dk\n";
 
-        // --- Modül modül rapor ve plan --------------------------------------------
-        std::vector<RankedRow> companyWide;
-        double totalAnnual = 0.0;
+        // --- Modül modül rapor ve plan (ayrıntı) -----------------------------------
         for (const DemoModule& module : demo.modules) {
             const ModuleLossReport report =
                 analytics.analyzeModule(module.id, kDemoAnalysisStart, kDemoAnalysisEnd, *assumptions);
             const ImprovementPlan plan = planner.plan(report, issues.findByModule(module.id));
             printModuleReport(module.name, report, plan);
-
-            totalAnnual += report.total.annualizedWeightedCostTl;
-            for (const ImprovementRecommendation& item : plan.items) {
-                companyWide.push_back({module.name, item});
-            }
         }
 
-        // --- Şirket geneli öncelik (tüm modüller) ---------------------------------
-        std::sort(companyWide.begin(), companyWide.end(), [](const RankedRow& a, const RankedRow& b) {
-            return a.item.score > b.item.score;
-        });
+        // --- Şirket geneli: panelle AYNI kaynak (DashboardService) ----------------
+        const DashboardService dashboard(analytics, planner, structure, issues);
+        const DashboardData data =
+            dashboard.build(demo.applicationId, std::nullopt, kDemoAnalysisStart, kDemoAnalysisEnd, *assumptions);
         std::cout << "\n=== ŞİRKET GENELİ ===\n"
-                  << "Toplam yıllık kayıp (ağırlıklı): " << tl(totalAnnual) << "\n"
+                  << "Toplam yıllık kayıp (ağırlıklı): " << tl(data.annualizedWeightedLossTl) << "\n"
+                  << "Dönem kaybı: " << formatNumber(data.periodLostHours, 1) << " saat"
+                  << ", ölçüme dayanan pay: %"
+                  << (data.measuredShare ? formatNumber(*data.measuredShare * 100.0, 0) : std::string("-"))
+                  << ", ağırlıklı/ağırlıksız: %"
+                  << (data.weightedToRawRatio ? formatNumber(*data.weightedToRawRatio * 100.0, 0) : std::string("-"))
+                  << "\n"
                   << "Öncelik sırası:\n";
         int rank = 1;
-        for (const RankedRow& row : companyWide) {
+        for (const DashboardRow& row : data.priorities) {
             std::cout << "  " << rank++ << ". " << (row.item.recommended ? "ÖNERİLİR " : "önerilmez")
                       << "  net " << tl(row.item.score) << "  (yıllık kayıp "
                       << tl(row.item.annualizedWeightedLossTl) << ")  " << row.moduleName << ": "
