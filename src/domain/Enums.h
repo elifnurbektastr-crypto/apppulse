@@ -44,6 +44,14 @@ enum class DataSource {
     Dogrulanmis          // Teyit edilmiş veri.
 };
 
+// Kullanım olayının alt türü (usage_event.event_type sütunu).
+// Her UsageEvent alt sınıfı kendi türünü type() ile bildirir; repository
+// veritabanına yazarken bunu kullanır.
+enum class EventType {
+    Friction,     // Sürtünme: hata, yavaşlık, tekrar, terk
+    Workaround    // Kaçış: çalışanın başka araca geçmesi
+};
+
 // Sürtünme (friction) olayının türü.
 enum class FrictionKind {
     Hata,
@@ -78,6 +86,7 @@ enum class IssueStatus {
 // yaşayan sabit literallerdir (kopya üretmez, bellek ayırmaz).
 std::string_view toString(TaskOutcome value);
 std::string_view toString(DataSource value);
+std::string_view toString(EventType value);
 std::string_view toString(FrictionKind value);
 std::string_view toString(BaselineMethod value);
 std::string_view toString(RootCause value);
@@ -88,6 +97,7 @@ std::string_view toString(IssueStatus value);
 // "terk" geçersizdir, "TERK" geçerlidir (şemadaki CHECK kısıtı gibi).
 TaskOutcome    parseTaskOutcome(std::string_view text);
 DataSource     parseDataSource(std::string_view text);
+EventType      parseEventType(std::string_view text);
 FrictionKind   parseFrictionKind(std::string_view text);
 BaselineMethod parseBaselineMethod(std::string_view text);
 RootCause      parseRootCause(std::string_view text);

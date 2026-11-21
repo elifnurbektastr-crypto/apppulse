@@ -47,9 +47,9 @@ public:
     std::string toString() const;
 
     // Bu andan 'later' anına kadar geçen dakika (kesirli olabilir: 90 sn = 1,5 dk).
-    // 'later' daha önceyse sonuç NEGATİF olur. Bilerek hata fırlatmıyoruz:
-    // "zamanları ters olan deneme" bir veri hatasıdır ve analiz katmanı onu
-    // aykırı değer olarak eleyecek (Bölüm 7.1); bunun için görebilmesi gerekir.
+    // 'later' daha önceyse sonuç NEGATİF olur. Bu genel bir yardımcı olduğu için
+    // burada hata fırlatmıyoruz; "bitiş başlangıçtan önce olamaz" kuralı
+    // TaskAttempt'in işidir ve orada uygulanır (şemadaki CHECK kısıtı gibi).
     double minutesUntil(const DateTime& later) const;
 
     // Karşılaştırma operatörleri. "friend" olarak tanımlandılar ki private

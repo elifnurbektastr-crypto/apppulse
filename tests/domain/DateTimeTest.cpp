@@ -65,8 +65,8 @@ TEST(DateTimeTest, MinutesUntilAcrossLeapDay)
 
 TEST(DateTimeTest, MinutesUntilIsNegativeWhenTimesAreReversed)
 {
-    // Bitiş başlangıçtan önceyse sonuç negatif olur; analiz katmanı bunu
-    // "zamanları ters" veri hatası olarak eleyecek.
+    // Bitiş başlangıçtan önceyse sonuç negatif olur. DateTime genel bir araç
+    // olduğu için bunu reddetmez; ters zamanlı denemeyi TaskAttempt reddeder.
     const auto start = DateTime::parse("2026-11-18T10:00:00");
     const auto end = DateTime::parse("2026-11-18T09:45:00");
     EXPECT_DOUBLE_EQ(-15.0, start.minutesUntil(end));

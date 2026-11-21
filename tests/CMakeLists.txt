@@ -32,6 +32,10 @@ add_executable(apppulse_tests
     domain/EnumsTest.cpp
     domain/DateTimeTest.cpp
     domain/AssumptionsTest.cpp
+    domain/ValidationTest.cpp
+    domain/UsageEventTest.cpp
+    domain/TaskAttemptTest.cpp
+    domain/IssueTest.cpp
 )
 
 # Testler domain'e ve GoogleTest'e bağlanır.

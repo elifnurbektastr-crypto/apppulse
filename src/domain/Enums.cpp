@@ -75,6 +75,11 @@ constexpr std::array<NameEntry<DataSource>, 4> kDataSourceNames{{
     {DataSource::Dogrulanmis,      "DOGRULANMIS"},
 }};
 
+constexpr std::array<NameEntry<EventType>, 2> kEventTypeNames{{
+    {EventType::Friction,   "FRICTION"},
+    {EventType::Workaround, "WORKAROUND"},
+}};
+
 constexpr std::array<NameEntry<FrictionKind>, 4> kFrictionKindNames{{
     {FrictionKind::Hata,     "HATA"},
     {FrictionKind::Yavaslik, "YAVASLIK"},
@@ -106,6 +111,7 @@ constexpr std::array<NameEntry<IssueStatus>, 3> kIssueStatusNames{{
 
 std::string_view toString(TaskOutcome v)    { return nameOf(kTaskOutcomeNames, v, "TaskOutcome"); }
 std::string_view toString(DataSource v)     { return nameOf(kDataSourceNames, v, "DataSource"); }
+std::string_view toString(EventType v)      { return nameOf(kEventTypeNames, v, "EventType"); }
 std::string_view toString(FrictionKind v)   { return nameOf(kFrictionKindNames, v, "FrictionKind"); }
 std::string_view toString(BaselineMethod v) { return nameOf(kBaselineMethodNames, v, "BaselineMethod"); }
 std::string_view toString(RootCause v)      { return nameOf(kRootCauseNames, v, "RootCause"); }
@@ -113,6 +119,7 @@ std::string_view toString(IssueStatus v)    { return nameOf(kIssueStatusNames, v
 
 TaskOutcome    parseTaskOutcome(std::string_view t)    { return valueOf(kTaskOutcomeNames, t, "TaskOutcome"); }
 DataSource     parseDataSource(std::string_view t)     { return valueOf(kDataSourceNames, t, "DataSource"); }
+EventType      parseEventType(std::string_view t)      { return valueOf(kEventTypeNames, t, "EventType"); }
 FrictionKind   parseFrictionKind(std::string_view t)   { return valueOf(kFrictionKindNames, t, "FrictionKind"); }
 BaselineMethod parseBaselineMethod(std::string_view t) { return valueOf(kBaselineMethodNames, t, "BaselineMethod"); }
 RootCause      parseRootCause(std::string_view t)      { return valueOf(kRootCauseNames, t, "RootCause"); }

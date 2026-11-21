@@ -35,6 +35,15 @@ TEST(EnumsTest, DataSourceRoundTrip)
     }
 }
 
+TEST(EnumsTest, EventTypeRoundTrip)
+{
+    for (EventType value : {EventType::Friction, EventType::Workaround}) {
+        EXPECT_EQ(value, parseEventType(toString(value)));
+    }
+    EXPECT_EQ("FRICTION", toString(EventType::Friction));
+    EXPECT_EQ("WORKAROUND", toString(EventType::Workaround));
+}
+
 TEST(EnumsTest, FrictionKindRoundTrip)
 {
     const std::vector<FrictionKind> all = {

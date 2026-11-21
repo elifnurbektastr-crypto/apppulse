@@ -21,6 +21,18 @@ add_library(apppulse_domain STATIC
     DateTime.cpp
     Assumptions.h
     Assumptions.cpp
+    Validation.h
+    Validation.cpp
+    UsageEvent.h
+    UsageEvent.cpp
+    FrictionEvent.h
+    FrictionEvent.cpp
+    WorkaroundEvent.h
+    WorkaroundEvent.cpp
+    TaskAttempt.h
+    TaskAttempt.cpp
+    Issue.h
+    Issue.cpp
 )
 
 # PUBLIC: Bu kütüphaneyi kullanan herkes (testler, ileride core ve ui) de
