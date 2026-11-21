@@ -1,0 +1,13 @@
+# Derleme çıktıları: her bilgisayarda yeniden üretilir, depoya girmez.
+build/
+out/
+
+# IDE dosyaları (kişisel ayarlar)
+.vs/
+.vscode/
+.idea/
+CMakeUserPresets.json
+
+# Çalışma sırasında oluşan veritabanı dosyaları (şema data/schema.sql içinde)
+*.db
+*.sqlite
