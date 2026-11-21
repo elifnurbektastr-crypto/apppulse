@@ -2,6 +2,7 @@
 
 #include "application/InvestmentLeakage.h"
 #include "application/IssueClassification.h"
+#include "ui/DivergingRangeChart.h"
 #include "ui/RankedBarChart.h"
 #include "ui/UiText.h"
 
@@ -231,6 +232,14 @@ void MainWindow::buildUi()
     expensiveTable_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
     expensiveLayout->addWidget(expensiveTable_);
     insights->addTab(expensivePage, QStringLiteral("Sorunlar (yıllık kayba göre)"));
+
+    // Tampon 6c: Net fayda grafiği. Sıra öncelik listesiyle aynı (seçili sıralama).
+    netBenefitChart_ = new DivergingRangeChart;
+    netBenefitChart_->setTitle(QStringLiteral("İlk yıl net fayda, sorun başına (öncelik sırasıyla)"));
+    netBenefitChart_->setLegend(QStringLiteral("Kârlı (net fayda > 0)"), QStringLiteral("Zarar ettirir"),
+                                QStringLiteral("Kötümser – iyimser aralık"));
+    netBenefitChart_->setEmptyText(QStringLiteral("Öncelik listesinde sorun yok"));
+    insights->addTab(netBenefitChart_, QStringLiteral("Net fayda"));
 
     // İş birimi 2: Kayıp hangi tür nedenden geliyor? Kimin işi?
     // Grafik solda (tek bakışta "en çok nereden?"), tablo sağda (kesin rakamlar ve aksiyon).
@@ -529,6 +538,24 @@ void MainWindow::refresh()
     }
     expensiveTable_->resizeColumnsToContents();
     expensiveTable_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
+
+    // --- Net fayda grafiği (Tampon 6c) ------------------------------------------
+    std::vector<DivergingRangeChart::Row> benefitRows;
+    for (const DashboardRow& r : view.priorities) {
+        DivergingRangeChart::Row row;
+        row.label = toQString(r.moduleName) + QStringLiteral(" · ") + toQString(r.item.title);
+        row.value = r.netBenefitTl.expected;
+        row.low = r.netBenefitTl.pessimistic;
+        row.high = r.netBenefitTl.optimistic;
+        row.valueText = formatTl(r.netBenefitTl.expected);
+        row.tooltip = QStringLiteral("%1\nNet fayda (beklenen): %2\nKötümser: %3 · İyimser: %4\n"
+                                     "Sağlamlık: %5\nÇözüm maliyeti: %6 · Geri ödeme: %7")
+                          .arg(row.label, formatTl(r.netBenefitTl.expected), formatTl(r.netBenefitTl.pessimistic),
+                               formatTl(r.netBenefitTl.optimistic), toQString(robustnessLabel(r.robustness)),
+                               formatTl(r.item.solutionCostTl), formatPayback(r.item.payback));
+        benefitRows.push_back(std::move(row));
+    }
+    netBenefitChart_->setRows(std::move(benefitRows));
 
     // --- Kök nedene göre kayıp (İş birimi 2) ------------------------------------
     rootCauseTable_->setRowCount(static_cast<int>(view.lossByRootCause.size()));

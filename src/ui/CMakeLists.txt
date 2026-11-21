@@ -19,6 +19,8 @@ add_executable(apppulse_ui WIN32
     ChartWidget.cpp
     RankedBarChart.h
     RankedBarChart.cpp
+    DivergingRangeChart.h
+    DivergingRangeChart.cpp
 )
 set_target_properties(apppulse_ui PROPERTIES AUTOMOC ON)
 

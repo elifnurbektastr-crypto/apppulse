@@ -40,6 +40,7 @@ class QTableWidget;
 namespace apppulse::ui {
 
 class RankedBarChart;
+class DivergingRangeChart;
 
 // Panelin hangi veriyi gösterdiği (başlık şeridi ve hesap parametreleri).
 struct DataIdentity {
@@ -110,6 +111,7 @@ private:
     QTableWidget* rootCauseTable_ = nullptr;
     QTableWidget* impactTable_ = nullptr;
     RankedBarChart* rootCauseChart_ = nullptr;
+    DivergingRangeChart* netBenefitChart_ = nullptr;
     QLabel* nonTechnicalLabel_ = nullptr;
     QDoubleSpinBox* hourlyCost_ = nullptr;
     QDoubleSpinBox* slownessThreshold_ = nullptr;
