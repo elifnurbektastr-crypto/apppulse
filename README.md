@@ -1,0 +1,137 @@
+# AppPulse
+
+**Şirketlerin yazılım yatırımının neden karşılığını vermediğini ölçen, yazılımdan bağımsız bir karar destek platformu (prototip).**
+
+AppPulse hata saymaz; her sorunun şirkete **kaç saat ve kaç TL** kaybettirdiğini hesaplar, çalışanların sistemi
+bırakıp başka araca (Excel vb.) kaçtığını görünür yapar ve **hangi düzeltmenin en çok fayda sağlayacağını** sıralar.
+
+> Proje, OOP dersinde anlatılan bir problemden yola çıkar: milyonlarca liralık bir yazılım sürekli hata verdiği için
+> çalışanlar kullanmak istemiyor, şirket ise yatırımı yüzünden kullanılmasını istiyor. AppPulse o şirkete özel değil;
+> farklı şirketlerin ve yazılımların kullanabileceği genel bir ürün olarak tasarlandı.
+> Ayrıntılı tasarım: [`PROJE_OZETI.md`](PROJE_OZETI.md)
+
+⚠ **Demo verileri simüle edilmiştir** ve gerçek bir şirkete ait değildir. Panelde ve konsol çıktısında açıkça etiketlenir.
+
+---
+
+## Durum
+
+| İş birimi | İçerik | Durum |
+|---|---|---|
+| 1 — Çekirdek sistem | Domain, SQLite RAII katmanı, repository'ler, ERP simülatörü, beklenen süre ve kayıp süre, TL ve önceliklendirme, Qt paneli | ✅ Tamam |
+| 2 — Kök neden ayrımı | Nedene göre öneri üretimi | ⏳ Sırada |
+| 3 — Duyarlılık analizi | Kötümser / beklenen / iyimser senaryolar | — |
+| 4 — Geri ödeme süresi | Çözüm maliyetinin kaç ayda çıkacağı | — |
+| 5 — Yatırım sızıntısı | Yıllık kayıp / yatırım tutarı | — |
+
+219 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
+
+**Demonun ana mesajı:** En pahalı sorun en öncelikli olan değildir. Demo verisinde "Stok kaydında zaman aşımı" yıllık
+kaybı en yüksek sorundur (≈ 87.800 TL) ama çözümü pahalı olduğu için 3. sıradadır; ucuz ve etkili çözümlü
+"Fatura ekranı karmaşık" 1. sıradadır.
+
+---
+
+## Kurulum
+
+### Gereksinimler
+
+| Araç | Not |
+|---|---|
+| Visual Studio 2022 | "C++ ile masaüstü geliştirme" iş yükü (MSVC derleyicisi) |
+| CMake ≥ 3.20 | `winget install Kitware.CMake` |
+| Git | |
+| Qt 6 (isteğe bağlı) | Yalnızca panel için. Yoksa panel atlanır; çekirdek, testler ve konsol demosu yine derlenir. |
+
+GoogleTest ve SQLite **ayrıca kurulmaz**: CMake ilk yapılandırmada belirli sürümleri indirir (SQLite indirmesi SHA256 ile doğrulanır).
+
+**Qt kurulumu** (hesap gerektirmez, Python gerekir):
+
+```
+python -m pip install aqtinstall
+python -m aqt install-qt windows desktop 6.8.3 win64_msvc2022_64 -O C:\Qt
+```
+
+Qt'yi Türkçe karakter içermeyen bir yola kurun (örn. `C:\Qt`). Farklı bir yere kurduysanız yapılandırırken
+`-DAPPPULSE_QT_DIR=<yol>/6.8.3/msvc2022_64` verin.
+
+### Derleme ve test
+
+Proje klasöründe (`C:\dev\apppulse`):
+
+```
+cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+cmake --build build --config Debug
+ctest --test-dir build -C Debug --output-on-failure
+```
+
+## Çalıştırma
+
+| Program | Komut | Ne yapar? |
+|---|---|---|
+| **Panel** | `build\src\ui\Debug\apppulse_ui.exe` | İlk açılışta demo verisini oluşturur (birkaç saniye), sonra mevcut veriyi kullanır. |
+| **Konsol demosu** | `build\src\demo\Debug\apppulse_demo.exe [veritabani] [tohum]` | Demo verisini baştan kurar, modül raporlarını ve şirket geneli öncelik listesini yazdırır. Türkçe karakterler için önce `chcp 65001`. |
+
+Panelde denenebilecekler:
+- **Varsayımları değiştir:** Saatlik maliyeti 300'den 450'ye çıkar → "Kaydet ve yeniden hesapla" → tüm TL'ler 1,5 katına çıkar.
+- **Modül filtresi:** Tek bir modülün göstergeleri ve önceliği.
+- **Dosya → Demo verisini yeniden oluştur.**
+
+---
+
+## Mimari
+
+```
+apppulse/
+├─ CMakeLists.txt
+├─ data/schema.sql          SQLite şeması (tek kaynak)
+├─ docs/                    VARSAYIMLAR.md, SINIF_DIYAGRAMI.md
+├─ src/
+│  ├─ domain/               Saf C++: varlıklar, olaylar, enum'lar, repository ARAYÜZLERİ
+│  ├─ application/          Hesaplar: beklenen süre, kayıp, TL, öncelik, panel verisi
+│  ├─ infrastructure/       SQLite (RAII), repository uygulamaları, simülatör, demo senaryosu
+│  ├─ ui/                   Qt Widgets paneli
+│  └─ demo/                 Konsol demo programı
+└─ tests/                   domain, application, infrastructure testleri (GoogleTest)
+```
+
+**Bağımlılık kuralı** (yalnızca içe doğru):
+
+```
+ui ──▶ application ──▶ domain ◀── infrastructure
+                                  (domain'deki arayüzleri uygular)
+```
+
+- `domain` hiçbir şeye bağımlı değildir (Qt yok, SQLite yok).
+- `application` yalnızca `domain`'i görür; veriye repository **arayüzleri** üzerinden ulaşır.
+  Bu yüzden tüm hesaplar veritabanı olmadan, sahte depolarla test edilir.
+- `infrastructure` domain arayüzlerini uygular (Dependency Inversion).
+- `ui`'daki pencere yalnızca `application` ve domain arayüzlerini görür. Somut sınıflar yalnızca
+  `main.cpp` dosyalarında (kompozisyon kökü) oluşturulup birbirine bağlanır.
+
+**CMake hedefleri:** `apppulse_domain` (statik) · `apppulse_core` (application + infrastructure, statik) ·
+`apppulse_ui` (Qt paneli) · `apppulse_demo` (konsol) · `apppulse_tests`
+
+### Tasarım desenleri ve OOP kavramları — nerede, neden?
+
+| Kavram | Nerede | Neden |
+|---|---|---|
+| **Kalıtım + polimorfizm** | `UsageEvent` ← `FrictionEvent`, `WorkaroundEvent` | İki olay türü kayıp süreyi **farklı** tahmin eder (`estimatedLostMinutes`). Kalıtım yalnızca burada. |
+| **Strategy** | `IBaselineCalculator` (Manuel / Medyan / Fallback), `ICostCalculator`, `IPrioritizationStrategy` | Yöntem değişebilir; kullanan kod değişmeden yeni yöntem eklenir. |
+| **Repository + Dependency Inversion** | `domain/I*Repository.h` ← `infrastructure/Sqlite*Repository` | İş mantığı veritabanından bağımsız; testler sahte depolarla çalışır. |
+| **Adapter** | `IEventSourceAdapter` ← `SimulatorAdapter` | Her veri kaynağı (simülatör, ileride CSV / gerçek ERP) aynı arayüze çevrilir. |
+| **RAII** | `SqliteDatabase` (elle, Rule of Five), `SqliteStatement` (`unique_ptr` + özel silici, Rule of Zero), `SqliteTransaction` (commit edilmezse ROLLBACK) | Kaynaklar her durumda, istisna fırlasa bile, otomatik bırakılır. |
+| **Akıllı işaretçi / tek sahiplik** | `TaskAttempt` olaylarını `unique_ptr` ile sahiplenir; kopyalanamaz, taşınabilir | "Kim siler?" sorusu tasarımla cevaplanır. |
+| **Özel istisna sınıfları** | `DomainError` (iş kuralı), `DatabaseError` (altyapı) | Üst katman hata türlerini ayırabilir. |
+| **Kompozisyon kökü** | `src/ui/main.cpp`, `src/demo/main.cpp` | Somut sınıflar tek yerde bağlanır. |
+
+Her sınıfın başında "bu neden böyle? / alternatif" notları vardır.
+
+---
+
+## Belgeler
+
+- [`PROJE_OZETI.md`](PROJE_OZETI.md) — amaç, ürün tanımı, hesaplama modeli, onaylanan tasarım kararları
+- [`docs/VARSAYIMLAR.md`](docs/VARSAYIMLAR.md) — rakamların dayandığı tüm varsayımlar ve bilinen sınırlar
+- [`docs/SINIF_DIYAGRAMI.md`](docs/SINIF_DIYAGRAMI.md) — koddaki güncel sınıf diyagramı ve özetteki diyagramdan farklar
+- [`data/schema.sql`](data/schema.sql) — veritabanı şeması

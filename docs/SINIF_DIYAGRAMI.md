@@ -1,0 +1,219 @@
+# AppPulse — Güncel Sınıf Diyagramı
+
+> Bu diyagram **koddaki** sınıfları gösterir (İş birimi 1 sonu). Proje özetindeki ilk diyagramdan farklar ve
+> gerekçeleri en alttaki tabloda. Diyagramı okunur tutmak için yalnızca önemli alanlar ve metotlar gösterildi.
+> Diyagramlar Mermaid ile yazıldı; GitHub ve VS Code (Mermaid eklentisiyle) doğrudan çizer.
+
+## 1. Domain (saf C++, hiçbir şeye bağımlı değil)
+
+```mermaid
+classDiagram
+    class Organization {
+        +name
+    }
+    class Application {
+        +name
+        +optional~double~ investmentCost
+    }
+    class Module {
+        +name
+    }
+    class TaskBaseline {
+        +taskType
+        +expectedMinutes
+        +BaselineMethod method
+    }
+    class TaskAttempt {
+        +taskType
+        +userCode
+        +startedAt
+        +optional~DateTime~ endedAt
+        +TaskOutcome outcome
+        +durationMinutes() optional~double~
+        +addEvent(unique_ptr~UsageEvent~)
+    }
+    class UsageEvent {
+        <<abstract>>
+        +DataSource source
+        +occurredAt
+        +optional~int64~ issueId
+        +type()* EventType
+        +estimatedLostMinutes(Assumptions)* double
+    }
+    class FrictionEvent {
+        +FrictionKind kind
+        +optional~int~ severity
+        +optional~int~ retryCount
+    }
+    class WorkaroundEvent {
+        +altTool
+        +minutesSpent
+    }
+    class Issue {
+        +title
+        +category
+        +RootCause rootCause
+        +solutionCost
+        +IssueStatus status
+        +remediableRatioLow
+        +remediableRatio
+        +remediableRatioHigh
+    }
+    class Assumptions {
+        +hourlyCost
+        +minutesPerRetry
+        +slownessThreshold
+        +confidenceDelta
+        +outlierMaxMinutes
+        +confidenceWeight(DataSource) double
+    }
+
+    Organization "1" --> "*" Application
+    Application "1" --> "*" Module
+    Module "1" --> "*" TaskAttempt
+    Module "1" --> "*" TaskBaseline
+    Module "1" --> "*" Issue
+    TaskAttempt "1" *-- "*" UsageEvent : sahiplenir
+    UsageEvent "*" ..> "0..1" Issue : issueId
+    UsageEvent <|-- FrictionEvent
+    UsageEvent <|-- WorkaroundEvent
+
+    class ITaskAttemptRepository {
+        <<interface>>
+    }
+    class IStructureRepository {
+        <<interface>>
+    }
+    class IIssueRepository {
+        <<interface>>
+    }
+    class IAssumptionsRepository {
+        <<interface>>
+    }
+    class ITaskBaselineRepository {
+        <<interface>>
+    }
+    class IEventSourceAdapter {
+        <<interface>>
+    }
+```
+
+`optional<T>`: değer boş olabilir (şemada NULL olabilen sütunlar).
+`TaskAttempt *-- UsageEvent` (dolu elmas) **kompozisyondur**: Olaylar denemeye aittir (`unique_ptr`) ve onunla birlikte yok olur.
+Yardımcılar: `DateTime` (değer nesnesi), `DomainError` (istisna), enum'lar (`Enums.h`).
+
+## 2. Application (yalnızca domain'e bağlı)
+
+```mermaid
+classDiagram
+    class IBaselineCalculator {
+        <<interface>>
+        +expectedMinutes() double
+    }
+    class ManualBaselineCalculator
+    class MedianBaselineCalculator {
+        +minimumSampleSize
+    }
+    class FallbackBaselineCalculator
+    IBaselineCalculator <|.. ManualBaselineCalculator
+    IBaselineCalculator <|.. MedianBaselineCalculator
+    IBaselineCalculator <|.. FallbackBaselineCalculator
+    FallbackBaselineCalculator o-- IBaselineCalculator : birincil ve yedek
+    ManualBaselineCalculator ..> ITaskBaselineRepository
+    note for FallbackBaselineCalculator "Önce manuel değer, yoksa medyan"
+
+    class ICostCalculator {
+        <<interface>>
+        +costTl() double
+        +weightedCostTl() double
+    }
+    class TimeBasedCostCalculator
+    ICostCalculator <|.. TimeBasedCostCalculator
+
+    class IPrioritizationStrategy {
+        <<interface>>
+        +score(Issue, yillikKayip) double
+    }
+    class NetBenefitStrategy
+    IPrioritizationStrategy <|.. NetBenefitStrategy
+
+    class AnalyticsService {
+        +analyzeModule() ModuleLossReport
+    }
+    class ImprovementPlanner {
+        +plan() ImprovementPlan
+    }
+    class DashboardService {
+        +build() DashboardData
+    }
+
+    AnalyticsService ..> ITaskAttemptRepository
+    AnalyticsService ..> IBaselineCalculator
+    AnalyticsService ..> ICostCalculator
+    ImprovementPlanner ..> IPrioritizationStrategy
+    DashboardService ..> AnalyticsService
+    DashboardService ..> ImprovementPlanner
+    DashboardService ..> IStructureRepository
+    DashboardService ..> IIssueRepository
+```
+
+Sınıf olmayan saf fonksiyonlar (saklanacak durumları olmadığı için):
+`calculateAttemptLoss` (kayıp süre ve dayanağı), `allocateLoss` (kaybı sorunlara dağıtma), `median`,
+`isOutlier` / `isEligibleForBaseline`.
+
+## 3. Infrastructure ve UI
+
+```mermaid
+classDiagram
+    class SqliteDatabase {
+        <<RAII>>
+        +execute(sql)
+        +lastInsertRowId()
+    }
+    class SqliteStatement {
+        <<RAII>>
+        +bind()
+        +step() bool
+        +getText() / getInt64() / getDouble()
+    }
+    class SqliteTransaction {
+        <<RAII>>
+        +commit()
+    }
+    note for SqliteDatabase "Elle RAII: Rule of Five"
+    note for SqliteStatement "unique_ptr ve ozel silici: Rule of Zero"
+    note for SqliteTransaction "commit edilmezse yikici ROLLBACK yapar"
+
+    ITaskAttemptRepository <|.. SqliteTaskAttemptRepository
+    IStructureRepository <|.. SqliteStructureRepository
+    IIssueRepository <|.. SqliteIssueRepository
+    IAssumptionsRepository <|.. SqliteAssumptionsRepository
+    ITaskBaselineRepository <|.. SqliteTaskBaselineRepository
+    IEventSourceAdapter <|.. SimulatorAdapter
+
+    SqliteTaskAttemptRepository ..> SqliteTransaction
+    SqliteAssumptionsRepository ..> SqliteTransaction
+    SqliteStatement ..> SqliteDatabase
+
+    class MainWindow {
+        <<Qt QMainWindow>>
+    }
+    MainWindow ..> DashboardService
+    MainWindow ..> IAssumptionsRepository
+```
+
+`DemoScenario` (fonksiyonlar: `seedDemoScenario`, `openOrCreateDemo`, `recreateDemo`) simülatörü ve depoları kullanarak
+demo veritabanını kurar. `DatabaseError` altyapı katmanının istisna sınıfıdır.
+
+## 4. Proje özetindeki diyagramdan farklar
+
+| Özetteki | Koddaki | Gerekçe |
+|---|---|---|
+| Tek `IRepository` | Varlık başına arayüz: `ITaskAttemptRepository`, `IIssueRepository`, `IAssumptionsRepository`, `ITaskBaselineRepository` ve ağaç için tek `IStructureRepository` | Her varlığın sorguları farklı; tek genel arayüz ya çok genel kalır ya şişer. Özet bunu öngörüyordu (Bölüm 6 notu). Kurum/uygulama/modül aynı biçimde sorgulandığı için tek arayüzde. |
+| `IBaselineCalculator` ← Manual, Median | Ayrıca `FallbackBaselineCalculator` | Onaylanan seçim kuralı ("manuel varsa o, yoksa medyan") adı olan, ayrı test edilen bir sınıfta. |
+| `ICostCalculator` ← `TimeBasedCostCalculator` | Aynı | Tek uygulama, ama maliyet yöntemi değişebileceği için arayüz korundu. |
+| — | `DashboardService` | Panelin rakamları Qt'siz hesaplansın ve test edilsin; panel, konsol demosu ve testler aynı kaynağı kullansın. |
+| — | `TaskBaseline` sınıfı + `TaskAttempt`'in olaylara **sahip** olması | Beklenen süre saklanan bir varlık; olayların tek sahibi deneme (RAII). |
+| `ScenarioAnalyzer`, `ImpactReportService`, `AlertService` | Henüz yok | Sırasıyla İş birimi 3, Tampon ve sonrası. Kullanılmayan sınıf önceden yazılmadı. |
+| `CsvAdapter` | Henüz yok | Arayüz (`IEventSourceAdapter`) hazır; bu sürümde tek kaynak simülatör. |
+| `Intervention` | Henüz yok | Tablo şemada var; önce/sonra karşılaştırmasıyla (Tampon) eklenecek. |
