@@ -3,8 +3,8 @@
 // UiText - panelde gösterilen metinlerin biçimlendirilmesi (Türkçe)
 // -----------------------------------------------------------------------------
 // Sayılar QLocale(Türkçe) ile biçimlenir: 273932.4 -> "273.932 TL".
-// Enum'ların ekran adları burada: Veritabanı kodu (TEKNIK_HATA) ile kullanıcıya
-// gösterilen metin (Teknik hata) farklı şeylerdir; ikincisi yalnızca UI'ın işi.
+// Enum'ların ekran adlarının kendisi application/DisplayNames'te (CSV raporu da
+// kullanır); buradaki fonksiyonlar onları QString'e çevirir.
 
 #include "application/Payback.h"
 #include "domain/DateTime.h"

@@ -11,6 +11,7 @@
 #include "infrastructure/DemoScenario.h"
 
 #include "application/AnalyticsService.h"
+#include "application/CsvReport.h"
 #include "application/DashboardService.h"
 #include "application/FallbackBaselineCalculator.h"
 #include "application/ImprovementPlanner.h"
@@ -242,6 +243,25 @@ TEST_F(DemoScenarioTest, MostOfTheClassifiedLossIsNotTechnical)
         (week.weekStart < kDemoInterventionDate ? before : after) += week.weightedLossTl;
     }
     EXPECT_LT(after / 3.0, before / 5.0);
+
+    // Tampon 7a, uçtan uca: Demo verisinin CSV raporu. Bilgi bloğu simüle veri etiketini
+    // taşır; tablo öncelik sırasıyla dört satırdır ve ilk satır en öncelikli sorundur.
+    CsvReportContext context;
+    context.organizationName = demo_->organizationName;
+    context.applicationName = demo_->applicationName;
+    context.sourceName = demo_->sourceName;
+    context.simulated = true;
+    context.periodStart = kDemoAnalysisStart;
+    context.periodEnd = kDemoAnalysisEnd;
+    context.moduleFilter = "Tüm modüller";
+    context.sortOrder = "Net fayda (ilk yıl)";
+    context.assumptions = assumptions;
+    const std::string csv = buildPriorityCsv(data, context);
+    EXPECT_NE(std::string::npos, csv.find("Veri;SİMÜLE VERİ"));
+    EXPECT_NE(std::string::npos, csv.find("Kurum;Demo Lojistik A.Ş. (simüle veri)\r\n"));
+    EXPECT_NE(std::string::npos, csv.find("\r\n1;Önerilir;Fatura;Fatura ekranı karmaşık;"));
+    EXPECT_NE(std::string::npos, csv.find("\r\n4;Önerilmez;Satın Alma;Onay akışı süreçle uyumsuz;"));
+    EXPECT_EQ(std::string::npos, csv.find("\r\n5;"));   // çözülmüş barkod sorunu yok
 }
 
 TEST_F(DemoScenarioTest, SolvedIssueIsNotInThePriorityList)

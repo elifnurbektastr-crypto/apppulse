@@ -1,5 +1,7 @@
 #include "ui/UiText.h"
 
+#include "application/DisplayNames.h"
+
 #include <QLocale>
 
 namespace apppulse::ui {
@@ -65,36 +67,21 @@ QString formatDate(const DateTime& value)
 
 QString formatPayback(const application::Payback& p)
 {
-    using application::PaybackKind;
-    switch (p.kind) {
-    case PaybackKind::Immediate:          return QStringLiteral("hemen");
-    case PaybackKind::Months:             return formatNumber(p.months, 1) + QStringLiteral(" ay");
-    case PaybackKind::LongerThanTenYears: return QStringLiteral("10 yıldan uzun");
-    case PaybackKind::Never:              return QStringLiteral("geri ödenmez");
+    if (p.kind == application::PaybackKind::Months) {
+        return formatNumber(p.months, 1) + QStringLiteral(" ay");
     }
-    return QStringLiteral("?");
+    return toQString(application::paybackKindName(p.kind));
 }
 
+// Adlar application/DisplayNames'te (CSV raporu da kullanır); burada yalnızca QString'e çevrilir.
 QString rootCauseLabel(RootCause cause)
 {
-    switch (cause) {
-    case RootCause::TeknikHata:       return QStringLiteral("Teknik hata");
-    case RootCause::KullanimZorlugu:  return QStringLiteral("Kullanım zorluğu");
-    case RootCause::EgitimEksigi:     return QStringLiteral("Eğitim eksiği");
-    case RootCause::SurecUyumsuzlugu: return QStringLiteral("Süreç uyumsuzluğu");
-    }
-    return QStringLiteral("?");
+    return toQString(application::rootCauseName(cause));
 }
 
 QString dataSourceLabel(DataSource source)
 {
-    switch (source) {
-    case DataSource::Otomatik:         return QStringLiteral("Otomatik ölçüm");
-    case DataSource::CalisanBildirimi: return QStringLiteral("Çalışan bildirimi");
-    case DataSource::YoneticiTahmini:  return QStringLiteral("Yönetici tahmini");
-    case DataSource::Dogrulanmis:      return QStringLiteral("Doğrulanmış");
-    }
-    return QStringLiteral("?");
+    return toQString(application::dataSourceName(source));
 }
 
 } // namespace apppulse::ui

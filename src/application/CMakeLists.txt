@@ -49,4 +49,8 @@ target_sources(apppulse_core PRIVATE
     ImpactReportService.cpp
     ChartScale.h
     ChartScale.cpp
+    DisplayNames.h
+    DisplayNames.cpp
+    CsvReport.h
+    CsvReport.cpp
 )

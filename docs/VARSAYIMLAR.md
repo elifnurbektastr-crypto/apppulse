@@ -208,3 +208,17 @@ ve fareyle üzerine gelince çıkan ipucunda vardır.
   Renk hiçbir zaman tek başına anlam taşımaz: lejant, değer yazıları, ipucu ve tablo aynı bilgiyi verir.
 - Metinler seri renginde yazılmaz; yalnızca çubuk, çizgi ve noktalar renklidir.
 - Panel açık temada çalışır; grafikler de yalnızca açık tema için ayarlanmıştır.
+
+## 15. CSV dışa aktarma
+
+- **Ne:** Öncelik listesi, **ekranda görüldüğü gibi**: seçili modül filtresi, seçili sıralama, kayıtlı varsayımlar.
+- **Bilgi bloğu:** Dosyanın başında simüle veri etiketi, kurum, uygulama, kaynak, dönem, filtre, sıralama ve
+  varsayımlar; bir boş satırdan sonra tablo. Dosya panelden ayrılınca da rakamların bağlamı yanında kalır.
+  (Tabloyu başka bir programa aktaracak kişi ilk satırları atlamalıdır.)
+- **Biçim (Türkçe Excel):** ayraç `;`, UTF-8 BOM (Türkçe karakterler bozulmasın), satır sonu CRLF.
+  Sayılar hesaplanabilir: binlik ayraç yok, ondalık virgül (`28106,04`), 2 ondalık; birim sütun başlığında.
+  Ekrandaki yuvarlanmış değerler değil, kesin değerler yazılır.
+- **Geri ödeme:** "Geri ödeme (ay)" sayıdır (hemen = 0; hiç geri ödemiyorsa boş), "Geri ödeme durumu" metindir.
+- **Güvenlik (CSV injection):** `=`, `+`, `-`, `@` (ve sekme / satır başı) ile başlayan metin hücrelerinin önüne
+  `'` eklenir; Excel bunları formül olarak çalıştırmaz. Sayı hücrelerine dokunulmaz.
+- Sayı biçimi bilgisayarın dil ayarından bağımsızdır: aynı veri her makinede aynı dosyayı üretir.
