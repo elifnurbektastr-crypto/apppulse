@@ -28,4 +28,9 @@ target_sources(apppulse_core PRIVATE
     ModuleLossReport.h
     AnalyticsService.h
     AnalyticsService.cpp
+    IPrioritizationStrategy.h
+    NetBenefitStrategy.h
+    NetBenefitStrategy.cpp
+    ImprovementPlanner.h
+    ImprovementPlanner.cpp
 )

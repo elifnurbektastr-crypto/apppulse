@@ -66,7 +66,20 @@
 - **Neden temkinli?** Belirsiz kaybı bilinen sorunlara yüklemek onları olduğundan pahalı gösterir ve yanlış önceliklendirmeye yol açar.
 - Eşit bölme basit bir kuraldır; ileride olay şiddetine göre ağırlıklandırılabilir.
 
-## 6. Bilinen sınırlar
+## 6. Önceliklendirme (net fayda)
+
+- **Beklenen yıllık tasarruf** = yıllık ağırlıklı kayıp × giderilebilir oran.
+  **Net fayda** = beklenen yıllık tasarruf − çözüm maliyeti. Bu, **ilk yıl** net faydasıdır:
+  bir yıllık tasarruf tek seferlik maliyetle karşılaştırılır (çok yıllı bakış: geri ödeme süresi).
+- **Sınıflandırılmamış kayıp** plana girmez; "önce sınıflandırılması gereken kayıp" olarak ayrıca gösterilir.
+- **Çözülmüş (`COZULDU`) sorunlar** plana girmez; `ACIK` ve `INCELENIYOR` girer.
+- **Net faydası ≤ 0 olanlar** listede kalır, en alta düşer ve **"önerilmez"** olarak işaretlenir.
+- Dönemde **kaybı ölçülmemiş** açık sorunlar da listededir (kayıp 0 → net fayda = −maliyet → önerilmez).
+- **Çözüm maliyeti 0** olan sorunlar **"maliyet girilmemiş olabilir"** uyarısı taşır: Şemada varsayılan 0 olduğu için
+  "ücretsiz çözüm" ile "henüz girilmedi" ayırt edilemez ve böyle bir sorun yapay olarak üst sıralara çıkar.
+- **Sıralama:** net fayda (büyükten küçüğe), eşitse yıllık kayıp (büyükten), eşitse sorun numarası. Sıra her çalıştırmada aynıdır.
+
+## 7. Bilinen sınırlar
 
 - **Saat dilimi yok:** Tüm zamanlar aynı yerel saat kabul edilir. Yaz saati geçişine denk gelen bir
   denemede 1 saatlik hata olabilir (Türkiye 2016'dan beri yaz saati uygulamıyor).
