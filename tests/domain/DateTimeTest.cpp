@@ -72,6 +72,16 @@ TEST(DateTimeTest, MinutesUntilIsNegativeWhenTimesAreReversed)
     EXPECT_DOUBLE_EQ(-15.0, start.minutesUntil(end));
 }
 
+TEST(DateTimeTest, PlusMinutesReturnsNewValue)
+{
+    const auto start = DateTime::parse("2026-11-18T23:50:00");
+    EXPECT_EQ("2026-11-19T00:20:00", start.plusMinutes(30).toString());   // gün değişimi
+    EXPECT_EQ("2026-11-18T23:51:30", start.plusMinutes(1.5).toString());  // kesirli dakika
+    EXPECT_EQ("2026-11-18T23:40:00", start.plusMinutes(-10).toString());
+    EXPECT_EQ("2026-11-18T23:50:00", start.toString());                   // orijinal değişmedi
+    EXPECT_DOUBLE_EQ(30.0, start.minutesUntil(start.plusMinutes(30)));
+}
+
 // --- Karşılaştırma -------------------------------------------------------------
 
 TEST(DateTimeTest, ComparisonOperators)

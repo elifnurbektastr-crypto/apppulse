@@ -25,8 +25,8 @@ target_link_libraries(apppulse_core
     PUBLIC  apppulse_domain             # core'u kullanan, domain'i de görür
     PRIVATE apppulse_compile_options)
 
+add_subdirectory(application)
 add_subdirectory(infrastructure)
 
 # Sonraki adımlarda:
-#   add_subdirectory(application)   -> AnalyticsService vb. (apppulse_core'a eklenir)
 #   add_subdirectory(ui)            -> Qt paneli (apppulse_ui)

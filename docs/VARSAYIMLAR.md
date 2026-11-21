@@ -1,0 +1,61 @@
+# AppPulse — Varsayımlar ve Sınırlar
+
+> Bu belge, raporlardaki rakamların **hangi varsayımlara dayandığını** tek yerde toplar.
+> Varsayımlar bilimsel sabit değildir (Karar 3); yönetici değiştirebilir veya sunumda tartışılabilir.
+> Kodda her varsayımın yanında bu belgeye atıf vardır.
+
+## 1. Ayarlanabilir varsayımlar (`Assumptions`, kurum başına)
+
+| Varsayım | Varsayılan | Anlamı |
+|---|---|---|
+| Saatlik maliyet | **yok (zorunlu)** | Çalışanın bir saatinin şirkete maliyeti (TL). Uydurulmaz; girilmemişse TL hesaplanmaz. |
+| Tekrar başına dakika | 5 | Yalnızca yedek tahminde: her tekrar denemesi kaç dakika kaybettirir. |
+| Yavaşlık eşiği | 1,33 | Gerçek süre > beklenen × 1,33 ise deneme "yavaş" sayılır. |
+| Aykırı değer sınırı | 480 dk | Daha uzun süren denemeler hesaba katılmaz (açık unutulmuş ekran vb.). |
+| Güven payı (delta) | 0,1 | Duyarlılık analizinde güven katsayısına eklenen/çıkarılan pay. |
+
+### Güven katsayıları (veri kaynağına göre)
+
+| Kaynak | Katsayı | Gerekçe |
+|---|---|---|
+| `DOGRULANMIS` | 1,0 | Teyit edilmiş veri |
+| `OTOMATIK` | 0,9 | Zaman damgası ölçümü; ölçüm hatası payı |
+| `CALISAN_BILDIRIMI` | 0,6 | "Bu işi başka yolla mı yaptın?" cevabı; hatırlama hatası olabilir |
+| `YONETICI_TAHMINI` | 0,5 | Ölçüm değil, tahmin |
+
+İlk ikisi proje özetinden; son ikisi onaylanmış varsayımdır.
+
+## 2. Beklenen süre (baseline)
+
+- **Seçim sırası:** Yönetici `MANUEL` bir değer girmişse o kullanılır; yoksa **medyan**.
+- **Medyan saklanmaz**, her seferinde güncel verilerden hesaplanır (hesaplanan değerler veritabanında tutulmaz ilkesi).
+  `task_baseline` tablosundaki `MEDYAN` satırları bu sürümde yalnızca "medyan kullan" anlamına gelir; içindeki sayı okunmaz.
+- **Medyana giren denemeler:** aynı modül + iş türü, sonucu `SISTEMDE_TAMAMLANDI`, **hiç olayı olmayan**
+  (sürtünme de kaçış da yok), bitiş zamanı olan, süresi 0'dan büyük ve aykırı olmayan denemeler.
+- **En az 5 uygun deneme** gerekir; azsa baseline "yok" sayılır ve yedek tahmine geçilir.
+- **Neden ortalama değil medyan?** Uç değerler ortalamayı bozar; medyan dayanıklıdır (Karar 9).
+
+## 3. Kayıp süre
+
+- **Ölçüm (asıl yöntem):** Deneme yavaşsa kayıp = gerçek süre − beklenen süre.
+  Eşik yalnızca "yavaş mı?" kararını verir; yavaşsa farkın **tamamı** sayılır.
+  Yavaş değilse kayıp 0'dır (olayları olsa bile).
+- **Tahmin (yedek):** Baseline yoksa **veya** denemenin bitiş zamanı bilinmiyorsa
+  kayıp = olayların tahminlerinin toplamı (sürtünme: tekrar × dakika; kaçış: başka araçta geçen süre).
+  Raporlarda ölçüm ve tahmin **ayrı** gösterilir.
+- **Çifte sayım yok (Karar 8):** Ölçüm kullanıldığında olaylar kaybın nedenini açıklar, üstüne eklenmez.
+- Tekrar sayısı bilinmeyen sürtünme olayının tahmini 0'dır (uydurma değer eklenmez).
+
+## 4. Bilinen sınırlar
+
+- **Saat dilimi yok:** Tüm zamanlar aynı yerel saat kabul edilir. Yaz saati geçişine denk gelen bir
+  denemede 1 saatlik hata olabilir (Türkiye 2016'dan beri yaz saati uygulamıyor).
+- **Ters zamanlı kayıtlar** (bitiş < başlangıç) veri hatasıdır ve hiç kabul edilmez.
+- **Terk edilen işler (`TERK`):** Bitiş zamanı varsa diğer denemelerle aynı kural uygulanır
+  (süre − beklenen). Aslında iş yapılmadığı için harcanan sürenin tamamı kayıp sayılabilir;
+  bu sürümde muhafazakâr kural seçildi.
+- **Kaçış tespiti:** Sistem çalışanın başka araca geçtiğini kendiliğinden göremez; yalnızca
+  işaretlerini yakalar ve çalışana sorar. Çalışanın bilgisayarındaki uygulamalar izlenmez (KVKK).
+- **Korelasyon nedensellik değildir:** Hatalı denemelerin daha uzun sürmesi, sürenin tamamen
+  o hatadan kaynaklandığını kanıtlamaz.
+- **Demo verileri simüle edilmiştir** ve öyle etiketlenir.

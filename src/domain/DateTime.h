@@ -52,6 +52,11 @@ public:
     // TaskAttempt'in işidir ve orada uygulanır (şemadaki CHECK kısıtı gibi).
     double minutesUntil(const DateTime& later) const;
 
+    // Bu andan 'minutes' dakika sonrası (negatifse öncesi). Kesirli dakika en yakın
+    // saniyeye yuvarlanır. Nesneyi DEĞİŞTİRMEZ, yeni bir DateTime döndürür
+    // (değer nesnesi). Simülatör ve testler "başlangıç + 30 dk" üretmek için kullanır.
+    DateTime plusMinutes(double minutes) const;
+
     // Karşılaştırma operatörleri. "friend" olarak tanımlandılar ki private
     // seconds_ alanına erişebilsinler. C++20'de tek bir <=> yeterdi; C++17'de
     // altısını yazmak gerekiyor.

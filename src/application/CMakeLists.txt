@@ -1,0 +1,23 @@
+# =============================================================================
+# application - iş hesaplamaları (baseline, kayıp süre, ileride maliyet ve öncelik)
+# =============================================================================
+# BAĞIMLILIK KURALI: application yalnızca domain'e bağlıdır. Bu klasördeki
+# hiçbir dosya "infrastructure/..." ya da Qt başlığı içermez. Veriye domain'deki
+# repository ARAYÜZLERİ üzerinden ulaşılır; testlerde bunların yerine bellekte
+# çalışan sahte (fake) sınıflar verilir.
+
+target_sources(apppulse_core PRIVATE
+    Statistics.h
+    Statistics.cpp
+    AttemptRules.h
+    AttemptRules.cpp
+    IBaselineCalculator.h
+    ManualBaselineCalculator.h
+    ManualBaselineCalculator.cpp
+    MedianBaselineCalculator.h
+    MedianBaselineCalculator.cpp
+    FallbackBaselineCalculator.h
+    FallbackBaselineCalculator.cpp
+    LossCalculator.h
+    LossCalculator.cpp
+)

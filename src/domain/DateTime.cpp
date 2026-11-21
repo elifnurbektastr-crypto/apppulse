@@ -2,6 +2,7 @@
 
 #include "domain/DomainError.h"
 
+#include <cmath>
 #include <iomanip>
 #include <sstream>
 
@@ -161,6 +162,16 @@ std::string DateTime::toString() const
 double DateTime::minutesUntil(const DateTime& later) const
 {
     return static_cast<double>(later.seconds_ - seconds_) / 60.0;
+}
+
+DateTime DateTime::plusMinutes(double minutes) const
+{
+    if (!std::isfinite(minutes)) {
+        throw DomainError("Eklenecek dakika geçerli bir sayı olmalı");
+    }
+    DateTime result = *this;   // kopya; *this değişmez
+    result.seconds_ += static_cast<std::int64_t>(std::llround(minutes * 60.0));
+    return result;
 }
 
 } // namespace apppulse::domain
