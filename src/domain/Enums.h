@@ -1,0 +1,96 @@
+#pragma once
+// -----------------------------------------------------------------------------
+// Enums - domain'in sabit sözlüğü
+// -----------------------------------------------------------------------------
+// Bu enum'lar data/schema.sql içindeki CHECK (... IN (...)) listelerinin C++
+// karşılığıdır. Veritabanındaki metin kodları ("SISTEMDE_TAMAMLANDI") yalnızca
+// bu dosyanın .cpp'sinde yazılıdır; SQLite ve CSV okuyucuları da buradan çevirir.
+//
+// Neden "enum class", düz "enum" değil?
+//   1. Kapsamlıdır: TaskOutcome::Terk ile FrictionKind::Terk çakışmaz.
+//      (Düz enum'da ikisi de sadece "Terk" olur ve derleme hatası verir.)
+//   2. Sessizce int'e dönüşmez: "if (outcome == 2)" gibi anlamsız karşılaştırmalar
+//      derleme hatası olur.
+//
+// Neden değerler BÜYÜK_HARF değil de PascalCase (SistemdeTamamlandi)?
+//   C++'ta BÜYÜK_HARF geleneksel olarak #define makroları içindir. Windows
+//   başlıklarında ERROR, DELETE gibi makrolar var; enum değerlerimiz bunlarla
+//   çakışabilirdi. Veritabanındaki BÜYÜK_HARF metin ayrıca toString ile üretilir.
+//
+// Neden tek dosya? Altı enum da küçük ve hep birlikte kullanılıyor. Büyürlerse ayrılır.
+//
+// Neden parse fonksiyonlarının adları farklı (parseTaskOutcome, parseDataSource...)?
+//   C++'ta yalnızca dönüş tipi farklı olan fonksiyonlar aşırı yüklenemez
+//   (overload). toString'de parametre tipi farklı olduğu için tek isim yeter;
+//   parse'ta parametre hep string, bu yüzden isimler ayrı.
+
+#include <string_view>
+
+namespace apppulse::domain {
+
+// Bir iş denemesinin nasıl bittiği. (Karar 1: ResolutionEvent ayrı sınıf değil,
+// sonuç burada durur.)
+enum class TaskOutcome {
+    SistemdeTamamlandi,      // İş yazılımın içinde bitirildi.
+    BaskaYoldaTamamlandi,    // İş başka araçta (Excel vb.) bitirildi -> kaçış.
+    Terk                     // İş bitirilmedi.
+};
+
+// Verinin nereden geldiği; güven katsayısını belirler (Bölüm 7.8).
+enum class DataSource {
+    Otomatik,            // Sistem/simülatör kaydı (zaman damgası ölçümü).
+    CalisanBildirimi,    // "Bu işi başka yolla mı yaptın?" sorusuna verilen cevap.
+    YoneticiTahmini,     // Yöneticinin elle girdiği tahmin.
+    Dogrulanmis          // Teyit edilmiş veri.
+};
+
+// Sürtünme (friction) olayının türü.
+enum class FrictionKind {
+    Hata,
+    Yavaslik,
+    Tekrar,
+    Terk
+};
+
+// Beklenen sürenin nasıl belirlendiği (IBaselineCalculator stratejisi).
+enum class BaselineMethod {
+    Manuel,    // Yönetici girer.
+    Medyan     // Hatasız, sistemde tamamlanan denemelerin medyanı.
+};
+
+// Sorunun kök nedeni; önerilen aksiyon buna göre değişir (Bölüm 7.7).
+enum class RootCause {
+    TeknikHata,
+    KullanimZorlugu,
+    EgitimEksigi,
+    SurecUyumsuzlugu
+};
+
+// Bir sorunun (Issue) iş akışındaki durumu.
+enum class IssueStatus {
+    Acik,
+    Inceleniyor,
+    Cozuldu
+};
+
+// --- Enum -> veritabanı metni ----------------------------------------------------
+// string_view döndürmek güvenli: gösterdiği metinler programın ömrü boyunca
+// yaşayan sabit literallerdir (kopya üretmez, bellek ayırmaz).
+std::string_view toString(TaskOutcome value);
+std::string_view toString(DataSource value);
+std::string_view toString(FrictionKind value);
+std::string_view toString(BaselineMethod value);
+std::string_view toString(RootCause value);
+std::string_view toString(IssueStatus value);
+
+// --- Veritabanı metni -> enum ----------------------------------------------------
+// Tanımsız metin gelirse DomainError fırlatır. Büyük/küçük harf duyarlıdır:
+// "terk" geçersizdir, "TERK" geçerlidir (şemadaki CHECK kısıtı gibi).
+TaskOutcome    parseTaskOutcome(std::string_view text);
+DataSource     parseDataSource(std::string_view text);
+FrictionKind   parseFrictionKind(std::string_view text);
+BaselineMethod parseBaselineMethod(std::string_view text);
+RootCause      parseRootCause(std::string_view text);
+IssueStatus    parseIssueStatus(std::string_view text);
+
+} // namespace apppulse::domain

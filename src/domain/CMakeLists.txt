@@ -14,6 +14,11 @@
 add_library(apppulse_domain STATIC
     ProjectInfo.h
     ProjectInfo.cpp
+    DomainError.h
+    Enums.h
+    Enums.cpp
+    DateTime.h
+    DateTime.cpp
 )
 
 # PUBLIC: Bu kütüphaneyi kullanan herkes (testler, ileride core ve ui) de

@@ -29,6 +29,8 @@ FetchContent_MakeAvailable(googletest)
 
 add_executable(apppulse_tests
     domain/ProjectInfoTest.cpp
+    domain/EnumsTest.cpp
+    domain/DateTimeTest.cpp
 )
 
 # Testler domain'e ve GoogleTest'e bağlanır.
