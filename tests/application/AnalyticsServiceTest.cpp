@@ -1,0 +1,248 @@
+// AnalyticsService testleri: Tüm hesap zinciri (baseline -> kayıp -> dağıtma ->
+// TL -> yıllıklandırma) VERİTABANI OLMADAN, sahte bağımlılıklarla test ediliyor.
+//
+// Ana test için elle hesaplanmış senaryo (300 TL/saat, 30 günlük dönem):
+//
+//   Deneme  İş türü          Süre   Beklenen  Sonuç
+//   a)      stok_guncelleme  30 dk  12 dk     ölçüm 18 dk -> #1: 9 dk (OTOMATIK), sınıfsız: 9 dk (CALISAN)
+//   b)      stok_guncelleme  22 dk  12 dk     ölçüm 10 dk -> sınıfsız: 10 dk (olaysız, OTOMATIK)
+//   c)      stok_guncelleme  13 dk  12 dk     yavaş değil (13 < 15,96)
+//   d)      stok_guncelleme  600 dk 12 dk     aykırı
+//   e)      fatura           20 dk  yok       tahmin: 2 tekrar × 5 = 10 dk -> #2 (OTOMATIK)
+//   f)      stok_guncelleme  dönem DIŞINDA    sayılmaz
+//
+//   Ağırlıklı TL:  #1: 9/60×300×0,9 = 40,5   #2: 10/60×300×0,9 = 45
+//                  sınıfsız: 9/60×300×0,6 + 10/60×300×0,9 = 27 + 45 = 72
+//                  toplam: 157,5   yıllık: 157,5 × 365 / 30 = 1916,25
+
+#include "application/AnalyticsService.h"
+
+#include "application/MedianBaselineCalculator.h"
+#include "application/TimeBasedCostCalculator.h"
+#include "domain/DomainError.h"
+#include "support/AttemptFactory.h"
+
+#include <gtest/gtest.h>
+
+#include <functional>
+#include <map>
+
+using namespace apppulse::application;
+using namespace apppulse::domain;
+using apppulse::testing::addScenarioEvents;
+using apppulse::testing::makeAttempt;
+
+namespace {
+
+// --- Sahte depo ---------------------------------------------------------------------
+// TaskAttempt kopyalanamadığı için sahte depo hazır bir listeyi döndüremez
+// (döndürmek kopyalamak demektir). Bunun yerine her çağrıda denemeleri YENİDEN
+// ÜRETEN bir fonksiyon tutar. std::function: "çağrılabilir herhangi bir şey"
+// (lambda, fonksiyon) saklayabilen kap.
+class FakeTaskAttemptRepository final : public ITaskAttemptRepository {
+public:
+    explicit FakeTaskAttemptRepository(std::function<std::vector<TaskAttempt>()> produce)
+        : produce_(std::move(produce))
+    {
+    }
+    void save(TaskAttempt& /*attempt*/) override {}
+    std::optional<TaskAttempt> findById(std::int64_t /*id*/) const override { return std::nullopt; }
+    std::vector<TaskAttempt> findByModule(std::int64_t /*moduleId*/) const override { return produce_(); }
+
+private:
+    std::function<std::vector<TaskAttempt>()> produce_;
+};
+
+// --- Sabit baseline: iş türü -> beklenen süre (test kontrolünde) --------------------
+class FixedBaselineCalculator final : public IBaselineCalculator {
+public:
+    explicit FixedBaselineCalculator(std::map<std::string, double> values) : values_(std::move(values)) {}
+
+    std::optional<double> expectedMinutes(std::int64_t, const std::string& taskType,
+                                          const std::vector<TaskAttempt>&, const Assumptions&) const override
+    {
+        const auto it = values_.find(taskType);
+        if (it == values_.end()) {
+            return std::nullopt;
+        }
+        return it->second;
+    }
+
+private:
+    std::map<std::string, double> values_;
+};
+
+const DateTime kPeriodStart = DateTime::parse("2026-11-01T00:00:00");
+const DateTime kPeriodEnd = DateTime::parse("2026-12-01T00:00:00");   // 30 gün
+const Assumptions kAssumptions(300.0);
+
+std::vector<TaskAttempt> scenarioAttempts()
+{
+    std::vector<TaskAttempt> attempts;
+
+    TaskAttempt a = makeAttempt(30.0, TaskOutcome::BaskaYoldaTamamlandi);
+    addScenarioEvents(a);
+    a.events()[0]->setIssueId(1);                                   // hata -> sorun #1
+    attempts.push_back(std::move(a));
+
+    attempts.push_back(makeAttempt(22.0));                          // b) olaysız yavaş
+    attempts.push_back(makeAttempt(13.0));                          // c) normal
+    attempts.push_back(makeAttempt(600.0));                         // d) aykırı
+
+    TaskAttempt e = makeAttempt(20.0, TaskOutcome::SistemdeTamamlandi, 1, "fatura");
+    auto friction = std::make_unique<FrictionEvent>(
+        apppulse::testing::kTestStart, DataSource::Otomatik, FrictionKind::Tekrar, 1, 2);
+    friction->setIssueId(2);
+    e.addEvent(std::move(friction));
+    attempts.push_back(std::move(e));                               // e) baseline yok -> tahmin
+
+    const DateTime october = DateTime::parse("2026-10-15T09:00:00");
+    attempts.emplace_back(1, "stok_guncelleme", "u_test", october, october.plusMinutes(90),
+                          TaskOutcome::SistemdeTamamlandi);         // f) dönem dışı
+    return attempts;
+}
+
+// Ana senaryonun raporunu üretir (her test aynı kurulumu tekrar yazmasın).
+ModuleLossReport analyzeScenario()
+{
+    const FakeTaskAttemptRepository repository(scenarioAttempts);
+    const FixedBaselineCalculator baseline({{"stok_guncelleme", 12.0}});
+    const TimeBasedCostCalculator cost;
+    const AnalyticsService service(repository, baseline, cost);
+    return service.analyzeModule(1, kPeriodStart, kPeriodEnd, kAssumptions);
+}
+
+} // namespace
+
+TEST(AnalyticsServiceTest, CountsAttemptsByOutcome)
+{
+    const ModuleLossReport report = analyzeScenario();
+    EXPECT_DOUBLE_EQ(30.0, report.periodDays);
+    EXPECT_EQ(5, report.attemptCount);           // f dönem dışında
+    EXPECT_EQ(2, report.slowAttemptCount);       // a, b
+    EXPECT_EQ(1, report.estimatedAttemptCount);  // e
+    EXPECT_EQ(1, report.outlierCount);           // d
+}
+
+TEST(AnalyticsServiceTest, SeparatesMeasuredFromEstimatedMinutes)
+{
+    const ModuleLossReport report = analyzeScenario();
+    EXPECT_DOUBLE_EQ(28.0, report.total.measuredMinutes);    // 18 + 10
+    EXPECT_DOUBLE_EQ(10.0, report.total.estimatedMinutes);   // fatura tahmini
+    EXPECT_DOUBLE_EQ(38.0, report.total.totalMinutes());
+}
+
+TEST(AnalyticsServiceTest, ComputesRawWeightedAndAnnualizedTl)
+{
+    const ModuleLossReport report = analyzeScenario();
+    EXPECT_DOUBLE_EQ(190.0, report.total.costTl);                     // 38/60 × 300
+    EXPECT_DOUBLE_EQ(157.5, report.total.weightedCostTl);
+    EXPECT_DOUBLE_EQ(1916.25, report.total.annualizedWeightedCostTl); // × 365 / 30
+}
+
+TEST(AnalyticsServiceTest, AllocatesToIssuesAndUnclassified)
+{
+    const ModuleLossReport report = analyzeScenario();
+
+    ASSERT_EQ(2u, report.issues.size());
+    // En pahalı önce: #2 (45 TL) > #1 (40,5 TL)
+    EXPECT_EQ(2, report.issues[0].issueId);
+    EXPECT_DOUBLE_EQ(45.0, report.issues[0].totals.weightedCostTl);
+    EXPECT_DOUBLE_EQ(10.0, report.issues[0].totals.estimatedMinutes);
+    EXPECT_EQ(1, report.issues[1].issueId);
+    EXPECT_DOUBLE_EQ(40.5, report.issues[1].totals.weightedCostTl);
+    EXPECT_DOUBLE_EQ(9.0, report.issues[1].totals.measuredMinutes);
+
+    EXPECT_DOUBLE_EQ(19.0, report.unclassified.measuredMinutes);     // 9 + 10
+    EXPECT_DOUBLE_EQ(72.0, report.unclassified.weightedCostTl);      // 27 + 45
+}
+
+TEST(AnalyticsServiceTest, PartsAddUpToTheTotal)
+{
+    // Sorunlar + sınıflandırılmamış = toplam. Hiçbir TL kaybolmamalı ya da iki kez sayılmamalı.
+    const ModuleLossReport report = analyzeScenario();
+    double sum = report.unclassified.weightedCostTl;
+    for (const IssueLoss& issue : report.issues) {
+        sum += issue.totals.weightedCostTl;
+    }
+    EXPECT_NEAR(report.total.weightedCostTl, sum, 1e-9);
+}
+
+TEST(AnalyticsServiceTest, ReportsWhichBaselinesWereUsed)
+{
+    // Şeffaflık: Hangi iş türünde hangi beklenen süre kullanıldı, hangisinde yoktu?
+    const ModuleLossReport report = analyzeScenario();
+    ASSERT_EQ(2u, report.baselines.size());
+    EXPECT_EQ("fatura", report.baselines[0].taskType);              // std::set sıralı
+    EXPECT_FALSE(report.baselines[0].expectedMinutes.has_value());
+    EXPECT_EQ("stok_guncelleme", report.baselines[1].taskType);
+    EXPECT_EQ(12.0, report.baselines[1].expectedMinutes);
+}
+
+TEST(AnalyticsServiceTest, AssumptionChangesFlowIntoTheReport)
+{
+    // Rakamlar saklanmadığı için varsayım değişince rapor tutarlı biçimde değişir.
+    // Saatlik maliyet 2 katına çıkınca tüm TL'ler 2 katına çıkmalı.
+    const FakeTaskAttemptRepository repository(scenarioAttempts);
+    const FixedBaselineCalculator baseline({{"stok_guncelleme", 12.0}});
+    const TimeBasedCostCalculator cost;
+    const AnalyticsService service(repository, baseline, cost);
+
+    const Assumptions doubled(600.0);
+    const ModuleLossReport report = service.analyzeModule(1, kPeriodStart, kPeriodEnd, doubled);
+    EXPECT_DOUBLE_EQ(315.0, report.total.weightedCostTl);
+}
+
+TEST(AnalyticsServiceTest, BaselineUsesHistoryOutsideThePeriod)
+{
+    // Onaylanan karar 4b: Medyan, dönemle sınırlı değil; modülün tüm geçmişinden.
+    // Ekimde 5 hatasız deneme (10-14 dk, medyan 12) + Kasımda tek bir 30 dk'lık deneme.
+    // Yalnızca Kasım'a bakılsaydı baseline olmazdı (örnek yetersiz); geçmişle 12 dk bulunur.
+    auto produce = [] {
+        std::vector<TaskAttempt> attempts;
+        const DateTime october = DateTime::parse("2026-10-10T09:00:00");
+        for (double minutes : {10.0, 11.0, 12.0, 13.0, 14.0}) {
+            attempts.emplace_back(1, "stok_guncelleme", "u_test", october,
+                                  october.plusMinutes(minutes), TaskOutcome::SistemdeTamamlandi);
+        }
+        // Kasım denemesi BAŞKA YOLDA tamamlanmış: medyana girmez. (Sistemde tamamlanmış
+        // ve olaysız olsaydı "hatasız" sayılıp medyana KENDİSİ de girerdi: 10..14 + 30
+        // -> medyan 12,5. Bu, onaylanan uygunluk kuralının doğal sonucu; bu testin ilk
+        // hâli tam da bunu gözden kaçırdığı için başarısız olmuştu.)
+        attempts.push_back(makeAttempt(30.0, TaskOutcome::BaskaYoldaTamamlandi));
+        return attempts;
+    };
+    const FakeTaskAttemptRepository repository(produce);
+    const MedianBaselineCalculator median;
+    const TimeBasedCostCalculator cost;
+    const AnalyticsService service(repository, median, cost);
+
+    const ModuleLossReport report = service.analyzeModule(1, kPeriodStart, kPeriodEnd, kAssumptions);
+    EXPECT_EQ(1, report.attemptCount);
+    EXPECT_EQ(12.0, report.baselines[0].expectedMinutes);
+    EXPECT_DOUBLE_EQ(18.0, report.total.measuredMinutes);
+}
+
+TEST(AnalyticsServiceTest, EmptyPeriodGivesZeroReport)
+{
+    const FakeTaskAttemptRepository repository([] { return std::vector<TaskAttempt>{}; });
+    const MedianBaselineCalculator median;
+    const TimeBasedCostCalculator cost;
+    const AnalyticsService service(repository, median, cost);
+
+    const ModuleLossReport report = service.analyzeModule(1, kPeriodStart, kPeriodEnd, kAssumptions);
+    EXPECT_EQ(0, report.attemptCount);
+    EXPECT_DOUBLE_EQ(0.0, report.total.annualizedWeightedCostTl);
+    EXPECT_TRUE(report.issues.empty());
+}
+
+TEST(AnalyticsServiceTest, InvalidPeriodIsRejected)
+{
+    const FakeTaskAttemptRepository repository([] { return std::vector<TaskAttempt>{}; });
+    const MedianBaselineCalculator median;
+    const TimeBasedCostCalculator cost;
+    const AnalyticsService service(repository, median, cost);
+
+    EXPECT_THROW(service.analyzeModule(1, kPeriodEnd, kPeriodStart, kAssumptions), DomainError);
+    EXPECT_THROW(service.analyzeModule(1, kPeriodStart, kPeriodStart, kAssumptions), DomainError);
+}

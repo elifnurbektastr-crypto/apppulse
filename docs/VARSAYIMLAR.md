@@ -46,7 +46,27 @@
 - **Çifte sayım yok (Karar 8):** Ölçüm kullanıldığında olaylar kaybın nedenini açıklar, üstüne eklenmez.
 - Tekrar sayısı bilinmeyen sürtünme olayının tahmini 0'dır (uydurma değer eklenmez).
 
-## 4. Bilinen sınırlar
+## 4. TL hesabı ve yıllıklandırma
+
+- **Ağırlıksız TL** = kayıp dakika / 60 × saatlik maliyet.
+  **Ağırlıklı TL** = ağırlıksız TL × güven katsayısı (payın veri kaynağına göre). Raporun ana rakamı ağırlıklı TL'dir;
+  ikisi de gösterilir (fark, verinin ne kadar güvenilir olduğunu anlatır).
+- **Rapor dönemi açıkça verilir** (örn. 1–30 Kasım; başlangıç dahil, bitiş hariç). Dönemde **başlayan** denemeler analiz edilir.
+  Dönem verideki tarihlerden otomatik çıkarılmaz: tek günlük veri × 365 abartılı bir yıllık rakam üretirdi.
+- **Yıllık TL** = dönem içi ağırlıklı TL × 365 / dönemin gün sayısı. Kısa dönemlerden yapılan yıllıklandırma
+  mevsimsellik vb. nedenlerle yanıltıcı olabilir; dönem ne kadar uzunsa tahmin o kadar sağlamdır.
+- **Beklenen süre (medyan) dönemle sınırlı değildir**, modülün tüm geçmişinden hesaplanır (daha çok örnek, daha kararlı).
+
+## 5. Kaybı sorunlara dağıtma
+
+- **Ölçülen kayıp:** Denemenin **tüm** olayları arasında eşit bölünür. Her pay olayın sorununa gider;
+  sorunu belirlenmemiş olayın payı **"sınıflandırılmamış"** kalemine yazılır. Güven katsayısı o olayın kaynağından gelir.
+- **Olayı olmayan yavaş deneme:** Kaybın tamamı "sınıflandırılmamış"; kaynak `OTOMATIK` (zaman damgası ölçümü).
+- **Tahmini kayıp:** Her olay **kendi tahminini** kendi sorununa götürür (eşit bölünmez).
+- **Neden temkinli?** Belirsiz kaybı bilinen sorunlara yüklemek onları olduğundan pahalı gösterir ve yanlış önceliklendirmeye yol açar.
+- Eşit bölme basit bir kuraldır; ileride olay şiddetine göre ağırlıklandırılabilir.
+
+## 6. Bilinen sınırlar
 
 - **Saat dilimi yok:** Tüm zamanlar aynı yerel saat kabul edilir. Yaz saati geçişine denk gelen bir
   denemede 1 saatlik hata olabilir (Türkiye 2016'dan beri yaz saati uygulamıyor).

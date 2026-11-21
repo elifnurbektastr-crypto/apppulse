@@ -20,4 +20,12 @@ target_sources(apppulse_core PRIVATE
     FallbackBaselineCalculator.cpp
     LossCalculator.h
     LossCalculator.cpp
+    ICostCalculator.h
+    TimeBasedCostCalculator.h
+    TimeBasedCostCalculator.cpp
+    LossAllocation.h
+    LossAllocation.cpp
+    ModuleLossReport.h
+    AnalyticsService.h
+    AnalyticsService.cpp
 )

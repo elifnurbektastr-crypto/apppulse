@@ -1,0 +1,119 @@
+#include "application/AnalyticsService.h"
+
+#include "application/LossAllocation.h"
+#include "application/LossCalculator.h"
+#include "domain/DomainError.h"
+
+#include <algorithm>
+#include <map>
+#include <set>
+#include <string>
+
+namespace apppulse::application {
+
+using namespace apppulse::domain;
+
+namespace {
+
+constexpr double kMinutesPerDay = 24.0 * 60.0;
+constexpr double kDaysPerYear = 365.0;
+
+// Bir kayıp payını bir toplama ekler (sorun, sınıflandırılmamış ya da genel toplam).
+void addShare(LossTotals& totals, const LossShare& share, LossBasis basis,
+              const ICostCalculator& cost, const Assumptions& assumptions)
+{
+    if (basis == LossBasis::Measured) {
+        totals.measuredMinutes += share.minutes;
+    } else {
+        totals.estimatedMinutes += share.minutes;
+    }
+    totals.costTl += cost.costTl(share.minutes, assumptions);
+    totals.weightedCostTl += cost.weightedCostTl(share.minutes, share.source, assumptions);
+}
+
+void annualize(LossTotals& totals, double periodDays)
+{
+    // Aylık kayıp ile yıllık çözüm maliyeti doğrudan karşılaştırılmaz (Bölüm 7.4);
+    // önce yıllık ölçeğe çeviriyoruz.
+    totals.annualizedWeightedCostTl = totals.weightedCostTl * kDaysPerYear / periodDays;
+}
+
+} // namespace (anonim)
+
+AnalyticsService::AnalyticsService(const ITaskAttemptRepository& attempts,
+                                   const IBaselineCalculator& baselineCalculator,
+                                   const ICostCalculator& costCalculator)
+    : attempts_(attempts)
+    , baselineCalculator_(baselineCalculator)
+    , costCalculator_(costCalculator)
+{
+}
+
+ModuleLossReport AnalyticsService::analyzeModule(std::int64_t moduleId, const DateTime& periodStart,
+                                                 const DateTime& periodEnd,
+                                                 const Assumptions& assumptions) const
+{
+    if (!(periodStart < periodEnd)) {
+        throw DomainError("Rapor dönemi geçersiz: bitiş, başlangıçtan sonra olmalı");
+    }
+
+    ModuleLossReport report(moduleId, periodStart, periodEnd);
+    report.periodDays = periodStart.minutesUntil(periodEnd) / kMinutesPerDay;
+
+    // 1) Tüm geçmiş (baseline için) ve dönemdekiler (analiz için).
+    const std::vector<TaskAttempt> all = attempts_.findByModule(moduleId);
+    std::vector<const TaskAttempt*> inPeriod;   // kopya değil, işaretçi: TaskAttempt kopyalanamaz
+    std::set<std::string> taskTypes;            // std::set: her iş türü bir kez, sıralı
+    for (const TaskAttempt& attempt : all) {
+        if (periodStart <= attempt.startedAt() && attempt.startedAt() < periodEnd) {
+            inPeriod.push_back(&attempt);
+            taskTypes.insert(attempt.taskType());
+        }
+    }
+
+    // 2) Beklenen süre: iş türü başına BİR KEZ (her deneme için değil).
+    std::map<std::string, std::optional<double>> expectedByTaskType;
+    for (const std::string& taskType : taskTypes) {
+        const auto expected = baselineCalculator_.expectedMinutes(moduleId, taskType, all, assumptions);
+        expectedByTaskType[taskType] = expected;
+        report.baselines.push_back({taskType, expected});
+    }
+
+    // 3) Deneme deneme: kayıp -> dağıtma -> TL
+    std::map<std::int64_t, LossTotals> byIssue;
+    for (const TaskAttempt* attempt : inPeriod) {
+        ++report.attemptCount;
+        const AttemptLoss loss = calculateAttemptLoss(
+            *attempt, expectedByTaskType.at(attempt->taskType()), assumptions);
+
+        switch (loss.basis) {
+        case LossBasis::Outlier:   ++report.outlierCount; break;
+        case LossBasis::Measured:  ++report.slowAttemptCount; break;
+        case LossBasis::Estimated: ++report.estimatedAttemptCount; break;
+        case LossBasis::NotSlow:   break;
+        }
+
+        for (const LossShare& share : allocateLoss(*attempt, loss, assumptions)) {
+            LossTotals& target = share.issueId.has_value() ? byIssue[*share.issueId]
+                                                           : report.unclassified;
+            addShare(target, share, loss.basis, costCalculator_, assumptions);
+            addShare(report.total, share, loss.basis, costCalculator_, assumptions);
+        }
+    }
+
+    // 4) Yıllıklandır ve "en pahalı önce" sırala.
+    annualize(report.total, report.periodDays);
+    annualize(report.unclassified, report.periodDays);
+    for (auto& [issueId, totals] : byIssue) {   // yapılandırılmış bağlama (C++17)
+        annualize(totals, report.periodDays);
+        report.issues.push_back({issueId, totals});
+    }
+    std::sort(report.issues.begin(), report.issues.end(),
+              [](const IssueLoss& a, const IssueLoss& b) {
+                  return a.totals.weightedCostTl > b.totals.weightedCostTl;
+              });
+
+    return report;
+}
+
+} // namespace apppulse::application
