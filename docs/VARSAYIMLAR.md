@@ -354,3 +354,18 @@ ve fareyle üzerine gelince çıkan ipucunda vardır.
 - **Demo:** Dört sorunun dördü de "tutarlı" (oran 0,98 – 1,09). Simüle veri atama kuralının varsaydığı mekanizmayla
   üretildiği için bu, kodun doğru çalıştığını gösterir, kuralın gerçek dünyada geçerli olduğunu değil. Gerçek veride
   kontrolün değeri, tutarsız çıkan sorunları yakalamaktır.
+
+## 18. CSV içe aktarma (Tampon 17)
+
+Ayrıntılı biçim ve örnekler: [`ICE_AKTARMA.md`](ICE_AKTARMA.md). Hesaplara etkisi olan kurallar:
+
+- **Yeni kurum, aynı veritabanı:** İçe aktarılan veri ayrı bir kurumdur; demo verisiyle karışmaz. Varsayımlar o an
+  paneldeki kurumdan kopyalanır, yatırım tutarı boştur.
+- **Eksik sorun bilgisi:** `sorunlar.csv`'de olmayan sorun → kök neden Teknik hata, maliyet 0 ("maliyet girilmemiş
+  olabilir" uyarısı), giderilebilir oran 0,5 (senaryo 0,3–0,7). Listede oran verilmişse senaryo aralığı oran ± 0,2.
+- **Olaylar:** Her sorun bir hata olayı (OTOMATIK, şiddet 2); hata tekrarı ve kaçış ilk soruna bağlanır. Kaçış kaynağı
+  çalışan bildirimidir (güven 0,6). Sorunsuz ama tekrarlı hata → sınıflandırılmamış.
+- **Analiz dönemi:** Verideki son tam takvim ayı (ay kenarlarında 3 gün hoşgörü); tam ay yoksa verinin tamamı (uyarılı).
+  Önceki veri beklenen süre ve yıllık hacim için geçmiş olarak kullanılır.
+- **Ya hepsi ya hiçbiri:** Tek satır hatalıysa hiçbir şey eklenmez; yazma tek işlemdedir (iç içe işlemler SAVEPOINT).
+- **KVKK:** Kullanıcı kodu anonim olmalıdır; AppPulse kişi adlarını maskelemez.

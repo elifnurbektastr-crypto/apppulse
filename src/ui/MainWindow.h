@@ -42,6 +42,7 @@
 #include <optional>
 #include <vector>
 
+class QAction;
 class QComboBox;
 class QDoubleSpinBox;
 class QLabel;
@@ -63,23 +64,45 @@ struct DataIdentity {
     QString applicationName;
     QString sourceName;
     bool simulated = false;
+    // Analiz dönemi [başlangıç, bitiş). Tampon 17c: Veri kaynağına aittir (demo: Kasım 2026;
+    // içe aktarılan veri: verideki son tam ay), bu yüzden kimlikle birlikte değişir.
+    domain::DateTime periodStart = domain::DateTime(2000, 1, 1);
+    domain::DateTime periodEnd = domain::DateTime(2000, 1, 2);
+    bool fullMonthPeriod = true;   // false: veride tam ay yok, dönem verinin tamamı (başlıkta uyarı)
+};
+
+// Tampon 17c: CSV içe aktarmanın sonucu. Başarılıysa identity dolu; değilse errors dolu ve
+// hiçbir şey eklenmemiştir (ya hepsi ya hiçbiri).
+struct ImportOutcome {
+    std::optional<DataIdentity> identity;
+    QStringList errors;     // kullanıcıya gösterilecek ilk hatalar (satır numarasıyla)
+    int totalErrors = 0;    // toplam hata sayısı (gösterilenden fazla olabilir)
+    QString summary;        // "3 deneme, 2 modül, 2 sorun (1'i varsayılanla)"
+};
+
+// Veri kaynağıyla ilgili işler main.cpp'de (kompozisyon kökü) yapılır; pencere yalnızca
+// çağırır. Böylece pencere SQLite'ı, simülatörü ya da CSV okuyucuyu bilmez.
+struct DataSourceActions {
+    std::function<DataIdentity()> regenerateDemo;   // "Demo verisini yeniden oluştur" (boşsa menüde yok)
+    std::function<DataIdentity()> showDemo;         // "Demo verisine dön"
+    // "CSV'den veri yükle": klasör + varsayımları kopyalanacak kurum (panelde o an gösterilen).
+    std::function<ImportOutcome(const QString& folder, std::int64_t copyAssumptionsFrom)> importFolder;
+    QString importStartFolder;   // klasör seçim penceresinin açılacağı yer (data/import)
 };
 
 class MainWindow : public QMainWindow {
     Q_OBJECT
 
 public:
-    // regenerate: "Demo verisini yeniden oluştur" için main.cpp'nin verdiği işlev.
-    // Boşsa menüde bu seçenek gösterilmez. std::function sayesinde pencere,
-    // demo verisinin NASIL oluşturulduğunu (simülatör, SQLite) bilmez.
+    // actions: Demo yenileme, demoya dönme ve CSV içe aktarma için main.cpp'nin verdiği işlevler.
+    // std::function sayesinde pencere, verinin NASIL üretildiğini/okunduğunu bilmez.
     MainWindow(const application::DashboardService& dashboard,
                domain::IAssumptionsRepository& assumptions,
                domain::IIssueRepository& issues,
                domain::IStructureRepository& structure,
                application::EscapeCheckService& escapes,   // Tampon 8: şüpheli kaçış soruları
                DataIdentity identity,
-               domain::DateTime periodStart, domain::DateTime periodEnd,
-               std::function<DataIdentity()> regenerate,
+               DataSourceActions actions,
                QWidget* parent = nullptr);
 
 private:
@@ -93,6 +116,9 @@ private:
 
     // Kullanıcı eylemleri
     void regenerateDemo();
+    void importCsv();            // Tampon 17c: Dosya -> CSV'den veri yükle
+    void returnToDemo();         // Tampon 17c: Dosya -> Demo verisine dön
+    void applyIdentity(DataIdentity identity);   // veri kaynağı değişti: formu, filtreyi ve rakamları yenile
     void changeRootCause(std::int64_t issueId, domain::RootCause cause);
     // Tampon 16c: Varsayımlar kaydedildi -> yeniden hesapla, "önce → sonra" mesajını yaz.
     void showSaveResult(const QStringList& changes, bool hadPrevious);
@@ -110,9 +136,8 @@ private:
     domain::IStructureRepository& structure_;
     application::EscapeCheckService& escapes_;
     DataIdentity identity_;
-    domain::DateTime periodStart_;
-    domain::DateTime periodEnd_;
-    std::function<DataIdentity()> regenerate_;
+    DataSourceActions actions_;
+    QAction* returnToDemoAction_ = nullptr;   // yalnızca içe aktarılan veri gösterilirken açık
 
     // Bileşenler (sahibi Qt ebeveyn zinciri; yukarıdaki nota bakın)
     QLabel* banner_ = nullptr;

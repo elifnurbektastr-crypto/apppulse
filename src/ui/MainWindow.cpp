@@ -62,9 +62,7 @@ using namespace apppulse::domain;
 
 MainWindow::MainWindow(const DashboardService& dashboard, IAssumptionsRepository& assumptions,
                        IIssueRepository& issues, IStructureRepository& structure, EscapeCheckService& escapes,
-                       DataIdentity identity,
-                       DateTime periodStart, DateTime periodEnd, std::function<DataIdentity()> regenerate,
-                       QWidget* parent)
+                       DataIdentity identity, DataSourceActions actions, QWidget* parent)
     : QMainWindow(parent)
     , dashboard_(dashboard)
     , assumptions_(assumptions)
@@ -72,9 +70,7 @@ MainWindow::MainWindow(const DashboardService& dashboard, IAssumptionsRepository
     , structure_(structure)
     , escapes_(escapes)
     , identity_(std::move(identity))
-    , periodStart_(periodStart)
-    , periodEnd_(periodEnd)
-    , regenerate_(std::move(regenerate))
+    , actions_(std::move(actions))
 {
     setWindowTitle(QStringLiteral("AppPulse — Yazılım yatırımı karar destek paneli"));
     resize(1280, 800);
@@ -193,8 +189,20 @@ void MainWindow::buildUi()
 void MainWindow::buildMenu()
 {
     QMenu* fileMenu = menuBar()->addMenu(QStringLiteral("&Dosya"));
-    if (regenerate_) {
-        QAction* regenerate = fileMenu->addAction(QStringLiteral("Demo verisini &yeniden oluştur"));
+    // Tampon 17c: Kendi verini yükle (docs/ICE_AKTARMA.md). Demo verisine dokunulmaz.
+    if (actions_.importFolder) {
+        QAction* importAction = fileMenu->addAction(QStringLiteral("CSV'den veri &yükle…"));
+        importAction->setShortcut(QKeySequence(QStringLiteral("Ctrl+O")));
+        connect(importAction, &QAction::triggered, this, [this] { importCsv(); });
+    }
+    if (actions_.showDemo) {
+        returnToDemoAction_ = fileMenu->addAction(QStringLiteral("&Demo verisine dön"));
+        returnToDemoAction_->setEnabled(!identity_.simulated);
+        connect(returnToDemoAction_, &QAction::triggered, this, [this] { returnToDemo(); });
+    }
+    fileMenu->addSeparator();
+    if (actions_.regenerateDemo) {
+        QAction* regenerate = fileMenu->addAction(QStringLiteral("Demo verisini yeniden &oluştur"));
         connect(regenerate, &QAction::triggered, this, [this] { regenerateDemo(); });
         fileMenu->addSeparator();
     }
@@ -234,9 +242,10 @@ void MainWindow::refresh()
 {
     banner_->setText((identity_.simulated ? QStringLiteral("⚠ SİMÜLE VERİ — ") : QString())
                      + identity_.organizationName + QStringLiteral(" · ") + identity_.applicationName
-                     + QStringLiteral(" · Dönem: ") + formatDate(periodStart_) + QStringLiteral(" – ")
-                     + formatDate(periodEnd_.plusMinutes(-1)) + QStringLiteral(" · Kaynak: ")
-                     + identity_.sourceName);
+                     + QStringLiteral(" · Dönem: ") + formatDate(identity_.periodStart) + QStringLiteral(" – ")
+                     + formatDate(identity_.periodEnd.plusMinutes(-1))
+                     + (identity_.fullMonthPeriod ? QString() : QStringLiteral(" (⚠ veride tam ay yok: verinin tamamı)"))
+                     + QStringLiteral(" · Kaynak: ") + identity_.sourceName);
 
     const std::optional<Assumptions> assumptions = assumptions_.findByOrganization(identity_.organizationId);
     if (!assumptions.has_value()) {
@@ -253,7 +262,7 @@ void MainWindow::refresh()
     try {
         QApplication::setOverrideCursor(Qt::WaitCursor);
         const auto order = static_cast<PriorityOrder>(sortOrder_->currentData().toInt());
-        view = dashboard_.build(identity_.applicationId, moduleId, periodStart_, periodEnd_, *assumptions, order);
+        view = dashboard_.build(identity_.applicationId, moduleId, identity_.periodStart, identity_.periodEnd, *assumptions, order);
         QApplication::restoreOverrideCursor();
     } catch (const std::exception& e) {
         QApplication::restoreOverrideCursor();
@@ -302,25 +311,93 @@ void MainWindow::regenerateDemo()
     const auto answer = QMessageBox::question(
         this, QStringLiteral("Demo verisi"),
         QStringLiteral("Tüm veriler silinip demo verisi yeniden oluşturulacak "
-                       "(varsayımlardaki değişiklikler de sıfırlanır). Devam edilsin mi?"));
+                       "(varsayımlardaki değişiklikler ve içe aktarılan veriler de silinir). Devam edilsin mi?"));
     if (answer != QMessageBox::Yes) {
         return;
     }
+    DataIdentity identity;
     try {
         QApplication::setOverrideCursor(Qt::WaitCursor);
-        identity_ = regenerate_();
+        identity = actions_.regenerateDemo();
         QApplication::restoreOverrideCursor();
     } catch (const std::exception& e) {
         QApplication::restoreOverrideCursor();
         showError(QStringLiteral("Demo verisi oluşturulamadı"), QString::fromUtf8(e.what()));
         return;
     }
-    // Yeni demo: kurum/uygulama kimlikleri değişebilir; filtre "Tüm modüller"e döner.
+    applyIdentity(std::move(identity));
+}
+
+void MainWindow::applyIdentity(DataIdentity identity)
+{
+    // Yeni veri kaynağı: kurum/uygulama kimlikleri ve dönem değişir; filtre "Tüm modüller"e döner.
+    identity_ = std::move(identity);
     assumptionsPanel_->setContext(identity_.organizationId, identity_.applicationId);
     reloadModules();
     assumptionsPanel_->setSelectedModule(std::nullopt, std::string());
     assumptionsPanel_->loadFromStore();
+    if (returnToDemoAction_ != nullptr) {
+        returnToDemoAction_->setEnabled(!identity_.simulated);
+    }
     refresh();
+}
+
+void MainWindow::importCsv()
+{
+    const QString folder = QFileDialog::getExistingDirectory(
+        this, QStringLiteral("CSV klasörünü seç (denemeler.csv ve isteğe bağlı sorunlar.csv)"),
+        actions_.importStartFolder);
+    if (folder.isEmpty()) {
+        statusBar()->showMessage(QStringLiteral("İçe aktarma iptal edildi."), 5000);
+        return;
+    }
+    ImportOutcome outcome;
+    try {
+        QApplication::setOverrideCursor(Qt::WaitCursor);
+        outcome = actions_.importFolder(folder, identity_.organizationId);
+        QApplication::restoreOverrideCursor();
+    } catch (const std::exception& e) {
+        QApplication::restoreOverrideCursor();
+        showError(QStringLiteral("İçe aktarılamadı"), QString::fromUtf8(e.what()));
+        return;
+    }
+    if (!outcome.identity.has_value()) {
+        // Karar 5: ya hepsi ya hiçbiri. Hatalar satır numarasıyla; fazlası sayıyla belirtilir.
+        QString text = QStringLiteral("Hiçbir şey eklenmedi. Dosyalarda %1 hata var:\n\n").arg(outcome.totalErrors)
+                     + outcome.errors.join(QStringLiteral("\n"));
+        if (outcome.totalErrors > outcome.errors.size()) {
+            text += QStringLiteral("\n… ve %1 hata daha.").arg(outcome.totalErrors - outcome.errors.size());
+        }
+        text += QStringLiteral("\n\nBiçim: docs/ICE_AKTARMA.md");
+        QMessageBox::warning(this, QStringLiteral("İçe aktarma: hatalı veri"), text);
+        return;
+    }
+    applyIdentity(*outcome.identity);
+    statusBar()->showMessage(QStringLiteral("İçe aktarıldı: %1. Dönem: %2 – %3.")
+                                 .arg(outcome.summary, formatDate(identity_.periodStart),
+                                      formatDate(identity_.periodEnd.plusMinutes(-1))));
+    QMessageBox::information(
+        this, QStringLiteral("İçe aktarıldı"),
+        QStringLiteral("%1\n\nKurum: %2\nAnaliz dönemi: %3 – %4%5\n\n"
+                       "Varsayımlar (saatlik maliyet, katsayılar) önceki kurumdan kopyalandı; yatırım tutarı boş. "
+                       "Varsayımlar bölümünden değiştirebilirsiniz.\n\n"
+                       "KVKK: \"kullanici_kodu\" kişi adı değil, anonim bir kod olmalı; AppPulse adları maskelemez.\n"
+                       "Demo verisine dönmek için: Dosya → Demo verisine dön.")
+            .arg(outcome.summary, identity_.organizationName, formatDate(identity_.periodStart),
+                 formatDate(identity_.periodEnd.plusMinutes(-1)),
+                 identity_.fullMonthPeriod ? QString()
+                                           : QStringLiteral(" (veride tam ay yok: verinin tamamı kullanıldı)")));
+}
+
+void MainWindow::returnToDemo()
+{
+    try {
+        applyIdentity(actions_.showDemo());
+    } catch (const std::exception& e) {
+        showError(QStringLiteral("Demo verisi bulunamadı"), QString::fromUtf8(e.what()));
+        return;
+    }
+    statusBar()->showMessage(QStringLiteral("Demo verisine dönüldü. İçe aktarılan veri veritabanında duruyor."));
 }
 
 void MainWindow::changeRootCause(std::int64_t issueId, RootCause cause)
@@ -367,7 +444,7 @@ void MainWindow::exportPriorityCsv()
 
     // Önerilen yer: Belgeler klasörü + "apppulse_oncelik_<başlangıç>_<son gün>.csv".
     const QString suggested = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) + QLatin1Char('/')
-                            + toQString(suggestedCsvFileName(periodStart_, periodEnd_));
+                            + toQString(suggestedCsvFileName(identity_.periodStart, identity_.periodEnd));
     const QString path = QFileDialog::getSaveFileName(this, QStringLiteral("Öncelik listesini CSV olarak dışa aktar"),
                                                       suggested, QStringLiteral("CSV dosyası (*.csv)"));
     if (path.isEmpty()) {
@@ -381,8 +458,8 @@ void MainWindow::exportPriorityCsv()
     context.applicationName = identity_.applicationName.toStdString();
     context.sourceName = identity_.sourceName.toStdString();
     context.simulated = identity_.simulated;
-    context.periodStart = periodStart_;
-    context.periodEnd = periodEnd_;
+    context.periodStart = identity_.periodStart;
+    context.periodEnd = identity_.periodEnd;
     context.moduleFilter = moduleFilter_->currentText().toStdString();
     context.sortOrder = sortOrder_->currentText().toStdString();
     context.assumptions = *lastAssumptions_;

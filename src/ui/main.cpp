@@ -17,6 +17,8 @@
 #include "application/MedianBaselineCalculator.h"
 #include "application/NetBenefitStrategy.h"
 #include "application/TimeBasedCostCalculator.h"
+#include "infrastructure/CsvImport.h"
+#include "infrastructure/CsvImporter.h"
 #include "infrastructure/DemoScenario.h"
 #include "infrastructure/SqliteAssumptionsRepository.h"
 #include "infrastructure/SqliteDatabase.h"
@@ -30,11 +32,14 @@
 #include "ui/UiText.h"
 
 #include <QApplication>
+#include <QDir>
+#include <QFileInfo>
 #include <QMessageBox>
 #include <QStyle>
 #include <QStyleHints>
 
 #include <exception>
+#include <filesystem>
 
 using namespace apppulse;
 using namespace apppulse::application;
@@ -50,8 +55,48 @@ ui::DataIdentity toIdentity(const DemoSummary& demo)
     identity.organizationName = ui::toQString(demo.organizationName);
     identity.applicationName = ui::toQString(demo.applicationName);
     identity.sourceName = ui::toQString(demo.sourceName);
-    identity.simulated = true;   // bu sürümde tek veri kaynağı simülatör
+    identity.simulated = true;
+    identity.periodStart = kDemoAnalysisStart;
+    identity.periodEnd = kDemoAnalysisEnd;
     return identity;
+}
+
+// Tampon 17c: CSV klasörünü oku, denetle, yeni kurum olarak yaz. Hata varsa hiçbir şey eklenmez.
+constexpr int kShownImportErrors = 20;   // karar 5: ilk 20 hata gösterilir
+
+ui::ImportOutcome importCsvFolder(SqliteDatabase& database, const QString& folder, std::int64_t copyAssumptionsFrom)
+{
+    ui::ImportOutcome outcome;
+    // Windows'ta Türkçe karakterli klasör adları: std::filesystem::path geniş karakterle kurulur.
+    const std::filesystem::path path(QDir::toNativeSeparators(folder).toStdWString());
+    const ImportData data = readImportFolder(path);
+    if (!data.ok()) {
+        outcome.totalErrors = static_cast<int>(data.errors.size());
+        for (std::size_t i = 0; i < data.errors.size() && i < static_cast<std::size_t>(kShownImportErrors); ++i) {
+            outcome.errors << ui::toQString(data.errors[i].toString());
+        }
+        return outcome;
+    }
+    const QString sourceName = QFileInfo(folder).fileName();
+    const ImportSummary summary = importIntoDatabase(database, data, sourceName.toStdString(), copyAssumptionsFrom);
+
+    ui::DataIdentity identity;
+    identity.organizationId = summary.organizationId;
+    identity.applicationId = summary.applicationId;
+    identity.organizationName = ui::toQString(summary.organizationName);
+    identity.applicationName = ui::toQString(summary.applicationName);
+    identity.sourceName = QStringLiteral("CSV (%1)").arg(sourceName);
+    identity.simulated = false;
+    identity.periodStart = summary.period.start;
+    identity.periodEnd = summary.period.end;
+    identity.fullMonthPeriod = summary.period.fullMonth;
+    outcome.identity = identity;
+    outcome.summary = QStringLiteral("%1 deneme, %2 modül, %3 sorun").arg(summary.attemptCount).arg(summary.moduleCount)
+                          .arg(summary.issueCount)
+                    + (summary.defaultedIssueCount > 0
+                           ? QStringLiteral(" (%1'i sorunlar.csv'de yok: varsayılanla)").arg(summary.defaultedIssueCount)
+                           : QString());
+    return outcome;
 }
 
 } // namespace
@@ -77,7 +122,7 @@ int main(int argc, char* argv[])
         SqliteDatabase database(databasePath);
 
         QApplication::setOverrideCursor(Qt::WaitCursor);   // ilk açılışta demo kurulumu birkaç saniye sürer
-        const DemoSummary demo = openOrCreateDemo(database, APPPULSE_SCHEMA_PATH);
+        DemoSummary demo = openOrCreateDemo(database, APPPULSE_SCHEMA_PATH);   // demo yenilenince güncellenir
         QApplication::restoreOverrideCursor();
 
         // --- Kompozisyon kökü -------------------------------------------------------
@@ -101,9 +146,21 @@ int main(int argc, char* argv[])
         SqliteEscapeCheckRepository escapeChecks(database);
         EscapeCheckService escapes(attempts, baselineCalculator, escapeChecks);
 
-        ui::MainWindow window(dashboard, assumptions, issues, structure, escapes, toIdentity(demo), kDemoAnalysisStart,
-                              kDemoAnalysisEnd,
-                              [&database] { return toIdentity(recreateDemo(database)); });
+        ui::DataSourceActions actions;
+        actions.regenerateDemo = [&database, &demo] {
+            demo = recreateDemo(database);
+            return toIdentity(demo);
+        };
+        actions.showDemo = [&demo] { return toIdentity(demo); };
+        actions.importFolder = [&database](const QString& folder, std::int64_t copyFrom) {
+            return importCsvFolder(database, folder, copyFrom);
+        };
+        // Klasör seçimi data/import'ta açılsın (yoksa data/): kendi verin burada, depoya girmez.
+        const QString dataFolder = QFileInfo(QStringLiteral(APPPULSE_SCHEMA_PATH)).absolutePath();
+        actions.importStartFolder =
+            QDir(dataFolder + QStringLiteral("/import")).exists() ? dataFolder + QStringLiteral("/import") : dataFolder;
+
+        ui::MainWindow window(dashboard, assumptions, issues, structure, escapes, toIdentity(demo), std::move(actions));
         window.show();
         return app.exec();   // olay döngüsü: pencere kapanana kadar burada beklenir
     } catch (const std::exception& e) {

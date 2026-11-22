@@ -247,6 +247,19 @@ classDiagram
     IEscapeCheckRepository <|.. SqliteEscapeCheckRepository
     note for SqliteEscapeCheckRepository "Cevap + olay degisikligi tek transaction"
 
+    class CsvImport {
+        <<dosya okuyucu>>
+        +parseImport() ImportData
+        +readImportFolder() ImportData
+    }
+    class CsvImporter {
+        +importIntoDatabase() ImportSummary
+    }
+    note for CsvImporter "Tek dis transaction; ic depolar SAVEPOINT acar"
+    CsvImporter ..> CsvImport
+    CsvImporter ..> SqliteTransaction
+    CsvImporter ..> SqliteStructureRepository
+    CsvImporter ..> SqliteTaskAttemptRepository
     SqliteTaskAttemptRepository ..> SqliteTransaction
     SqliteAssumptionsRepository ..> SqliteTransaction
     SqliteStatement ..> SqliteDatabase

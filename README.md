@@ -35,8 +35,9 @@ bırakıp başka araca (Excel vb.) kaçtığını görünür yapar ve **hangi d�
 | Düzeltme — S4 | Yıllıklandırma iş hacmine göre (elle yıllık işlem sayısı > son 365 gün > geçmiş ortalaması), "dönem tipik olmayabilir" uyarısı | ✅ Tamam |
 | Yeniden düzenleme — MainWindow | 1.284 satırlık pencere, ekran bölümü başına bir sınıfa bölündü (IDashboardView, Qt sinyalleri); görünüm piksel piksel aynı | ✅ Tamam |
 | Düzeltme — S3 | Eşiğin altında kalan hafif yavaşlama, kontrol "atama düşük" dediğinde karşılaştırmalı tahminle eklenir | ✅ Tamam |
+| CSV içe aktarma | Kendi verini `denemeler.csv` (+ isteğe bağlı `sorunlar.csv`) ile yükle; yeni kurum, son tam ay, ya hepsi ya hiçbiri (`docs/ICE_AKTARMA.md`) | ✅ Tamam |
 
-401 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
+429 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
 
 **Demonun ana mesajları:**
 1. **En pahalı sorun en öncelikli olan değildir.** Demo verisinde "Stok kaydında zaman aşımı" yıllık kaybı en yüksek
@@ -99,6 +100,9 @@ ctest --test-dir build -C Debug --output-on-failure
 | **Doğrulama deneyi** | `build\src\validation\Debug\apppulse_validation.exe [tohum]` | Gerçek kaybı bilinen 5 senaryoyu üretip AppPulse'un bulduğuyla karşılaştırır. Sonuçlar ve yorumlar: [`docs/DOGRULAMA.md`](docs/DOGRULAMA.md). |
 
 Panelde denenebilecekler:
+- **Kendi verini yükle:** Dosya → CSV'den veri yükle… (Ctrl+O) → `data/import/ornek` klasörünü seç. 900 deneme
+  "CSV: ornek" adlı yeni bir kurum olarak eklenir, dönem otomatik Ekim 2026 olur; demo verisine dokunulmaz. Dosya →
+  Demo verisine dön ile geri dönülür. Biçim ve kurallar: [`docs/ICE_AKTARMA.md`](docs/ICE_AKTARMA.md).
 - **Varsayımları değiştir:** Saatlik maliyeti 300'den 450'ye çıkar → kaydetmeden önce turuncu "Kaydedilmemiş
   değişiklik var" uyarısı çıkar → "Kaydet ve yeniden hesapla" → tüm TL'ler 1,5 katına çıkar ve durum çubuğu ne
   değiştiğini yazar ("saatlik maliyet 300 → 450 TL/saat. Yıllık kayıp … → …"). Değişiklik yoksa "Değişiklik yok" der.
@@ -143,7 +147,8 @@ Panelde denenebilecekler:
 apppulse/
 ├─ CMakeLists.txt
 ├─ data/schema.sql          SQLite şeması (tek kaynak)
-├─ docs/                    VARSAYIMLAR.md, SINIF_DIYAGRAMI.md
+├─ data/import/ornek/       Örnek içe aktarma verisi (kendi verin data/import/ altında, depoya girmez)
+├─ docs/                    VARSAYIMLAR.md, DOGRULAMA.md, ICE_AKTARMA.md, SINIF_DIYAGRAMI.md
 ├─ src/
 │  ├─ domain/               Saf C++: varlıklar, olaylar, enum'lar, repository ARAYÜZLERİ
 │  ├─ application/          Hesaplar: beklenen süre, kayıp, TL, öncelik, panel verisi
@@ -200,5 +205,6 @@ Her sınıfın başında "bu neden böyle? / alternatif" notları vardır.
 - [`docs/VARSAYIMLAR.md`](docs/VARSAYIMLAR.md) — rakamların dayandığı tüm varsayımlar ve bilinen sınırlar
 - [`docs/DOGRULAMA.md`](docs/DOGRULAMA.md) — yöntemin gerçek kaybı bilinen senaryolarla sınanması: nerede doğru,
   nerede yanılıyor, karşılaştırmalı kontrol neyi yakalıyor
+- [`docs/ICE_AKTARMA.md`](docs/ICE_AKTARMA.md) — kendi verini CSV ile yükleme: dosya biçimi, denetim, dönem, sınırlar
 - [`docs/SINIF_DIYAGRAMI.md`](docs/SINIF_DIYAGRAMI.md) — koddaki güncel sınıf diyagramı ve özetteki diyagramdan farklar
 - [`data/schema.sql`](data/schema.sql) — veritabanı şeması

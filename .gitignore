@@ -25,3 +25,7 @@ graphify-out/
 # Kuralların kendisi CLAUDE.md'de ve depoda. Başka makinede: graphify claude install
 .claude/settings.json
 .claude/settings.local.json
+
+# Tampon 17c: Kullanıcının kendi CSV verisi (docs/ICE_AKTARMA.md) depoya girmez; yalnızca örnek klasörü girer.
+data/import/*
+!data/import/ornek/

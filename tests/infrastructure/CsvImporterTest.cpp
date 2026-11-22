@@ -23,6 +23,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <filesystem>
 #include <sstream>
 
 using namespace apppulse::application;
@@ -219,4 +220,23 @@ TEST_F(CsvImporterTest, ImportedDataFlowsThroughTheWholeCalculation)
     EXPECT_GT(view.priorities[0].item.annualizedWeightedLossTl, 0.0);
     // Kasım'da 21 iş günü × 1 hatalı deneme × 15 dk = 315 dk (beklenen süre: temizlerin medyanı 10 dk).
     EXPECT_NEAR(315.0 / 60.0, view.periodLostHours, 1e-9);
+}
+
+TEST_F(CsvImporterTest, CommittedExampleFolderImports)
+{
+    // data/import/ornek (depoda, docs/ICE_AKTARMA.md): Örnek bozulursa bu test kırılır.
+    // 14 Eylül – 20 Kasım 2026 iş günleri -> son tam ay Ekim. "Yazdırma hatası" sorunlar.csv'de
+    // bilerek yok (varsayılanla oluşturulur).
+    const std::filesystem::path folder =
+        std::filesystem::path(APPPULSE_SCHEMA_PATH).parent_path() / "import" / "ornek";
+    const ImportData data = readImportFolder(folder);
+    ASSERT_TRUE(data.ok()) << data.errors.front().toString();
+    const ImportSummary s = importIntoDatabase(db_, data, "ornek", demo_.organizationId);
+    EXPECT_EQ(900u, s.attemptCount);
+    EXPECT_EQ(2u, s.moduleCount);
+    EXPECT_EQ(4u, s.issueCount);
+    EXPECT_EQ(1u, s.defaultedIssueCount);
+    EXPECT_EQ(DateTime(2026, 10, 1), s.period.start);
+    EXPECT_EQ(DateTime(2026, 11, 1), s.period.end);
+    EXPECT_TRUE(s.period.fullMonth);
 }
