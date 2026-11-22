@@ -57,4 +57,6 @@ target_sources(apppulse_core PRIVATE
     EscapeCheckService.cpp
     ComparativeCheck.h
     ComparativeCheck.cpp
+    AssumptionChanges.h
+    AssumptionChanges.cpp
 )
