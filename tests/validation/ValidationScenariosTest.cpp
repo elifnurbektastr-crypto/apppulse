@@ -70,20 +70,22 @@ TEST(MethodValidationTest, S1bCollectingWorkUnitsShrinksTheBiasButDoesNotRemoveI
     EXPECT_LT(after.relativeError, 0.5);
 }
 
-TEST(MethodValidationTest, S2EqualSplitChargesAnIssueWithoutEffect)
+TEST(MethodValidationTest, S2SoloEffectsSeparateCoOccurringIssues)
 {
-    // BİLİNEN SINIR: B hiç yavaşlatmaz ama A ile birlikte görüldüğü için kaybın bir kısmı ona
-    // yazılır; A eksik kalır. Kontrol ikisine de "atama düşük" der: bir şeylerin yanlış
-    // olduğunu sezer ama B için yönü yanlıştır (gerçekte B'nin kaybı 0).
+    // DÜZELTİLDİ (Tampon 13): Eskiden kayıp olaylara eşit bölünüyordu; etkisiz B yılda ~20.500 TL
+    // alıyor, A %39 eksik kalıyordu. Artık kayıp sorunların TEK BAŞINA etkisine göre
+    // paylaştırılır: B tek başına görüldüğü denemelerde yavaşlatmadığı için pay almaz.
+    // Bu, S2 verisinde A ve B'nin bazen AYRI görülmesi sayesinde mümkün; hep birlikte
+    // görülselerdi ayrılamazlardı (bkz. ElleTestDataTest, B bölümü).
     const ScenarioResult& s = scenario("S2");
     ASSERT_EQ(2u, s.issues.size());
     const IssueComparison& a = s.issues[0];
     const IssueComparison& b = s.issues[1];
-    EXPECT_LT(a.relativeError, -0.2);
+    EXPECT_LT(std::abs(a.relativeError), 0.05);
     EXPECT_DOUBLE_EQ(0.0, b.trueMinutes);
-    EXPECT_GT(b.measuredMinutes, 100.0);
-    EXPECT_EQ(Consistency::AssignmentLow, a.consistency);
-    EXPECT_EQ(Consistency::AssignmentLow, b.consistency);
+    EXPECT_LT(b.measuredMinutes, 1.0);
+    EXPECT_EQ(Consistency::Consistent, a.consistency);
+    EXPECT_TRUE(s.rankingPreserved);
 }
 
 TEST(MethodValidationTest, S3MildSlowdownIsMissedButTheCheckCatchesIt)

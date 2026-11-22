@@ -31,8 +31,16 @@ struct LossTotals {
     double costTl = 0.0;                     // ağırlıksız TL (dönem içi)
     double weightedCostTl = 0.0;             // güven ağırlıklı TL (dönem içi)
     double annualizedWeightedCostTl = 0.0;   // ağırlıklı TL × 365 / gün
+    // Tampon 13 (S2): ölçülen dakikaların, birlikte görülen sorunlar ayrıştırılamadığı için
+    // EŞİT bölmeyle bulunan kısmı (measuredMinutes'ın içinde).
+    double unseparatedMinutes = 0.0;
 
     double totalMinutes() const { return measuredMinutes + estimatedMinutes; }
+
+    // Karar 4: Ölçülen kaybın yarısından fazlası eşit bölmeyle bulunduysa sorunun kaybı
+    // "ayrıştırılamadı (birlikte görülüyor)" sayılır. Neden yarı? Küçük bir kısmı eşit bölmeyle
+    // gelen bir sorunun rakamı hâlâ büyük ölçüde kendi tek başına etkisine dayanır.
+    bool mostlyUnseparated() const { return unseparatedMinutes > 0.5 * measuredMinutes; }
 };
 
 struct IssueLoss {

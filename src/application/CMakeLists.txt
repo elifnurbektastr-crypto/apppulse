@@ -23,6 +23,8 @@ target_sources(apppulse_core PRIVATE
     ICostCalculator.h
     TimeBasedCostCalculator.h
     TimeBasedCostCalculator.cpp
+    IssueEffects.h
+    IssueEffects.cpp
     LossAllocation.h
     LossAllocation.cpp
     ModuleLossReport.h

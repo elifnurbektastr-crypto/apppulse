@@ -208,3 +208,86 @@ TEST(AnalyticsServiceTest, InvalidPeriodIsRejected)
     EXPECT_THROW(service.analyzeModule(1, kPeriodEnd, kPeriodStart, kAssumptions), DomainError);
     EXPECT_THROW(service.analyzeModule(1, kPeriodStart, kPeriodStart, kAssumptions), DomainError);
 }
+
+// --- Tampon 13 (S2): birlikte görülen sorunlar ------------------------------------------------
+
+namespace {
+
+void addIssueFriction(TaskAttempt& attempt, std::int64_t issueId)
+{
+    auto event = std::make_unique<FrictionEvent>(apppulse::testing::kTestStart, DataSource::Otomatik,
+                                                 FrictionKind::Hata);
+    event->setIssueId(issueId);
+    attempt.addEvent(std::move(event));
+}
+
+const IssueLoss& issueById(const ModuleLossReport& report, std::int64_t id)
+{
+    for (const IssueLoss& issue : report.issues) {
+        if (issue.issueId == id) {
+            return issue;
+        }
+    }
+    throw std::runtime_error("rapor sorunu yok");
+}
+
+} // namespace
+
+TEST(AnalyticsServiceTest, CoOccurringLossFollowsTheSoloEffects)
+{
+    // Beklenen 12 dk (eşik 15,96). A (#1) tek başına 5 kez 22 dk -> 10 dk etki;
+    // B (#2) tek başına 5 kez 12 dk -> yavaş değil, etki 0. Birlikte bir deneme 22 dk:
+    // 10 dk kaybın tamamı A'ya. Eski kuralda 5 + 5 olurdu.
+    const FakeTaskAttemptRepository repository([] {
+        std::vector<TaskAttempt> attempts;
+        for (int i = 0; i < 5; ++i) {
+            TaskAttempt a = makeAttempt(22.0);
+            addIssueFriction(a, 1);
+            attempts.push_back(std::move(a));
+            TaskAttempt b = makeAttempt(12.0);
+            addIssueFriction(b, 2);
+            attempts.push_back(std::move(b));
+        }
+        TaskAttempt both = makeAttempt(22.0);
+        addIssueFriction(both, 1);
+        addIssueFriction(both, 2);
+        attempts.push_back(std::move(both));
+        return attempts;
+    });
+    const FixedBaselineCalculator baseline({{"stok_guncelleme", 12.0}});
+    const TimeBasedCostCalculator cost;
+    const ModuleLossReport report =
+        AnalyticsService(repository, baseline, cost).analyzeModule(1, kPeriodStart, kPeriodEnd, kAssumptions);
+
+    const IssueLoss& a = issueById(report, 1);
+    EXPECT_DOUBLE_EQ(60.0, a.totals.measuredMinutes);   // 5 × 10 tek başına + 10 birlikte
+    EXPECT_DOUBLE_EQ(0.0, a.totals.unseparatedMinutes);
+    EXPECT_FALSE(a.totals.mostlyUnseparated());
+    EXPECT_TRUE(std::none_of(report.issues.begin(), report.issues.end(),
+                             [](const IssueLoss& i) { return i.issueId == 2; }));   // B pay almaz
+}
+
+TEST(AnalyticsServiceTest, AlwaysCoOccurringIssuesAreMarkedUnseparated)
+{
+    // A ve B hep birlikte: hiçbirinin tek başına etkisi yok -> eşit bölme, işaretli.
+    const FakeTaskAttemptRepository repository([] {
+        std::vector<TaskAttempt> attempts;
+        for (int i = 0; i < 4; ++i) {
+            TaskAttempt both = makeAttempt(22.0);
+            addIssueFriction(both, 1);
+            addIssueFriction(both, 2);
+            attempts.push_back(std::move(both));
+        }
+        return attempts;
+    });
+    const FixedBaselineCalculator baseline({{"stok_guncelleme", 12.0}});
+    const TimeBasedCostCalculator cost;
+    const ModuleLossReport report =
+        AnalyticsService(repository, baseline, cost).analyzeModule(1, kPeriodStart, kPeriodEnd, kAssumptions);
+
+    ASSERT_EQ(2u, report.issues.size());
+    for (const IssueLoss& issue : report.issues) {
+        EXPECT_DOUBLE_EQ(20.0, issue.totals.measuredMinutes);   // 4 × 10 / 2
+        EXPECT_TRUE(issue.totals.mostlyUnseparated());
+    }
+}

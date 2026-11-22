@@ -7,8 +7,9 @@
 //   B bölümü (dosyada yorum satırı): Etkisiz bir B sorunu aynı 4 hatalı denemede olay üretir.
 //             Test bu satırların yorum işaretini kaldırıp çalıştırır.
 //
-// B testi S2'nin (docs/DOGRULAMA.md) şu anki davranışını belgeler: Eşit bölme 60 dk'yı
-// A ve B'ye 30'ar dk böler; etkisiz B "ÖNERİLİR" olur, gerçek sorun A "önerilmez" düşer.
+// B testi S2'nin (docs/DOGRULAMA.md) bir sınırını belgeler: A ile B hep birlikte görüldüğü
+// için tek başına etkileri ölçülemez; eşit bölme 60 dk'yı 30'ar dk böler ve paylar
+// "ayrıştırılamadı" diye işaretlenir (Tampon 13).
 // S2 düzeltmesinden SONRA bu test bilerek değiştirilecek (önce/sonra karşılaştırması).
 
 #include "application/AnalyticsService.h"
@@ -160,10 +161,13 @@ TEST(ElleTestDataTest, SectionAMatchesTheHandCalculation)
     EXPECT_NEAR(7.3, a.item.payback.months, 0.05);                // 1.000 / (1.642,5 / 12)
 }
 
-TEST(ElleTestDataTest, SectionBShowsTheEqualSplitProblemBeforeTheS2Fix)
+TEST(ElleTestDataTest, SectionBCannotBeSeparatedBecauseTheIssuesAlwaysCoOccur)
 {
-    // S2 DÜZELTMESİNDEN ÖNCEKİ DAVRANIŞ (bilerek belgeleniyor): Etkisiz B, A'nın kaybının
-    // yarısını alır ve ucuz çözümü yüzünden "ÖNERİLİR" olur; gerçek sorun A "önerilmez" düşer.
+    // S2 düzeltmesinden (Tampon 13) SONRA da rakamlar aynı: A ve B bu veride HEP birlikte
+    // görülüyor, hiçbirinin tek başına etkisi ölçülemiyor. Hiçbir yöntem bu veriden hangisinin
+    // suçlu olduğunu ayıramaz; kural eşit bölmeye düşer (karar 4). Etkisiz B yine "ÖNERİLİR",
+    // A "önerilmez" görünür; fark şu ki iki sorunun kaybı artık "ayrıştırılamadı" diye
+    // işaretli (13b'de panelde ve öneride uyarı olarak gösterilir).
     SqliteDatabase db = createSchemaDatabase();
     const DemoSummary demo = seedDemoScenario(db);
     db.execute(sectionA());

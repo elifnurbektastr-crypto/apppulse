@@ -50,6 +50,7 @@ add_executable(apppulse_tests
     application/BaselineCalculatorTest.cpp
     application/LossCalculatorTest.cpp
     application/CostAndAllocationTest.cpp
+    application/IssueEffectsTest.cpp
     application/AnalyticsServiceTest.cpp
     application/ImprovementPlannerTest.cpp
     infrastructure/SimulatorAdapterTest.cpp

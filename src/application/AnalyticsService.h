@@ -7,7 +7,8 @@
 //   1. Modülün TÜM denemelerini depodan al (baseline için geçmişin tamamı).
 //   2. Dönemde başlayan denemelerin iş türleri için beklenen süreyi
 //      iş türü başına BİR KEZ hesapla (IBaselineCalculator).
-//   3. Dönemdeki her deneme için: kayıp (calculateAttemptLoss) ->
+//   3. Dönemdeki her deneme için kayıp (calculateAttemptLoss); sonra sorunların tek
+//      başına etkisi (estimateIssueEffects, Tampon 13); sonra her deneme için
 //      dağıtma (allocateLoss) -> TL (ICostCalculator).
 //   4. Sorun bazında ve toplamda topla, yıllıklandır, en pahalıdan sırala.
 //

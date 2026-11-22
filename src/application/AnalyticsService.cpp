@@ -1,5 +1,6 @@
 #include "application/AnalyticsService.h"
 
+#include "application/IssueEffects.h"
 #include "application/LossAllocation.h"
 #include "application/LossCalculator.h"
 #include "application/SizeBands.h"
@@ -26,6 +27,9 @@ void addShare(LossTotals& totals, const LossShare& share, const ICostCalculator&
 {
     if (share.basis == LossBasis::Measured) {
         totals.measuredMinutes += share.minutes;
+        if (share.unseparated) {
+            totals.unseparatedMinutes += share.minutes;
+        }
     } else {
         totals.estimatedMinutes += share.minutes;
     }
@@ -83,8 +87,9 @@ ModuleLossReport AnalyticsService::analyzeModule(std::int64_t moduleId, const Da
         report.baselines.push_back({taskType, expected});
     }
 
-    // 3) Deneme deneme: kayıp -> dağıtma -> TL
-    std::map<std::int64_t, LossTotals> byIssue;
+    // 3a) Deneme deneme kayıp (her deneme bir kez).
+    std::vector<MeasuredAttempt> measured;
+    measured.reserve(inPeriod.size());
     for (const TaskAttempt* attempt : inPeriod) {
         ++report.attemptCount;
         // Beklenen süre DENEME başına: büyüklüğü biliniyorsa kendi grubunun medyanı (Tampon 12),
@@ -101,8 +106,17 @@ ModuleLossReport AnalyticsService::analyzeModule(std::int64_t moduleId, const Da
         case LossBasis::Estimated: ++report.estimatedAttemptCount; break;
         case LossBasis::NotSlow:   break;
         }
+        measured.push_back({attempt, loss});
+    }
 
-        for (const LossShare& share : allocateLoss(*attempt, loss, assumptions)) {
+    // 3b) Tampon 13 (S2): Her sorunun tek başına etkisi, aynı dönemin denemelerinden.
+    // Dağıtmadan ÖNCE bütün dönem gerekir; bu yüzden kayıp ve dağıtma iki ayrı tur.
+    const IssueEffects effects = estimateIssueEffects(measured);
+
+    // 3c) Dağıtma -> TL
+    std::map<std::int64_t, LossTotals> byIssue;
+    for (const MeasuredAttempt& item : measured) {
+        for (const LossShare& share : allocateLoss(*item.attempt, item.loss, assumptions, effects)) {
             LossTotals& target = share.issueId.has_value() ? byIssue[*share.issueId]
                                                            : report.unclassified;
             addShare(target, share, costCalculator_, assumptions);
