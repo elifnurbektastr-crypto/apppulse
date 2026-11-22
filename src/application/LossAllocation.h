@@ -17,6 +17,18 @@
 //
 //   Kayıp 0 ise (yavaş değil, aykırı, olaysız tahmin) pay üretilmez.
 //
+//   Tampon 8 (onaylı istisna, VARSAYIMLAR Bölüm 5):
+//     - ŞÜPHELİ kaçış olayları (SUPHELI_KACIS) eşit bölmeye KATILMAZ: Bunlar bir
+//       varsayımdır; ölçülen süre gözlenen olaylara ait kalır. (Katılsalardı, düşük
+//       katsayıları yüzünden şüphe eklemek kaybı AZALTIRDI.)
+//     - TERK edilen denemedeki kaçış olayları (şüpheli ya da teyitli) ölçülen kaybın
+//       ÜSTÜNE eklenir: Kendi dakikası, kendi kaynağının katsayısıyla. Bu süre sistem
+//       dışında geçtiği için ölçülen sürenin içinde değildir. Ölçüm değil bildirim/tahmin
+//       olduğu için dayanağı Estimated'dır. ("Olaylar kaybı açıklar, üstüne eklenmez"
+//       kuralının tek, bilinçli istisnası.)
+//     - Başka yolda tamamlanan denemelerde Excel süresi ölçülen sürenin İÇİNDEDİR;
+//       oradaki kaçışlar eskisi gibi eşit bölmeye katılır.
+//
 // Neden kalanı bilinen sorunlara değil de "sınıflandırılmamış"a veriyoruz?
 //   Temkinli seçim: Sorunu belirsiz kaybı bilinen sorunlara yüklemek onları
 //   olduğundan pahalı gösterir ve yanlış önceliklendirmeye yol açar.
@@ -40,6 +52,9 @@ struct LossShare {
     std::optional<std::int64_t> issueId;   // boş = sınıflandırılmamış
     double minutes = 0.0;
     domain::DataSource source = domain::DataSource::Otomatik;
+    // Bu payın dayanağı: Genelde denemenin dayanağıyla aynıdır; sistem dışı kaçış
+    // süresi (Tampon 8) ölçülen bir denemede de Estimated'dır.
+    LossBasis basis = LossBasis::Measured;
 };
 
 std::vector<LossShare> allocateLoss(const domain::TaskAttempt& attempt, const AttemptLoss& loss,

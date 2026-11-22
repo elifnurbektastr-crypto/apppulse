@@ -65,6 +65,16 @@
 - **Tahmini kayıp:** Her olay **kendi tahminini** kendi sorununa götürür (eşit bölünmez).
 - **Neden temkinli?** Belirsiz kaybı bilinen sorunlara yüklemek onları olduğundan pahalı gösterir ve yanlış önceliklendirmeye yol açar.
 - Eşit bölme basit bir kuraldır; ileride olay şiddetine göre ağırlıklandırılabilir.
+- **İstisna (Tampon 8, onaylı):**
+  - **Şüpheli kaçış olayları eşit bölmeye katılmaz.** Bunlar bir varsayımdır; ölçülen süre gözlenen olaylara ait kalır.
+    (Katılsalardı düşük katsayıları yüzünden şüphe eklemek kaybı **azaltırdı**: 30 dk × 0,9 = 27 yerine
+    15 × 0,9 + 15 × 0,3 = 18.)
+  - **Terk edilen denemedeki kaçış süresi kaybın üstüne eklenir** (şüpheli ya da teyitli), kendi dakikası ve kendi
+    kaynağının katsayısıyla. Bu süre sistem dışında geçtiği için ölçülen sürenin içinde değildir; ölçüm değil
+    bildirim/tahmin olduğu için **tahmin** sütununda sayılır. "Olaylar kaybı açıklar, üstüne eklenmez" kuralının
+    tek, bilinçli istisnasıdır.
+  - "Başka yolda tamamlandı" denemelerinde Excel süresi ölçülen sürenin içindedir; oradaki kaçışlar eskisi gibi
+    eşit bölmeye katılır.
 
 ## 6. Önceliklendirme (net fayda)
 
@@ -222,3 +232,18 @@ ve fareyle üzerine gelince çıkan ipucunda vardır.
 - **Güvenlik (CSV injection):** `=`, `+`, `-`, `@` (ve sekme / satır başı) ile başlayan metin hücrelerinin önüne
   `'` eklenir; Excel bunları formül olarak çalıştırmaz. Sayı hücrelerine dokunulmaz.
 - Sayı biçimi bilgisayarın dil ayarından bağımsızdır: aynı veri her makinede aynı dosyayı üretir.
+
+## 16. Şüpheli kaçış teyidi
+
+- **Dürüst sınır:** Sistem çalışanın başka araca geçtiğini **göremez**; yalnızca işaretlerini yakalar ve sorar.
+  Çalışanın bilgisayarındaki uygulamalar izlenmez (KVKK, çalışan güveni). Listede kişi adı değil anonim kod görünür.
+- **Şüpheli deneme:** Denemede bir hata (sürtünme) olayı var **ve** iş terk edilmiş ya da süre beklenenin **2 katından**
+  uzun **ve** kaçış kaydı yok **ve** daha önce sorulmamış. (Neden 2 kat, yavaşlık eşiği 1,33 değil? Soru yalnızca güçlü
+  işarette sorulmalı; aksi hâlde çalışan soruya boğulur. Değiştirilebilir bir sabittir.)
+- **Teyit edilmemiş şüphe:** Denemeye "şüpheli kaçış" kaynaklı bir kaçış olayı eklenir; güven katsayısı **0,30**
+  (çalışan bildirimi 0,60 ve yönetici tahmini 0,50'nin altında; panelden değiştirilebilir). Süresi aynı iş türündeki
+  teyit edilmiş kaçışların **medyanı**, hiç yoksa **15 dk**. Sorunu, denemedeki hatanın sorunudur (yoksa sınıflandırılmamış).
+- **Cevap:** "Evet" → olay çalışan bildirimi olur, araç ve süre çalışanın verdiği değerlerdir. "Hayır" → şüpheli olay
+  silinir; hatanın ölçülen kaybı kalır. Cevap ayrı bir tabloda (`escape_check`) saklanır: aynı deneme tekrar sorulmaz,
+  kimin (anonim kod) ne zaman cevapladığının izi kalır. Cevap ve olay değişikliği tek işlemde yapılır.
+- Hesaba etkisi için Bölüm 5'teki istisnaya bakın.

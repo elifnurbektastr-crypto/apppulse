@@ -9,6 +9,7 @@
 #include "domain/IInterventionRepository.h"
 #include "domain/IIssueRepository.h"
 #include "domain/IStructureRepository.h"
+#include "domain/IEscapeCheckRepository.h"
 #include "domain/ITaskAttemptRepository.h"
 #include "domain/WorkaroundEvent.h"
 
@@ -95,6 +96,36 @@ public:
 
 private:
     std::map<std::string, double> values_;
+};
+
+// Tampon 8: Cevaplar bellekte; confirm/deny çağrıları kaydedilir.
+class FakeEscapeCheckRepository final : public domain::IEscapeCheckRepository {
+public:
+    struct Call {
+        domain::EscapeCheck check;
+        std::int64_t eventId;
+        std::string altTool;
+        double minutes;
+    };
+    explicit FakeEscapeCheckRepository(std::vector<domain::EscapeCheck> existing = {})
+        : existing_(std::move(existing))
+    {
+    }
+    void confirm(const domain::EscapeCheck& check, std::int64_t eventId, const std::string& altTool,
+                 double minutes) override
+    {
+        calls_.push_back({check, eventId, altTool, minutes});
+    }
+    void deny(const domain::EscapeCheck& check, std::int64_t eventId) override
+    {
+        calls_.push_back({check, eventId, std::string(), 0.0});
+    }
+    std::vector<domain::EscapeCheck> findByModule(std::int64_t /*moduleId*/) const override { return existing_; }
+    const std::vector<Call>& calls() const { return calls_; }
+
+private:
+    std::vector<domain::EscapeCheck> existing_;
+    std::vector<Call> calls_;
 };
 
 class FakeIssueRepository final : public domain::IIssueRepository {

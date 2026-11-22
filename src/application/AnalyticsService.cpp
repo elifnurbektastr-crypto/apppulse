@@ -19,10 +19,11 @@ constexpr double kMinutesPerDay = 24.0 * 60.0;
 constexpr double kDaysPerYear = 365.0;
 
 // Bir kayıp payını bir toplama ekler (sorun, sınıflandırılmamış ya da genel toplam).
-void addShare(LossTotals& totals, const LossShare& share, LossBasis basis,
-              const ICostCalculator& cost, const Assumptions& assumptions)
+// Dayanak payın kendisinden gelir (Tampon 8: ölçülen bir denemedeki sistem dışı süre tahmindir).
+void addShare(LossTotals& totals, const LossShare& share, const ICostCalculator& cost,
+              const Assumptions& assumptions)
 {
-    if (basis == LossBasis::Measured) {
+    if (share.basis == LossBasis::Measured) {
         totals.measuredMinutes += share.minutes;
     } else {
         totals.estimatedMinutes += share.minutes;
@@ -96,8 +97,8 @@ ModuleLossReport AnalyticsService::analyzeModule(std::int64_t moduleId, const Da
         for (const LossShare& share : allocateLoss(*attempt, loss, assumptions)) {
             LossTotals& target = share.issueId.has_value() ? byIssue[*share.issueId]
                                                            : report.unclassified;
-            addShare(target, share, loss.basis, costCalculator_, assumptions);
-            addShare(report.total, share, loss.basis, costCalculator_, assumptions);
+            addShare(target, share, costCalculator_, assumptions);
+            addShare(report.total, share, costCalculator_, assumptions);
         }
     }
 

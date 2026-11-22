@@ -1,6 +1,10 @@
 #include "infrastructure/SqliteEscapeCheckRepository.h"
 
+#include "application/AnalyticsService.h"
+#include "application/EscapeCheckService.h"
+#include "application/TimeBasedCostCalculator.h"
 #include "domain/DomainError.h"
+#include "support/FakeRepositories.h"
 #include "domain/EscapeCheck.h"
 #include "domain/FrictionEvent.h"
 #include "domain/WorkaroundEvent.h"
@@ -150,6 +154,91 @@ TEST_F(SqliteEscapeCheckRepositoryTest, AnswerMustMatchTheOperationAndDetailsMus
                                  suspectedEventId_, "Excel", -1.0),
                  DomainError);
     EXPECT_TRUE(checks_.findByModule(moduleId_).empty());
+}
+
+// Uçtan uca (gerçek SQLite + EscapeCheckService + AnalyticsService): Terk edilen,
+// cevaplanmamış bir deneme tespit edilir; şüphe kaybı 15 × 0,3 ile ÜSTÜNE ekler;
+// "Hayır" denince kalkar ve aynı deneme bir daha işaretlenmez.
+TEST(EscapeCheckFlowTest, DetectAnswerAndRecalculate)
+{
+    using namespace apppulse::application;
+    SqliteDatabase db = createSchemaDatabase();
+    SqliteStructureRepository structure(db);
+    Organization organization("Demo A.Ş.");
+    structure.save(organization);
+    Application erp(*organization.id(), "ERP");
+    structure.save(erp);
+    Module stock(*erp.id(), "Stok");
+    structure.save(stock);
+
+    SqliteTaskAttemptRepository attempts(db);
+    TaskAttempt abandoned(*stock.id(), "stok_guncelleme", "u1", DateTime(2026, 11, 2, 9, 0, 0),
+                          DateTime(2026, 11, 2, 9, 5, 0), TaskOutcome::Terk);   // 5 dk: yavaş değil
+    abandoned.addEvent(std::make_unique<FrictionEvent>(DateTime(2026, 11, 2, 9, 2, 0), DataSource::Otomatik,
+                                                       FrictionKind::Hata, 2, 3));
+    attempts.save(abandoned);
+
+    SqliteEscapeCheckRepository checks(db);
+    const apppulse::testing::FixedBaselineCalculator baseline{{{"stok_guncelleme", 12.0}}};
+    EscapeCheckService service(attempts, baseline, checks);
+    const Assumptions assumptions(300.0);
+    const TimeBasedCostCalculator cost;
+    const AnalyticsService analytics(attempts, baseline, cost);
+    const DateTime from(2026, 11, 1);
+    const DateTime to(2026, 12, 1);
+
+    EXPECT_DOUBLE_EQ(0.0, analytics.analyzeModule(*stock.id(), from, to, assumptions).total.weightedCostTl);
+
+    EXPECT_EQ(1, service.detect(*stock.id(), assumptions));
+    EXPECT_EQ(0, service.detect(*stock.id(), assumptions));   // tekrar çağrı güvenli
+    const auto pending = service.pending(*stock.id(), assumptions);
+    ASSERT_EQ(1u, pending.size());
+    EXPECT_DOUBLE_EQ(kDefaultEscapeMinutes, pending[0].estimatedMinutes);   // teyitli örnek yok
+
+    // 15 dk × 300 TL/saat × 0,3 = 22,5 TL (sınıflandırılmamış: hatanın sorunu yok).
+    const auto withSuspicion = analytics.analyzeModule(*stock.id(), from, to, assumptions);
+    EXPECT_DOUBLE_EQ(22.5, withSuspicion.total.weightedCostTl);
+    EXPECT_DOUBLE_EQ(15.0, withSuspicion.total.estimatedMinutes);
+
+    service.deny(pending[0].attemptId, pending[0].suspectedEventId, DateTime(2026, 11, 3));
+    EXPECT_TRUE(service.pending(*stock.id(), assumptions).empty());
+    EXPECT_EQ(0, service.detect(*stock.id(), assumptions));   // "hayır" denmiş deneme tekrar sorulmaz
+    EXPECT_DOUBLE_EQ(0.0, analytics.analyzeModule(*stock.id(), from, to, assumptions).total.weightedCostTl);
+}
+
+TEST(EscapeCheckFlowTest, ConfirmationRaisesTheWeight)
+{
+    using namespace apppulse::application;
+    SqliteDatabase db = createSchemaDatabase();
+    SqliteStructureRepository structure(db);
+    Organization organization("Demo A.Ş.");
+    structure.save(organization);
+    Application erp(*organization.id(), "ERP");
+    structure.save(erp);
+    Module stock(*erp.id(), "Stok");
+    structure.save(stock);
+    SqliteTaskAttemptRepository attempts(db);
+    TaskAttempt abandoned(*stock.id(), "stok_guncelleme", "u1", DateTime(2026, 11, 2, 9, 0, 0),
+                          DateTime(2026, 11, 2, 9, 5, 0), TaskOutcome::Terk);
+    abandoned.addEvent(std::make_unique<FrictionEvent>(DateTime(2026, 11, 2, 9, 2, 0), DataSource::Otomatik,
+                                                       FrictionKind::Hata, 2, 3));
+    attempts.save(abandoned);
+    SqliteEscapeCheckRepository checks(db);
+    const apppulse::testing::FixedBaselineCalculator baseline{{{"stok_guncelleme", 12.0}}};
+    EscapeCheckService service(attempts, baseline, checks);
+    const Assumptions assumptions(300.0);
+    service.detect(*stock.id(), assumptions);
+    const auto pending = service.pending(*stock.id(), assumptions);
+    ASSERT_EQ(1u, pending.size());
+
+    service.confirm(pending[0].attemptId, pending[0].suspectedEventId, "Excel", 20.0, DateTime(2026, 11, 3));
+
+    // 20 dk × 300 TL/saat × 0,6 (çalışan bildirimi) = 60 TL.
+    const TimeBasedCostCalculator cost;
+    const AnalyticsService analytics(attempts, baseline, cost);
+    EXPECT_DOUBLE_EQ(60.0, analytics.analyzeModule(*stock.id(), DateTime(2026, 11, 1), DateTime(2026, 12, 1),
+                                                   assumptions).total.weightedCostTl);
+    EXPECT_TRUE(service.pending(*stock.id(), assumptions).empty());
 }
 
 TEST(EscapeCheckTest, RequiresAPositiveAttemptId)

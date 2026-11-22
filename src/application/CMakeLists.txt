@@ -53,4 +53,6 @@ target_sources(apppulse_core PRIVATE
     DisplayNames.cpp
     CsvReport.h
     CsvReport.cpp
+    EscapeCheckService.h
+    EscapeCheckService.cpp
 )
