@@ -4,9 +4,14 @@
 // -----------------------------------------------------------------------------
 // Pencere YALNIZCA şunları görür:
 //   - application::DashboardService  (tüm rakamlar buradan; pencere hesap yapmaz)
-//   - domain::IAssumptionsRepository (varsayımları okumak/kaydetmek için ARAYÜZ)
+//   - domain::IAssumptionsRepository (rakamları hangi varsayımlarla hesaplayacağı; formu AssumptionsPanel yönetir)
 //   - domain::IIssueRepository       (kök neden değişikliği için; işi application::reclassifyIssue yapar)
-//   - domain::IStructureRepository   (yatırım tutarı için; işi application::updateInvestmentCost yapar)
+//   - domain::IStructureRepository   (AssumptionsPanel'e verilir: yatırım tutarı, yıllık işlem sayısı)
+//
+// Tampon 16: Pencere artık ekranın her parçasını kendisi çizmez. Her bölüm kendi sınıfıdır
+// (SummaryCards, PriorityTable, IssuesTab, NetBenefitTab, RootCauseTab, ImpactTab, EscapeTab,
+// AssumptionsPanel). Pencere parçaları yerleştirir, refresh()'te hepsine aynı veriyi verir
+// (IDashboardView) ve parçalardan gelen sinyalleri yönetir (kök neden, kaydetme, kaçış sayısı).
 // SQLite, simülatör gibi somut sınıfları bilmez; onlar main.cpp'de (kompozisyon
 // kökü) oluşturulup buraya arayüz olarak verilir. Panel, Bölüm 5'teki
 // "ui -> application" kuralına uyar ve iş kuralı içermez.
@@ -29,6 +34,7 @@
 
 #include <QMainWindow>
 #include <QString>
+#include <QStringList>
 
 #include <array>
 #include <cstdint>
@@ -46,6 +52,7 @@ class QTableWidget;
 
 namespace apppulse::ui {
 
+class AssumptionsPanel;
 class IDashboardView;
 
 // Panelin hangi veriyi gösterdiği (başlık şeridi ve hesap parametreleri).
@@ -82,24 +89,18 @@ private:
 
     // Veri -> ekran
     void reloadModules();        // modül seçim kutusunu doldurur
-    void loadAssumptionsForm();  // varsayım alanlarını depodan doldurur
     void refresh();              // tüm rakamları yeniden hesaplayıp gösterir
 
     // Kullanıcı eylemleri
-    void saveAssumptions();
     void regenerateDemo();
     void changeRootCause(std::int64_t issueId, domain::RootCause cause);
+    // Tampon 16c: Varsayımlar kaydedildi -> yeniden hesapla, "önce → sonra" mesajını yaz.
+    void showSaveResult(const QStringList& changes, bool hadPrevious);
     void exportPriorityCsv();        // Dosya menüsü: ekrandaki öncelik listesini CSV'ye yazar
     void openEmployeeScreen();                                            // Dosya menüsü: çalışan ekranı (simülasyon)
 
-    // Tampon 10: Geri bildirim. Formdaki değerler kayıtlı olanlardan farklı mı? (uyarıyı gösterir/gizler)
-    void updateUnsavedState();
-    // Formdaki değerlerden kurulmuş varsayımlar (kayıtlı olanın üzerine). Varsayım yoksa boş.
-    std::optional<domain::Assumptions> formAssumptions() const;
-    // Tampon 14b: Filtrede seçili modül (boş = tüm modüller) ve onun kayıtlı yıllık işlem sayısı.
+    // Filtrede seçili modül (boş = tüm modüller).
     std::optional<std::int64_t> selectedModuleId() const;
-    std::optional<double> storedAnnualVolume() const;
-    void loadAnnualVolumeField();   // alanı seçili modülün kayıtlı değeriyle doldurur (yoksa kapatır)
 
     void showError(const QString& title, const QString& message);
 
@@ -115,8 +116,6 @@ private:
 
     // Bileşenler (sahibi Qt ebeveyn zinciri; yukarıdaki nota bakın)
     QLabel* banner_ = nullptr;
-    QLineEdit* investment_ = nullptr;
-    QLineEdit* annualVolume_ = nullptr;   // Tampon 14b: seçili modülün yıllık işlem sayısı
     QComboBox* moduleFilter_ = nullptr;
     QComboBox* sortOrder_ = nullptr;
     // Tampon 16: Veriyi gösteren ekran parçaları (kartlar, öncelik listesi, sekmeler). Sahipleri Qt ebeveyn zinciri;
@@ -126,15 +125,7 @@ private:
     std::optional<application::DashboardData> lastView_;
     std::optional<domain::Assumptions> lastAssumptions_;
 
-    // Tampon 10: Kaydedilmemiş değişiklik uyarısı (kaydet düğmesinin üstünde).
-    QLabel* unsavedLabel_ = nullptr;
-    QPushButton* saveButton_ = nullptr;
-
-    QDoubleSpinBox* hourlyCost_ = nullptr;
-    QDoubleSpinBox* slownessThreshold_ = nullptr;
-    QDoubleSpinBox* confidenceDelta_ = nullptr;
-    // kAllDataSources sırasında; boyut listeden gelir (yeni kaynak eklenince kendiliğinden büyür).
-    std::array<QDoubleSpinBox*, domain::kAllDataSources.size()> weights_{};
+    AssumptionsPanel* assumptionsPanel_ = nullptr;   // Tampon 16c: varsayımlar formu ve kaydetme
 };
 
 } // namespace apppulse::ui

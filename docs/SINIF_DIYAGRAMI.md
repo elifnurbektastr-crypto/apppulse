@@ -253,12 +253,42 @@ classDiagram
 
     class MainWindow {
         <<Qt QMainWindow>>
+        -views_ IDashboardView listesi
+        +refresh()
     }
+    note for MainWindow "Yerlestirir, veriyi dagitir, sinyalleri yonetir (Tampon 16)"
+    class IDashboardView {
+        <<interface>>
+        +showData(DashboardData)*
+    }
+    note for IDashboardView "Cok bicimlilik: refresh() listeyi dolasip hepsine ayni veriyi verir"
+    IDashboardView <|.. SummaryCards
+    IDashboardView <|.. PriorityTable
+    IDashboardView <|.. IssuesTab
+    IDashboardView <|.. NetBenefitTab
+    IDashboardView <|.. RootCauseTab
+    IDashboardView <|.. ImpactTab
+    IDashboardView <|.. EscapeTab
+    class PriorityTable {
+        <<Qt QGroupBox>>
+        +rootCauseChanged(issueId, cause) sinyal
+    }
+    class EscapeTab {
+        +pendingCountChanged(int) sinyal
+    }
+    class AssumptionsPanel {
+        <<Qt QGroupBox>>
+        +loadFromStore()
+        +saved(changes, hadPrevious) sinyal
+    }
+    note for AssumptionsPanel "Observer: parca MainWindowu bilmez, sinyal yollar"
+    MainWindow o-- IDashboardView
+    MainWindow *-- AssumptionsPanel
     MainWindow ..> DashboardService
-    MainWindow ..> IAssumptionsRepository
-    MainWindow ..> IIssueRepository
-    MainWindow ..> IStructureRepository
-    MainWindow ..> EscapeCheckService : yalnızca toplu özet
+    MainWindow ..> IIssueRepository : kok neden kaydi
+    AssumptionsPanel ..> IAssumptionsRepository
+    AssumptionsPanel ..> IStructureRepository : yatirim, yillik islem sayisi
+    EscapeTab ..> EscapeCheckService : yalnızca toplu özet
     class EmployeeEscapeDialog {
         <<Qt QDialog>>
     }
@@ -276,9 +306,9 @@ classDiagram
     ChartWidget <|-- RankedBarChart
     ChartWidget <|-- DivergingRangeChart
     ChartWidget <|-- WeeklyTrendChart
-    MainWindow *-- RankedBarChart
-    MainWindow *-- DivergingRangeChart
-    MainWindow *-- WeeklyTrendChart
+    RootCauseTab *-- RankedBarChart
+    NetBenefitTab *-- DivergingRangeChart
+    ImpactTab *-- WeeklyTrendChart
 ```
 
 `DemoScenario` (fonksiyonlar: `seedDemoScenario`, `openOrCreateDemo`, `recreateDemo`) simülatörü ve depoları kullanarak

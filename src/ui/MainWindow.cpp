@@ -7,6 +7,7 @@
 #include "application/AnnualVolume.h"
 #include "application/InvestmentLeakage.h"
 #include "application/IssueClassification.h"
+#include "ui/AssumptionsPanel.h"
 #include "ui/EmployeeEscapeDialog.h"
 #include "ui/EscapeTab.h"
 #include "ui/ImpactTab.h"
@@ -80,7 +81,7 @@ MainWindow::MainWindow(const DashboardService& dashboard, IAssumptionsRepository
     buildUi();
     buildMenu();
     reloadModules();
-    loadAssumptionsForm();
+    assumptionsPanel_->loadFromStore();
     refresh();
 }
 
@@ -152,75 +153,13 @@ void MainWindow::buildUi()
 
     bottom->addWidget(insights, 2);
 
-    auto* assumptionsBox = new QGroupBox(QStringLiteral("Varsayımlar (bilimsel sabit değil, değiştirilebilir)"));
-    auto* form = new QFormLayout(assumptionsBox);
-    hourlyCost_ = new QDoubleSpinBox;
-    hourlyCost_->setRange(0.0, 100000.0);
-    hourlyCost_->setDecimals(0);
-    hourlyCost_->setSingleStep(25.0);
-    hourlyCost_->setSuffix(QStringLiteral(" TL/saat"));
-    form->addRow(QStringLiteral("Saatlik maliyet:"), hourlyCost_);
-
-    slownessThreshold_ = new QDoubleSpinBox;
-    slownessThreshold_->setRange(1.0, 5.0);
-    slownessThreshold_->setDecimals(2);
-    slownessThreshold_->setSingleStep(0.05);
-    slownessThreshold_->setPrefix(QStringLiteral("× "));
-    form->addRow(QStringLiteral("Yavaşlık eşiği:"), slownessThreshold_);
-
-    confidenceDelta_ = new QDoubleSpinBox;
-    confidenceDelta_->setRange(0.0, 0.5);   // Assumptions kuralı: 0 - 0,5
-    confidenceDelta_->setDecimals(2);
-    confidenceDelta_->setSingleStep(0.05);
-    confidenceDelta_->setPrefix(QStringLiteral("± "));
-    confidenceDelta_->setToolTip(QStringLiteral("Senaryo aralığının genişliği: kötümser/iyimser senaryoda "
-                                                "her güven katsayısından çıkarılan/eklenen pay"));
-    form->addRow(QStringLiteral("Güven payı (senaryo):"), confidenceDelta_);
-
-    // İş birimi 5: Yatırım tutarı. Boş bırakılabilir ("bilinmiyor"): Bu yüzden sayı kutusu
-    // (her zaman bir sayı gösterir) yerine metin alanı.
-    investment_ = new QLineEdit;
-    investment_->setPlaceholderText(QStringLiteral("boş = bilinmiyor (örn. 2.500.000)"));
-    investment_->setToolTip(QStringLiteral("Yazılıma yapılan tek seferlik yatırım (TL). Girilmezse "
-                                           "yatırım sızıntısı gösterilmez."));
-    form->addRow(QStringLiteral("Yatırım tutarı (TL):"), investment_);
-
-    // Tampon 14b (S4): Seçili modülün yıllık işlem sayısı. Modüle ait olduğu için yalnızca
-    // filtrede tek modül seçiliyken açık; boş = bilinmiyor (veriden tahmin edilir).
-    annualVolume_ = new QLineEdit;
-    annualVolume_->setToolTip(QStringLiteral(
-        "Bu modülde yılda kaç iş yapılıyor (ERP raporlarından). Girilirse yıllık kayıp "
-        "\"iş başına kayıp × bu sayı\" ile hesaplanır; boşsa sayı verideki geçmişten tahmin edilir. "
-        "Kısa veride (bir yıldan az) yoğun ya da sakin bir ay yılı yanıltabilir."));
-    form->addRow(QStringLiteral("Yıllık işlem sayısı:"), annualVolume_);
-
-    // Güven katsayıları iki sütunlu ızgarada: Tampon 8'de 5. kaynak eklenince tek sütun
-    // alt alanı uzatıp üstteki öncelik tablosunu sıkıştırıyordu.
-    auto* weightsGrid = new QGridLayout;
-    weightsGrid->setContentsMargins(0, 0, 0, 0);
-    for (std::size_t i = 0; i < kAllDataSources.size(); ++i) {
-        weights_[i] = new QDoubleSpinBox;
-        weights_[i]->setRange(0.0, 1.0);
-        weights_[i]->setDecimals(2);
-        weights_[i]->setSingleStep(0.05);
-        const int row = static_cast<int>(i / 2);
-        const int column = static_cast<int>(i % 2) * 2;
-        auto* label = new QLabel(dataSourceLabel(kAllDataSources[i]) + ':');
-        weightsGrid->addWidget(label, row, column);
-        weightsGrid->addWidget(weights_[i], row, column + 1);
-    }
-    form->addRow(new QLabel(QStringLiteral("<b>Güven katsayıları</b> (0–1)")));
-    form->addRow(weightsGrid);
-    // Tampon 10 (karar 2): Değer değişti ama kaydedilmedi -> rakamlar ESKİ varsayımlarla.
-    // Bunu söyleyen bir şey olmazsa kullanıcı "değiştirdim ama hiçbir şey olmadı" sanar.
-    unsavedLabel_ = new QLabel(QStringLiteral("● Kaydedilmemiş değişiklik var: rakamlar henüz eski varsayımlarla."));
-    unsavedLabel_->setWordWrap(true);
-    unsavedLabel_->setStyleSheet("color: #b45309; font-weight: bold;");   // koyu turuncu: dikkat (metin + simge)
-    unsavedLabel_->setVisible(false);
-    form->addRow(unsavedLabel_);
-    saveButton_ = new QPushButton(QStringLiteral("Kaydet ve yeniden hesapla"));
-    form->addRow(saveButton_);
-    bottom->addWidget(assumptionsBox, 1);
+    // Tampon 16c: Varsayımlar formu ve kaydetme kendi sınıfında. Kaydedince sinyal gelir;
+    // yeniden hesap ve "önce → sonra" mesajı burada (yıllık kaybın önceki değeri burada).
+    assumptionsPanel_ = new AssumptionsPanel(assumptions_, structure_);
+    assumptionsPanel_->setContext(identity_.organizationId, identity_.applicationId);
+    connect(assumptionsPanel_, &AssumptionsPanel::saved, this,
+            [this](const QStringList& changes, bool hadPrevious) { showSaveResult(changes, hadPrevious); });
+    bottom->addWidget(assumptionsPanel_, 1);
 
     root->addLayout(bottom, 2);
     setCentralWidget(central);   // pencere, central'ın (ve tüm çocuklarının) sahibi olur
@@ -228,12 +167,11 @@ void MainWindow::buildUi()
     // --- Sinyal/slot bağlantıları -------------------------------------------
     // connect(gönderen, sinyal, alıcı, işlev): "Bu olay olunca şunu çalıştır."
     // Lambda kullanıyoruz; this'i yakalıyor. Pencere yok olunca bağlantı da kopar.
-    connect(saveButton_, &QPushButton::clicked, this, [this] { saveAssumptions(); });
-
     // Tampon 10 (karar 4): Her eylemin kendi mesajı. Mesaj refresh'ten SONRA yazılır: refresh
     // durum çubuğuna "Hesaplandı …" yazar; eylem mesajı onun üzerine gelir, ezilmez.
     connect(moduleFilter_, &QComboBox::currentIndexChanged, this, [this](int) {
-        loadAnnualVolumeField();   // Tampon 14b: alan seçili modüle ait
+        // Tampon 14b: Yıllık işlem sayısı alanı seçili modüle ait.
+        assumptionsPanel_->setSelectedModule(selectedModuleId(), moduleFilter_->currentText().toStdString());
         refresh();
         const std::size_t count = lastView_ ? lastView_->priorities.size() : 0;
         statusBar()->showMessage(QStringLiteral("Filtre: %1 (%2 sorun). Göstergeler ve sızıntı bu seçime göre.")
@@ -250,63 +188,6 @@ void MainWindow::buildUi()
                              "\"ÖNERİLİR\" etiketleri değişmez."));
     });
 
-    // Kaydedilmemiş değişiklik: formdaki her alan değişince denetlenir.
-    for (QDoubleSpinBox* box : {hourlyCost_, slownessThreshold_, confidenceDelta_}) {
-        connect(box, &QDoubleSpinBox::valueChanged, this, [this](double) { updateUnsavedState(); });
-    }
-    for (QDoubleSpinBox* box : weights_) {
-        connect(box, &QDoubleSpinBox::valueChanged, this, [this](double) { updateUnsavedState(); });
-    }
-    connect(investment_, &QLineEdit::textChanged, this, [this](const QString&) { updateUnsavedState(); });
-    connect(annualVolume_, &QLineEdit::textChanged, this, [this](const QString&) { updateUnsavedState(); });
-
-}
-
-std::optional<Assumptions> MainWindow::formAssumptions() const
-{
-    std::optional<Assumptions> stored = assumptions_.findByOrganization(identity_.organizationId);
-    if (!stored.has_value()) {
-        return std::nullopt;
-    }
-    try {
-        // Kutuların aralıkları Assumptions kurallarıyla aynı; yine de kural setter'da denetlenir.
-        stored->setHourlyCost(hourlyCost_->value());
-        stored->setSlownessThreshold(slownessThreshold_->value());
-        stored->setConfidenceDelta(confidenceDelta_->value());
-        for (std::size_t i = 0; i < kAllDataSources.size(); ++i) {
-            stored->setConfidenceWeight(kAllDataSources[i], weights_[i]->value());
-        }
-    } catch (const std::exception&) {
-        return std::nullopt;
-    }
-    return stored;
-}
-
-void MainWindow::updateUnsavedState()
-{
-    if (unsavedLabel_ == nullptr || saveButton_ == nullptr) {
-        return;   // kurulum sırasında (form henüz tamamlanmadı)
-    }
-    const std::optional<Assumptions> stored = assumptions_.findByOrganization(identity_.organizationId);
-    const std::optional<Assumptions> form = formAssumptions();
-    const std::optional<Application> application = structure_.findApplication(identity_.applicationId);
-    const std::optional<double> storedInvestment = application ? application->investmentCost() : std::nullopt;
-    bool investmentOk = false;
-    const std::optional<double> formInvestment = parseAmount(investment_->text(), investmentOk);
-
-    bool volumeOk = true;
-    const std::optional<double> formVolume =
-        annualVolume_->isEnabled() ? parseAmount(annualVolume_->text(), volumeOk) : storedAnnualVolume();
-
-    bool unsaved = !investmentOk || !volumeOk;   // sayı olmayan metin de kaydedilmemiş (ve geçersiz) bir değişikliktir
-    if (stored && form && investmentOk && volumeOk) {
-        unsaved = !describeAssumptionChanges(*stored, *form, storedInvestment, formInvestment).empty()
-               || describeAnnualVolumeChange("", storedAnnualVolume(), formVolume).has_value();
-    }
-    unsavedLabel_->setVisible(unsaved);
-    QFont font = saveButton_->font();
-    font.setBold(unsaved);
-    saveButton_->setFont(font);
 }
 
 void MainWindow::buildMenu()
@@ -340,26 +221,6 @@ void MainWindow::reloadModules()
     }
 }
 
-void MainWindow::loadAssumptionsForm()
-{
-    const std::optional<Assumptions> stored = assumptions_.findByOrganization(identity_.organizationId);
-    if (!stored.has_value()) {
-        return;   // refresh() kullanıcıyı uyaracak
-    }
-    hourlyCost_->setValue(stored->hourlyCost());
-    slownessThreshold_->setValue(stored->slownessThreshold());
-    confidenceDelta_->setValue(stored->confidenceDelta());
-
-    const std::optional<Application> application = structure_.findApplication(identity_.applicationId);
-    const std::optional<double> investment = application ? application->investmentCost() : std::nullopt;
-    investment_->setText(investment ? formatNumber(*investment, 0) : QString());
-    for (std::size_t i = 0; i < kAllDataSources.size(); ++i) {
-        weights_[i]->setValue(stored->confidenceWeight(kAllDataSources[i]));
-    }
-    loadAnnualVolumeField();
-    updateUnsavedState();   // form kayıtlı değerlerle dolduruldu: uyarı yok
-}
-
 std::optional<std::int64_t> MainWindow::selectedModuleId() const
 {
     const QVariant selected = moduleFilter_->currentData();
@@ -367,34 +228,6 @@ std::optional<std::int64_t> MainWindow::selectedModuleId() const
         return std::nullopt;   // "Tüm modüller"
     }
     return selected.toLongLong();
-}
-
-std::optional<double> MainWindow::storedAnnualVolume() const
-{
-    const std::optional<std::int64_t> moduleId = selectedModuleId();
-    if (!moduleId.has_value()) {
-        return std::nullopt;
-    }
-    const std::optional<Module> module = structure_.findModule(*moduleId);
-    return module ? module->annualAttemptVolume() : std::nullopt;
-}
-
-void MainWindow::loadAnnualVolumeField()
-{
-    if (annualVolume_ == nullptr) {
-        return;   // kurulum sırasında
-    }
-    const QSignalBlocker blocker(annualVolume_);   // doldurmak "kullanıcı değiştirdi" sayılmasın
-    const bool moduleSelected = selectedModuleId().has_value();
-    annualVolume_->setEnabled(moduleSelected);
-    if (!moduleSelected) {
-        annualVolume_->clear();
-        annualVolume_->setPlaceholderText(QStringLiteral("önce filtreden bir modül seçin"));
-        return;
-    }
-    annualVolume_->setPlaceholderText(QStringLiteral("boş = veriden tahmin (örn. 2.730)"));
-    const std::optional<double> stored = storedAnnualVolume();
-    annualVolume_->setText(stored ? formatNumber(*stored, 0) : QString());
 }
 
 void MainWindow::refresh()
@@ -413,12 +246,7 @@ void MainWindow::refresh()
         return;
     }
 
-    // Seçili modül (boş QVariant = tüm modüller)
-    std::optional<std::int64_t> moduleId;
-    const QVariant selected = moduleFilter_->currentData();
-    if (selected.isValid()) {
-        moduleId = selected.toLongLong();
-    }
+    const std::optional<std::int64_t> moduleId = selectedModuleId();   // boş = tüm modüller
 
     // Adı "data" DEĞİL: QWidget'ın kendi "data" üyesini gizlerdi (uyarı C4458).
     DashboardData view;
@@ -448,77 +276,20 @@ void MainWindow::refresh()
                              + QStringLiteral(". Rakamlar saklanmaz; her seferinde güncel veri ve varsayımlarla hesaplanır."));
 }
 
-void MainWindow::saveAssumptions()
+void MainWindow::showSaveResult(const QStringList& changes, bool hadPrevious)
 {
-    // Domain kuralları (Assumptions setter'ları) burada da geçerli: Geçersiz bir
-    // değer DomainError fırlatır ve kullanıcıya gösterilir; hiçbir şey kaydedilmez.
-    // Yatırım tutarı önce okunur: Metin sayı değilse hiçbir şey kaydedilmeden durulur.
-    bool investmentOk = false;
-    const std::optional<double> investment = parseAmount(investment_->text(), investmentOk);
-    if (!investmentOk) {
-        showError(QStringLiteral("Yatırım tutarı geçersiz"),
-                  QStringLiteral("Bir tutar girin (örn. 2.500.000) ya da \"bilinmiyor\" için boş bırakın."));
-        return;
-    }
-    // Tampon 14b: Yıllık işlem sayısı (yalnızca tek modül seçiliyken). Boş = bilinmiyor.
-    bool volumeOk = true;
-    const std::optional<std::int64_t> volumeModule = annualVolume_->isEnabled() ? selectedModuleId() : std::nullopt;
-    const std::optional<double> volume =
-        volumeModule ? parseAmount(annualVolume_->text(), volumeOk) : std::nullopt;
-    if (!volumeOk) {
-        showError(QStringLiteral("Yıllık işlem sayısı geçersiz"),
-                  QStringLiteral("Bir sayı girin (örn. 2.730) ya da \"veriden tahmin\" için boş bırakın."));
-        return;
-    }
-    const std::optional<double> previousVolume = storedAnnualVolume();
-    // Tampon 10 (karar 1): "önce → sonra" mesajı için kayıttan ÖNCEKİ durum.
-    const std::optional<Assumptions> previous = assumptions_.findByOrganization(identity_.organizationId);
-    const std::optional<Application> previousApplication = structure_.findApplication(identity_.applicationId);
-    const std::optional<double> previousInvestment =
-        previousApplication ? previousApplication->investmentCost() : std::nullopt;
+    // Tampon 10 (karar 1): "önce → sonra". Yıllık kaybın önceki değeri yeniden hesaptan ÖNCE alınır.
     const std::optional<double> previousLoss =
         lastView_ ? std::optional<double>(lastView_->annualizedWeightedLossTl) : std::nullopt;
-    std::vector<std::string> changes;
-    try {
-        Assumptions updated = assumptions_.findByOrganization(identity_.organizationId)
-                                  .value_or(Assumptions(hourlyCost_->value()));
-        updated.setHourlyCost(hourlyCost_->value());
-        updated.setSlownessThreshold(slownessThreshold_->value());
-        updated.setConfidenceDelta(confidenceDelta_->value());
-        for (std::size_t i = 0; i < kAllDataSources.size(); ++i) {
-            updated.setConfidenceWeight(kAllDataSources[i], weights_[i]->value());
-        }
-        if (previous) {
-            changes = describeAssumptionChanges(*previous, updated, previousInvestment, investment);
-        }
-        if (volumeModule) {
-            // Tampon 14b. İLK kaydedilen bu: Domain kuralı (> 0) burada denetlenir; 0 girilirse
-            // DomainError fırlar ve varsayımlar da kaydedilmez (varsayım değerleri yukarıdaki
-            // setter'larda zaten denetlendi).
-            updateModuleAnnualVolume(structure_, *volumeModule, volume);
-            if (const auto text = describeAnnualVolumeChange(moduleFilter_->currentText().toStdString(),
-                                                             previousVolume, volume)) {
-                changes.push_back(*text);
-            }
-        }
-        assumptions_.save(identity_.organizationId, updated);
-        updateInvestmentCost(structure_, identity_.applicationId, investment);   // İş birimi 5
-    } catch (const std::exception& e) {
-        showError(QStringLiteral("Varsayımlar kaydedilemedi"), QString::fromUtf8(e.what()));
-        return;
-    }
     refresh();
-    updateUnsavedState();   // kaydedildi: uyarı kalkar
 
+    // Mesaj refresh'ten SONRA yazılır: refresh durum çubuğuna "Hesaplandı …" yazar (karar 4).
     const QString time = QTime::currentTime().toString(QStringLiteral("HH:mm"));
-    if (previous && changes.empty()) {
+    if (hadPrevious && changes.empty()) {
         statusBar()->showMessage(QStringLiteral("Değişiklik yok (%1): varsayımlar zaten bu değerlerde.").arg(time));
         return;
     }
-    QString message = QStringLiteral("Kaydedildi (%1): ").arg(time);
-    for (std::size_t i = 0; i < changes.size(); ++i) {
-        message += (i > 0 ? QStringLiteral("; ") : QString()) + toQString(changes[i]);
-    }
+    QString message = QStringLiteral("Kaydedildi (%1): ").arg(time) + changes.join(QStringLiteral("; "));
     if (previousLoss && lastView_) {
         message += QStringLiteral(". Yıllık kayıp %1 → %2.")
                        .arg(formatTl(*previousLoss), formatTl(lastView_->annualizedWeightedLossTl));
@@ -544,8 +315,11 @@ void MainWindow::regenerateDemo()
         showError(QStringLiteral("Demo verisi oluşturulamadı"), QString::fromUtf8(e.what()));
         return;
     }
+    // Yeni demo: kurum/uygulama kimlikleri değişebilir; filtre "Tüm modüller"e döner.
+    assumptionsPanel_->setContext(identity_.organizationId, identity_.applicationId);
     reloadModules();
-    loadAssumptionsForm();
+    assumptionsPanel_->setSelectedModule(std::nullopt, std::string());
+    assumptionsPanel_->loadFromStore();
     refresh();
 }
 

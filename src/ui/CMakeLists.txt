@@ -42,6 +42,8 @@ add_executable(apppulse_ui WIN32
     SummaryCards.cpp
     PriorityTable.h
     PriorityTable.cpp
+    AssumptionsPanel.h
+    AssumptionsPanel.cpp
 )
 set_target_properties(apppulse_ui PROPERTIES AUTOMOC ON)
 

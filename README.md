@@ -33,6 +33,7 @@ bırakıp başka araca (Excel vb.) kaçtığını görünür yapar ve **hangi d�
 | Düzeltme — S1 | Beklenen süre iş büyüklüğüne göre; karşılaştırmalı kontrol büyüklük gruplarında | ✅ Tamam (kısmi) |
 | Düzeltme — S2 | Birlikte görülen sorunlarda kayıp tek başına etkiye göre; ayrılamayanlar "ayrıştırılamadı" uyarısıyla | ✅ Tamam |
 | Düzeltme — S4 | Yıllıklandırma iş hacmine göre (elle yıllık işlem sayısı > son 365 gün > geçmiş ortalaması), "dönem tipik olmayabilir" uyarısı | ✅ Tamam |
+| Yeniden düzenleme — MainWindow | 1.284 satırlık pencere, ekran bölümü başına bir sınıfa bölündü (IDashboardView, Qt sinyalleri); görünüm piksel piksel aynı | ✅ Tamam |
 | Düzeltme — S3 | Eşiğin altında kalan hafif yavaşlama, kontrol "atama düşük" dediğinde karşılaştırmalı tahminle eklenir | ✅ Tamam |
 
 401 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
@@ -147,7 +148,7 @@ apppulse/
 │  ├─ domain/               Saf C++: varlıklar, olaylar, enum'lar, repository ARAYÜZLERİ
 │  ├─ application/          Hesaplar: beklenen süre, kayıp, TL, öncelik, panel verisi
 │  ├─ infrastructure/       SQLite (RAII), repository uygulamaları, simülatör, demo senaryosu
-│  ├─ ui/                   Qt Widgets paneli
+│  ├─ ui/                   Qt Widgets paneli: MainWindow + ekran parçaları (IDashboardView)
 │  └─ demo/                 Konsol demo programı
 └─ tests/                   domain, application, infrastructure testleri (GoogleTest)
 ```
@@ -163,6 +164,11 @@ ui ──▶ application ──▶ domain ◀── infrastructure
 - `application` yalnızca `domain`'i görür; veriye repository **arayüzleri** üzerinden ulaşır.
   Bu yüzden tüm hesaplar veritabanı olmadan, sahte depolarla test edilir.
 - `infrastructure` domain arayüzlerini uygular (Dependency Inversion).
+- `ui` iş kuralı içermez. `MainWindow` yalnızca parçaları yerleştirir, veriyi dağıtır ve olayları yönetir; her ekran
+  bölümü kendi sınıfıdır (`SummaryCards`, `PriorityTable`, beş sekme, `AssumptionsPanel`). Veri gösteren parçalar
+  `IDashboardView::showData` arayüzünü uygular; `refresh()` listeyi dolaşıp hepsine aynı veriyi verir
+  (çok biçimlilik). Parçalar MainWindow'a Qt sinyalleriyle haber verir (Observer): kök neden değişti, varsayımlar
+  kaydedildi, bekleyen kaçış sayısı.
 - `ui`'daki pencere yalnızca `application` ve domain arayüzlerini görür. Somut sınıflar yalnızca
   `main.cpp` dosyalarında (kompozisyon kökü) oluşturulup birbirine bağlanır.
 
