@@ -135,6 +135,37 @@ TEST(ComparativeCheckTest, ErrorsThatAreNotSlowerMeanTheAssignmentIsHigh)
     EXPECT_EQ(Consistency::AssignmentHigh, check.consistency);
 }
 
+TEST(ComparativeCheckTest, SizedAttemptsAreComparedWithinTheirBand)
+{
+    // Tampon 12b: Temiz denemeler 5 × 2 kalem (10 dk), 5 × 5 kalem (15 dk), 5 × 9 kalem (20 dk).
+    // 5 hatalı deneme 9 kalemlik ve 26 dk. Grup içinde: (26 − 20) × 5 = 30 dk.
+    // Gruplanmasaydı tüm temizlerin medyanı 15 dk ile (26 − 15) × 5 = 55 dk çıkardı (zorluk da hataya yazılırdı).
+    std::vector<TaskAttempt> attempts;
+    int i = 0;
+    for (int k = 0; k < 5; ++k) {
+        for (const auto& [units, minutes] : {std::pair{2, 10.0}, std::pair{5, 15.0}, std::pair{9, 20.0}}) {
+            TaskAttempt clean = attempt(i++, "fatura_kesme", minutes, false);
+            clean.setWorkUnits(units);
+            attempts.push_back(std::move(clean));
+        }
+        TaskAttempt error = attempt(i++, "fatura_kesme", 26.0, true);
+        error.setWorkUnits(9);
+        attempts.push_back(std::move(error));
+    }
+    const std::map<std::string, SizeBands> bands = {
+        {"fatura_kesme", buildSizeBands(attempts, 1, "fatura_kesme", kAssumptions)}};
+
+    const ComparativeCheck grouped = compareIssueLoss(pointers(attempts), 1, 30.0, kAssumptions, bands);
+    ASSERT_EQ(1u, grouped.parts.size());
+    EXPECT_TRUE(grouped.parts[0].stratified);
+    EXPECT_DOUBLE_EQ(30.0, grouped.comparativeMinutes);
+    EXPECT_EQ(Consistency::Consistent, grouped.consistency);
+
+    const ComparativeCheck flat = compareIssueLoss(pointers(attempts), 1, 30.0, kAssumptions);   // grup yok
+    EXPECT_FALSE(flat.parts[0].stratified);
+    EXPECT_DOUBLE_EQ(55.0, flat.comparativeMinutes);
+}
+
 TEST(ComparativeCheckTest, AnalyticsReportCarriesTheCheckWithTheMeasuredMinutes)
 {
     // Uçtan uca: AnalyticsService her sorunun raporuna kontrolü ekler; atanan taraf, aynı

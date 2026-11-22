@@ -31,7 +31,7 @@ bırakıp başka araca (Excel vb.) kaçtığını görünür yapar ve **hangi d�
 | Tampon — geri bildirim | Kaydetmede "önce → sonra" mesajı, kaydedilmemiş değişiklik uyarısı, sıralama oku, eylem mesajları | ✅ Tamam |
 | Tampon — doğrulama | Gerçek kaybı bilinen 5 senaryoyla yöntemin sınanması (`docs/DOGRULAMA.md`) | ✅ Tamam |
 
-350 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
+361 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
 
 **Demonun ana mesajları:**
 1. **En pahalı sorun en öncelikli olan değildir.** Demo verisinde "Stok kaydında zaman aşımı" yıllık kaybı en yüksek

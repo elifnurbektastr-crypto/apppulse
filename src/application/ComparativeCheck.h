@@ -22,10 +22,12 @@
 //   - Kontrol ÖNCELİĞİ ve TL'yi DEĞİŞTİRMEZ; yalnızca göstergedir. Fark bir korelasyondur,
 //     kesin neden değildir: hatalı denemeler başka bir nedenle de yavaş olabilir.
 
+#include "application/SizeBands.h"
 #include "domain/Assumptions.h"
 #include "domain/TaskAttempt.h"
 
 #include <cstdint>
+#include <map>
 #include <optional>
 #include <string>
 #include <vector>
@@ -50,6 +52,7 @@ struct ComparisonPart {
     std::optional<double> cleanMedian;    // dk
     std::optional<double> errorMedian;    // dk
     bool sufficient = false;              // iki grupta da en az 5 deneme
+    bool stratified = false;              // Tampon 12b: büyüklük gruplarının içinde karşılaştırıldı
 };
 
 struct ComparativeCheck {
@@ -62,8 +65,13 @@ struct ComparativeCheck {
 
 // periodAttempts: Analiz dönemindeki denemeler (tek modül). assignedMeasuredMinutes: Bu
 // soruna atanan ölçülmüş dakika (ModuleLossReport'tan).
+// bandsByTaskType (Tampon 12b): İş türü başına büyüklük grupları (beklenen süreyle aynı).
+// Hatalı denemelerin hepsinin büyüklüğü biliniyor ve her ilgili grupta en az 5 hatasız + 5
+// hatalı varsa karşılaştırma grupların İÇİNDE yapılıp toplanır (büyük iş büyük işle); aksi
+// hâlde iş türü genelinde (eski davranış). Boş verilirse hep eski davranış.
 ComparativeCheck compareIssueLoss(const std::vector<const domain::TaskAttempt*>& periodAttempts,
                                   std::int64_t issueId, double assignedMeasuredMinutes,
-                                  const domain::Assumptions& assumptions);
+                                  const domain::Assumptions& assumptions,
+                                  const std::map<std::string, SizeBands>& bandsByTaskType = {});
 
 } // namespace apppulse::application

@@ -117,7 +117,7 @@ ModuleLossReport AnalyticsService::analyzeModule(std::int64_t moduleId, const Da
         annualize(totals, report.periodDays);
         // Tampon 9: aynı dönem denemeleriyle bağımsız kontrol (atanan ölçülmüş dakikaya karşı).
         report.issues.push_back(
-            {issueId, totals, compareIssueLoss(inPeriod, issueId, totals.measuredMinutes, assumptions)});
+            {issueId, totals, compareIssueLoss(inPeriod, issueId, totals.measuredMinutes, assumptions, bandsByTaskType)});
     }
     std::sort(report.issues.begin(), report.issues.end(),
               [](const IssueLoss& a, const IssueLoss& b) {

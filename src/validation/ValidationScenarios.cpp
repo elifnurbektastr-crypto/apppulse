@@ -62,6 +62,7 @@ struct GeneratedAttempt {
     double minutes = 0.0;                     // toplam süre (gözlenen)
     std::vector<std::int64_t> frictionIssues;   // sistemin gördüğü hata olayları
     std::vector<TrueLoss> truth;              // üreticinin bildiği gerçek kayıp
+    std::optional<int> workUnits;             // Tampon 12: sistemin gördüğü iş büyüklüğü (varsa)
 };
 
 // Bir senaryonun üreticisi: Her iş günü ve iş türü için deneme üretir.
@@ -143,6 +144,32 @@ ScenarioSpec scenarioHardTaskBias()
         a.minutes = 12.0 * (hard ? 1.8 : 1.0) * noise(rng);
         if (rng.chance(hard ? 0.50 : 0.10)) {
             const double extra = rng.uniform(5.0, 7.0);   // gerçek etki ≈ 6 dk
+            a.minutes += extra;
+            a.frictionIssues.push_back(1);
+            a.truth.push_back({1, extra});
+        }
+        return a;
+    };
+    return s;
+}
+
+ScenarioSpec scenarioHardTaskBiasWithSize()
+{
+    // S1b (Tampon 12): S1'in AYNISI, tek fark: Sistem iş büyüklüğünü (kalem sayısı) görüyor.
+    // Zorluk büyüklüğe YAKLAŞIK yansır: kolay işler 1–6, zor işler 5–12 kalem (5–6 örtüşür).
+    // Süre büyüklüğe değil zorluğa bağlı; yani büyüklük zorluğun kusurlu bir göstergesi.
+    ScenarioSpec s = scenarioHardTaskBias();
+    s.code = "S1b";
+    s.name = "Zor iş yanlılığı + iş büyüklüğü";
+    s.question = "İş büyüklüğü (zorluğun kusurlu göstergesi) toplanırsa S1'deki şişme ne kadar azalır?";
+    s.generate = [](Random& rng, const std::string& task) {
+        GeneratedAttempt a;
+        a.taskType = task;
+        const bool hard = rng.chance(0.30);
+        a.workUnits = hard ? rng.integer(5, 12) : rng.integer(1, 6);
+        a.minutes = 12.0 * (hard ? 1.8 : 1.0) * noise(rng);
+        if (rng.chance(hard ? 0.50 : 0.10)) {
+            const double extra = rng.uniform(5.0, 7.0);
             a.minutes += extra;
             a.frictionIssues.push_back(1);
             a.truth.push_back({1, extra});
@@ -276,6 +303,7 @@ ScenarioResult runScenario(const ScenarioSpec& spec, const std::string& schema, 
                 const DateTime start = day.plusMinutes(rng.uniform(8.5 * 60, 17.0 * 60));
                 TaskAttempt attempt(moduleId, task.taskType, "val-u" + std::to_string(rng.integer(1, 12)), start,
                                     start.plusMinutes(generated.minutes), TaskOutcome::SistemdeTamamlandi);
+                attempt.setWorkUnits(generated.workUnits);
                 for (std::int64_t issueId : generated.frictionIssues) {
                     auto event = std::make_unique<FrictionEvent>(start.plusMinutes(1.0), DataSource::Otomatik,
                                                                  FrictionKind::Hata, 2, 2);
@@ -343,11 +371,15 @@ std::vector<ScenarioResult> runValidation(const std::string& schemaPath, unsigne
 {
     const std::string schema = readFile(schemaPath);
     std::vector<ScenarioResult> results;
-    const std::vector<ScenarioSpec> scenarios = {scenarioBaseline(), scenarioHardTaskBias(), scenarioCoOccurring(),
-                                                 scenarioMildSlowdown(), scenarioSeasonality()};
-    for (std::size_t i = 0; i < scenarios.size(); ++i) {
-        // Her senaryo kendi tohumuyla: biri değişse diğerlerinin rastgele sayıları kaymaz.
-        results.push_back(runScenario(scenarios[i], schema, seed + static_cast<unsigned>(i)));
+    // Her senaryo kendi tohumuyla: biri değişse diğerlerinin rastgele sayıları kaymaz.
+    // S1b, S1 ile AYNI tohumu kullanır: tek fark iş büyüklüğü bilgisi olsun (adil karşılaştırma).
+    // Not: Büyüklük ayrı bir rastgele sayı çektiği için S1b'nin deneme dizisi S1'inkiyle birebir aynı değildir.
+    const std::vector<std::pair<ScenarioSpec, unsigned>> scenarios = {
+        {scenarioBaseline(), seed},           {scenarioHardTaskBias(), seed + 1},
+        {scenarioHardTaskBiasWithSize(), seed + 1}, {scenarioCoOccurring(), seed + 2},
+        {scenarioMildSlowdown(), seed + 3},   {scenarioSeasonality(), seed + 4}};
+    for (const auto& [spec, scenarioSeed] : scenarios) {
+        results.push_back(runScenario(spec, schema, scenarioSeed));
     }
     return results;
 }

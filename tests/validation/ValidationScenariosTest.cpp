@@ -37,7 +37,7 @@ const ScenarioResult& scenario(const std::string& code)
 
 } // namespace
 
-TEST(MethodValidationTest,S0BaselineMechanismIsRecoveredWithinFivePercent)
+TEST(MethodValidationTest, S0BaselineMechanismIsRecoveredWithinFivePercent)
 {
     // Kod doğru mu? Veri kuralın varsaydığı mekanizmayla üretilince gerçek bulunmalı.
     const ScenarioResult& s = scenario("S0");
@@ -49,7 +49,7 @@ TEST(MethodValidationTest,S0BaselineMechanismIsRecoveredWithinFivePercent)
     EXPECT_TRUE(s.rankingPreserved);
 }
 
-TEST(MethodValidationTest,S1HardTaskBiasInflatesLossAndTheCheckDoesNotNotice)
+TEST(MethodValidationTest, S1HardTaskBiasInflatesLossAndTheCheckDoesNotNotice)
 {
     // BİLİNEN SINIR: Gizli zorluk hatayla birlikte görülünce kayıp neredeyse 2 kat çıkar.
     // Karşılaştırmalı kontrol aynı "hatalı ↔ hatasız" mantığına dayandığı için "tutarlı" der.
@@ -58,7 +58,19 @@ TEST(MethodValidationTest,S1HardTaskBiasInflatesLossAndTheCheckDoesNotNotice)
     EXPECT_EQ(Consistency::Consistent, c.consistency);
 }
 
-TEST(MethodValidationTest,S2EqualSplitChargesAnIssueWithoutEffect)
+TEST(MethodValidationTest, S1bCollectingWorkUnitsShrinksTheBiasButDoesNotRemoveIt)
+{
+    // Tampon 12 (S1 düzeltmesi): İş büyüklüğü toplanınca beklenen süre büyüklüğe göre
+    // gruplanır; şişme +%98'den yaklaşık +%35'e iner. Sıfırlanmaz: Büyüklük zorluğun yalnızca
+    // kusurlu bir göstergesi (kolay 1–6, zor 5–12 kalem; örtüşme var).
+    const IssueComparison& before = scenario("S1").issues.at(0);
+    const IssueComparison& after = scenario("S1b").issues.at(0);
+    EXPECT_LT(after.relativeError, before.relativeError / 2.0);   // en az yarıya iner
+    EXPECT_GT(after.relativeError, 0.1);                          // ama kalır (dürüst sınır)
+    EXPECT_LT(after.relativeError, 0.5);
+}
+
+TEST(MethodValidationTest, S2EqualSplitChargesAnIssueWithoutEffect)
 {
     // BİLİNEN SINIR: B hiç yavaşlatmaz ama A ile birlikte görüldüğü için kaybın bir kısmı ona
     // yazılır; A eksik kalır. Kontrol ikisine de "atama düşük" der: bir şeylerin yanlış
@@ -74,7 +86,7 @@ TEST(MethodValidationTest,S2EqualSplitChargesAnIssueWithoutEffect)
     EXPECT_EQ(Consistency::AssignmentLow, b.consistency);
 }
 
-TEST(MethodValidationTest,S3MildSlowdownIsMissedButTheCheckCatchesIt)
+TEST(MethodValidationTest, S3MildSlowdownIsMissedButTheCheckCatchesIt)
 {
     // Eşik (1,33) altındaki %20'lik yavaşlama ölçülmez; kontrolün asıl değeri burada.
     const IssueComparison& c = scenario("S3").issues.at(0);
@@ -84,7 +96,7 @@ TEST(MethodValidationTest,S3MildSlowdownIsMissedButTheCheckCatchesIt)
     EXPECT_LT(*c.comparativeRatio, 0.4);
 }
 
-TEST(MethodValidationTest,S4SeasonalityInflatesTheAnnualFigure)
+TEST(MethodValidationTest, S4SeasonalityInflatesTheAnnualFigure)
 {
     // Yoğun bir aydan yıllıklandırma: × 365 / 30 (≈ 12,2) gerçek yıl çarpanı 6,5'e karşı
     // ≈ %87 fazla. Atama doğru olduğu için kontrol "tutarlı" der (bu bir atama hatası değil).
@@ -94,7 +106,7 @@ TEST(MethodValidationTest,S4SeasonalityInflatesTheAnnualFigure)
     EXPECT_EQ(Consistency::Consistent, c.consistency);
 }
 
-TEST(MethodValidationTest,ExperimentIsReproducible)
+TEST(MethodValidationTest, ExperimentIsReproducible)
 {
     // Sabit tohum: Aynı tohumla ikinci çalıştırma birebir aynı sonucu verir.
     const std::vector<ScenarioResult> again = runValidation(APPPULSE_SCHEMA_PATH);

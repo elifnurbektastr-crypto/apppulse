@@ -34,6 +34,21 @@
   (sürtünme de kaçış da yok), bitiş zamanı olan, süresi 0'dan büyük ve aykırı olmayan denemeler.
 - **En az 5 uygun deneme** gerekir; azsa baseline "yok" sayılır ve yedek tahmine geçilir.
 - **Neden ortalama değil medyan?** Uç değerler ortalamayı bozar; medyan dayanıklıdır (Karar 9).
+- **İş büyüklüğüne göre gruplama (Tampon 12, doğrulamadaki S1 düzeltmesi):** Denemede isteğe bağlı bir **iş büyüklüğü**
+  (ör. kalem sayısı, `task_attempt.work_units`) varsa, iş türünün temiz denemeleri büyüklüğe göre üç gruba ayrılır:
+  küçük / orta / büyük. Sınırlar verinin kendi üçte birlik dilimleridir.
+  - Her denemenin beklenen süresi **kendi grubunun medyanıdır**: büyük iş büyük işlerle karşılaştırılır.
+  - Grupta 5'ten az temiz deneme varsa, üç gruba yetecek 15 temiz deneme yoksa ya da denemenin büyüklüğü
+    bilinmiyorsa iş türünün genel beklenen süresi (manuel ya da medyan) kullanılır.
+  - Büyüklüğü bilinen denemelerde grup medyanı, manuel değerin de önüne geçer: veriye dayalı ve daha ince.
+  - **Neden "birim başına süre" (dk / kalem) değil?** İşlerin çoğunda sabit bir açılış süresi vardır; oran küçük işleri
+    olduğundan yavaş gösterirdi. Gruplama bu varsayımı gerektirmez.
+  - **Neden gerekli?** Zorluk hem hatayı hem süreyi artırıyorsa, hatasız (çoğu kolay) işlerin medyanı hatalı (çoğu zor)
+    işler için yanlış bir ölçüt olur ve işin zorluğu da hataya yazılır. Doğrulamada bu yanlılık kaybı **+%98** şişirdi;
+    büyüklük toplanınca **+%35**'e indi (`docs/DOGRULAMA.md`, S1b). Büyüklük zorluğun yalnızca kusurlu bir göstergesi
+    olduğu için yanlılık tamamen kalkmaz.
+  - Şüpheli kaçış tespitindeki "beklenenin 2 katı" kuralı da aynı deneme başına beklenen süreyi kullanır.
+  - Demo verisinde büyüklük yoktur; demo rakamları bu kuraldan etkilenmez.
 
 ## 3. Kayıp süre
 
@@ -288,6 +303,9 @@ ve fareyle üzerine gelince çıkan ipucunda vardır.
 - **Kontrol önceliği ve TL rakamlarını değiştirmez**; yalnızca göstergedir.
 - **Yorum sınırı:** Fark bir **korelasyondur, kesin neden değildir**: hatalı denemeler başka bir nedenle de (ör. zor bir
   kayıt) yavaş olabilir.
+- **Büyüklük grupları (Tampon 12b):** Hatalı denemelerin hepsinin büyüklüğü biliniyorsa ve hatalı deneme olan her
+  büyüklük grubunda en az 5 hatasız ve 5 hatalı deneme varsa, karşılaştırma grupların **içinde** yapılıp toplanır
+  (beklenen süreyle aynı gruplar). Aksi hâlde iş türü genelinde yapılır.
 - **Demo:** Dört sorunun dördü de "tutarlı" (oran 0,98 – 1,09). Simüle veri atama kuralının varsaydığı mekanizmayla
   üretildiği için bu, kodun doğru çalıştığını gösterir, kuralın gerçek dünyada geçerli olduğunu değil. Gerçek veride
   kontrolün değeri, tutarsız çıkan sorunları yakalamaktır.

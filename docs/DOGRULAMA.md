@@ -23,6 +23,7 @@
 |---|---|---|---|---|---|---|
 | **S0** Temel | Kod doğru mu? | 64.153 / 38.926 TL/yıl | 65.276 / 38.787 TL/yıl | **+%2 / %0** | Tutarlı (1,00 / 1,02) | — (hata yok) |
 | **S1** Zor iş yanlılığı | Hata ile işin zorluğu karışıyor mu? | 33.425 TL/yıl | 66.096 TL/yıl | **+%98** | **Tutarlı** (0,88) | **Hayır** |
+| **S1b** Aynısı + iş büyüklüğü (düzeltme) | Büyüklük toplanırsa şişme azalır mı? | 36.892 TL/yıl | 49.748 TL/yıl | **+%35** | Tutarlı (1,06) | Kalan yanlılığı görmez |
 | **S2** A sorunu | Eşit bölme | 50.639 TL/yıl | 30.953 TL/yıl | **−%39** | Atama düşük olabilir (0,60) | Sorunu sezer |
 | **S2** B sorunu (etkisiz) | Eşit bölme | **0 TL** | **20.537 TL/yıl** | hiç olmayan kayıp | Atama düşük olabilir (0,45) | **Yanıltıcı** (yön yanlış) |
 | **S3** Hafif yavaşlatma | Yavaşlık eşiği (1,33) | 33.169 TL/yıl | 6.530 TL/yıl | **−%80** | **Atama düşük olabilir** (0,21) | **Evet** |
@@ -43,8 +44,16 @@ Karşılaştırmalı kontrol **"tutarlı"** der, çünkü o da aynı "hatalı �
 aynı yanlılığı taşıyınca birlikte yanılır.
 
 **Sonuç:** "Tutarlı" etiketi **doğruluk garantisi değildir**; yalnızca iki yöntemin aynı şeyi söylediğini gösterir.
-**Ne yapılabilir?** İşin zorluğunu temsil eden bir bilgi (kayıt sayısı, tutar, müşteri türü) toplanıp benzer zorluktaki
-işler birbiriyle karşılaştırılmalı.
+
+**Düzeltme (Tampon 12) ve S1b:** Denemeye isteğe bağlı bir **iş büyüklüğü** alanı (ör. kalem sayısı) eklendi. Büyüklük
+varsa beklenen süre ve karşılaştırmalı kontrol büyüklük gruplarının içinde hesaplanır; büyük iş büyük işlerle
+karşılaştırılır (`docs/VARSAYIMLAR.md`, Bölüm 2). S1b, S1'in aynısıdır; tek fark sistemin büyüklüğü görmesidir.
+Büyüklük zorluğa kusurlu biçimde yansır: kolay işler 1–6, zor işler 5–12 kalem (5–6 örtüşür).
+
+- Şişme **+%98'den +%35'e** indi.
+- Sıfırlanmadı, çünkü büyüklük zorluğun yalnızca yaklaşık bir göstergesi. Kontrol de kalan yanlılığı görmüyor.
+- Büyüklük bilgisi toplanmazsa (S1) sorun aynen sürer: **bu düzeltme veri gerektirir.**
+- Daha iyi bir gösterge (ör. tutar ve kalem sayısı birlikte) yanlılığı daha da azaltır.
 
 ### S2 — Aynı işte iki sorun: eşit bölme yanıltıyor
 A sorunu 10 dk yavaşlatır. B sorunu (ör. bir uyarı penceresi) A ile birlikte %80 görülür, tek başına %5; B hiç
@@ -89,6 +98,7 @@ beklenen deneme sayısı).
 | **Kontrolün yakaladığı** | Eşiğin altında kalan hafif, yaygın yavaşlama (S3). |
 | **Kontrolün sezdiği ama yanlış yorumladığı** | Birlikte görülen sorunlar (S2). |
 | **Kontrolün göremediği** | Gizli zorluk / seçim yanlılığı (S1); mevsimsellik (S4). |
+| **Düzeltilen** | S1: iş büyüklüğü toplanınca şişme +%98 → +%35 (S1b; kısmi, veri gerektirir). |
 
 Bu deney değerlendirmedeki eleştirilerin üçünü (seçim yanlılığı, eşik, yıllıklandırma) **ölçerek** doğruluyor ve
 karşılaştırmalı kontrolün neyi yapıp neyi yapamadığını gösteriyor. AppPulse'un rakamları bir **karar destek
