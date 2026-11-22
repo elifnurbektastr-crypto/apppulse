@@ -10,7 +10,8 @@
 //   3. Dönemdeki her deneme için kayıp (calculateAttemptLoss); sonra sorunların tek
 //      başına etkisi (estimateIssueEffects, Tampon 13); sonra her deneme için
 //      dağıtma (allocateLoss) -> TL (ICostCalculator).
-//   4. Sorun bazında ve toplamda topla, yıllıklandır, en pahalıdan sırala.
+//   4. Sorun bazında ve toplamda topla; karşılaştırmalı kontrol "atama düşük" diyorsa farkı
+//      tahmin olarak ekle (Tampon 15, S3); yıllıklandır, en pahalıdan sırala.
 //
 // Bağımlılıklar ARAYÜZ olarak dışarıdan verilir (Dependency Injection):
 //   - ITaskAttemptRepository: veri nereden gelir? (SQLite, test için sahte)

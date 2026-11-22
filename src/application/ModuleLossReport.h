@@ -35,6 +35,9 @@ struct LossTotals {
     // Tampon 13 (S2): ölçülen dakikaların, birlikte görülen sorunlar ayrıştırılamadığı için
     // EŞİT bölmeyle bulunan kısmı (measuredMinutes'ın içinde).
     double unseparatedMinutes = 0.0;
+    // Tampon 15 (S3): Karşılaştırmalı kontrol "atama düşük" dediği için eklenen fark
+    // (karşılaştırmalı tahmin − atanan ölçülmüş dk). estimatedMinutes'ın İÇİNDE (tahmindir, ölçüm değil).
+    double comparativeAdjustmentMinutes = 0.0;
 
     double totalMinutes() const { return measuredMinutes + estimatedMinutes; }
 

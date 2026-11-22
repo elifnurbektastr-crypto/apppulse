@@ -88,14 +88,17 @@ TEST(MethodValidationTest, S2SoloEffectsSeparateCoOccurringIssues)
     EXPECT_TRUE(s.rankingPreserved);
 }
 
-TEST(MethodValidationTest, S3MildSlowdownIsMissedButTheCheckCatchesIt)
+TEST(MethodValidationTest, S3MildSlowdownIsRecoveredFromTheComparativeCheck)
 {
-    // Eşik (1,33) altındaki %20'lik yavaşlama ölçülmez; kontrolün asıl değeri burada.
+    // DÜZELTİLDİ (Tampon 15): Hata işi yalnızca %20 uzatır; çoğu hatalı deneme yavaşlık eşiğinin
+    // altında kalır, ölçülen kayıp gerçeğin ~%20'si. Kontrol bunu yakalar ("atama düşük", oran
+    // ~0,21) ve fark (karşılaştırmalı − atanan) TAHMİN olarak eklenir: −%80 → ~−%4.
+    // Kontrolün etiketi ve oranı düzeltme ÖNCESİ hâliyle kalır (neden düzeltildiği görünsün).
     const IssueComparison& c = scenario("S3").issues.at(0);
-    EXPECT_LT(c.relativeError, -0.5);
+    EXPECT_LT(std::abs(c.relativeError), 0.1);
     EXPECT_EQ(Consistency::AssignmentLow, c.consistency);
     ASSERT_TRUE(c.comparativeRatio.has_value());
-    EXPECT_LT(*c.comparativeRatio, 0.4);
+    EXPECT_LT(*c.comparativeRatio, 0.5);
 }
 
 TEST(MethodValidationTest, S4ShortHistoryHalvesTheInflationAndWarns)

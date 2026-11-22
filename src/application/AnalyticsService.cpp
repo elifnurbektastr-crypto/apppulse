@@ -36,6 +36,25 @@ void addShare(LossTotals& totals, const LossShare& share, const ICostCalculator&
     totals.weightedCostTl += cost.weightedCostTl(share.minutes, share.source, assumptions);
 }
 
+// Tampon 15: Sorunun hatasının görüldüğü denemelerin yarıdan fazlasında başka bir sorun da
+// var mı? O zaman "hatalı − hatasız" farkı öteki sorunun etkisini ölçer; karşılaştırmalı
+// düzeltme yapılmaz. (S2'nin etkisiz B'si: hatalarının %87'si A ile birlikte; kontrol "atama
+// düşük" der ama yanlış yönde. "Ayrıştırılamadı" koruması (Tampon 13) paylara baktığı için
+// HİÇ pay almamış bir sorunu yakalayamaz; bu koruma denemelere bakar.)
+bool mostlyCoOccurring(const std::vector<const TaskAttempt*>& attempts, std::int64_t issueId)
+{
+    int withIssue = 0;
+    int withOthers = 0;
+    for (const TaskAttempt* attempt : attempts) {
+        const std::vector<IssueKey> keys = splittingIssueKeys(*attempt);
+        if (std::find(keys.begin(), keys.end(), IssueKey{issueId}) != keys.end()) {
+            ++withIssue;
+            withOthers += keys.size() > 1 ? 1 : 0;
+        }
+    }
+    return withIssue > 0 && withOthers * 2 > withIssue;
+}
+
 void annualize(LossTotals& totals, double factor)
 {
     // Aylık kayıp ile yıllık çözüm maliyeti doğrudan karşılaştırılmaz (Bölüm 7.4);
@@ -124,14 +143,33 @@ ModuleLossReport AnalyticsService::analyzeModule(std::int64_t moduleId, const Da
         }
     }
 
-    // 4) Yıllıklandır ve "en pahalı önce" sırala.
+    // 4) Sorun sorun: karşılaştırmalı kontrol, gerekirse S3 düzeltmesi; sonra yıllıklandır ve
+    //    "en pahalı önce" sırala. (Düzeltme toplamı değiştirdiği için yıllıklandırma en sonda.)
     report.annualization = annualization;
     report.volume = estimateAnnualVolume(all, periodStart, periodEnd, annualization);
     const double factor = report.volume.factor();
-    annualize(report.total, factor);
-    annualize(report.unclassified, factor);
+
+    // Tampon 15: Hatası dönemde görülen ama HİÇ pay almamış sorunlar (bütün hatalı denemeleri
+    // eşiğin altında kalmış: S3'ün en uç hâli). Bunlar rapora girmediği için kontrol de
+    // çalışmazdı; düzeltme tam en çok gerektiği yerde devreye girmezdi. Kontrol "atama düşük"
+    // derse rapora (boş toplamlarla) eklenir; aksi hâlde eskisi gibi raporda yer almaz.
+    std::set<std::int64_t> seenIssues;
+    for (const TaskAttempt* attempt : inPeriod) {
+        for (const auto& event : attempt->events()) {
+            if (event->type() == EventType::Friction && event->issueId().has_value()) {
+                seenIssues.insert(*event->issueId());
+            }
+        }
+    }
+    for (std::int64_t issueId : seenIssues) {
+        if (byIssue.count(issueId) == 0 && !mostlyCoOccurring(inPeriod, issueId)
+            && compareIssueLoss(inPeriod, issueId, 0.0, assumptions, bandsByTaskType).consistency
+                   == Consistency::AssignmentLow) {
+            byIssue[issueId] = LossTotals{};
+        }
+    }
+
     for (auto& [issueId, totals] : byIssue) {   // yapılandırılmış bağlama (C++17)
-        annualize(totals, factor);
         // Tampon 9: aynı dönem denemeleriyle bağımsız kontrol (atanan ölçülmüş dakikaya karşı).
         ComparativeCheck check =
             compareIssueLoss(inPeriod, issueId, totals.measuredMinutes, assumptions, bandsByTaskType);
@@ -141,8 +179,29 @@ ModuleLossReport AnalyticsService::analyzeModule(std::int64_t moduleId, const Da
             check.consistency = Consistency::Inseparable;
             check.ratio.reset();
         }
+        // Tampon 15 (S3, onaylı 5 karar): Kontrol yeterli veriyle "atama düşük" diyorsa, eşiğin
+        // altında kalan hafif yavaşlamalar kaçıyor demektir. Fark (karşılaştırmalı − atanan)
+        // TAHMİN olarak eklenir; ölçülen kayıp silinmez. Güven katsayısı otomatik ölçümünkü
+        // (zaman damgalarından hesaplanır). Kontrolün sonucu (etiket, oran) DÜZELTME ÖNCESİ
+        // hâliyle kalır: düzeltmenin neden yapıldığı görünsün. Sınır: Bu sorun için kontrol
+        // artık bağımsız bir doğrulama değil, düzeltmenin kaynağıdır.
+        // "Atama düşük" ancak yeterli veriyle çıkar (aksi hâlde "yetersiz veri"); "belirsiz"
+        // olan sorunlar yukarıda zaten ayrıldı; hatası çoğunlukla başka bir sorunla birlikte
+        // görülen sorun da düzeltilmez (mostlyCoOccurring).
+        if (check.consistency == Consistency::AssignmentLow && !mostlyCoOccurring(inPeriod, issueId)) {
+            const double extra = check.comparativeMinutes - totals.measuredMinutes;
+            if (extra > 0.0) {
+                const LossShare adjustment{issueId, extra, DataSource::Otomatik, LossBasis::Estimated};
+                addShare(totals, adjustment, costCalculator_, assumptions);
+                addShare(report.total, adjustment, costCalculator_, assumptions);
+                totals.comparativeAdjustmentMinutes = extra;
+            }
+        }
+        annualize(totals, factor);
         report.issues.push_back({issueId, totals, std::move(check)});
     }
+    annualize(report.total, factor);
+    annualize(report.unclassified, factor);
     std::sort(report.issues.begin(), report.issues.end(),
               [](const IssueLoss& a, const IssueLoss& b) {
                   return a.totals.weightedCostTl > b.totals.weightedCostTl;

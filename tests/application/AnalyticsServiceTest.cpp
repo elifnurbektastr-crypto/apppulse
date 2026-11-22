@@ -300,3 +300,110 @@ TEST(AnalyticsServiceTest, AlwaysCoOccurringIssuesAreMarkedUnseparated)
         EXPECT_FALSE(issue.comparative.ratio.has_value());
     }
 }
+
+// --- Tampon 15 (S3): hafif yavaşlama, karşılaştırmalı düzeltme ------------------------------
+
+namespace {
+
+// 6 hatasız (12 dk) + 6 hatalı. Beklenen 12 dk, eşik 15,96: hatalı denemeler 'hatali' dk sürer.
+ModuleLossReport analyzeMildSlowdown(double errorMinutes)
+{
+    const FakeTaskAttemptRepository repository([errorMinutes] {
+        std::vector<TaskAttempt> attempts;
+        for (int i = 0; i < 6; ++i) {
+            attempts.push_back(makeAttempt(12.0));
+            TaskAttempt error = makeAttempt(errorMinutes);
+            addIssueFriction(error, 1);
+            attempts.push_back(std::move(error));
+        }
+        return attempts;
+    });
+    const FixedBaselineCalculator baseline({{"stok_guncelleme", 12.0}});
+    const TimeBasedCostCalculator cost;
+    return AnalyticsService(repository, baseline, cost).analyzeModule(1, kPeriodStart, kPeriodEnd, kAssumptions);
+}
+
+} // namespace
+
+TEST(AnalyticsServiceTest, MissedMildSlowdownIsAddedAsAnEstimate)
+{
+    // Hatalı 14 dk: hepsi eşiğin altında, ölçülen kayıp 0. Kontrol: (14 − 12) × 6 = 12 dk,
+    // atama düşük. Fark 12 dk tahmin olarak eklenir: 12/60 × 300 × 0,9 = 54 TL (dönem).
+    // Sorun hiç pay almamış olsa da rapora girer (eskiden hiç görünmezdi).
+    const ModuleLossReport report = analyzeMildSlowdown(14.0);
+    const IssueLoss& issue = issueById(report, 1);
+    EXPECT_DOUBLE_EQ(0.0, issue.totals.measuredMinutes);
+    EXPECT_DOUBLE_EQ(12.0, issue.totals.estimatedMinutes);
+    EXPECT_DOUBLE_EQ(12.0, issue.totals.comparativeAdjustmentMinutes);
+    EXPECT_DOUBLE_EQ(54.0, issue.totals.weightedCostTl);
+    EXPECT_DOUBLE_EQ(12.0, report.total.estimatedMinutes);   // toplama da girer
+    // Kontrolün sonucu düzeltme öncesi hâliyle kalır.
+    EXPECT_EQ(Consistency::AssignmentLow, issue.comparative.consistency);
+    EXPECT_DOUBLE_EQ(0.0, issue.comparative.assignedMinutes);
+}
+
+TEST(AnalyticsServiceTest, ConsistentAssignmentIsNotAdjusted)
+{
+    // Hatalı 20 dk: hepsi yavaş, ölçülen 6 × 8 = 48 dk = karşılaştırmalı -> tutarlı, düzeltme yok.
+    const ModuleLossReport report = analyzeMildSlowdown(20.0);
+    const IssueLoss& issue = issueById(report, 1);
+    EXPECT_DOUBLE_EQ(48.0, issue.totals.measuredMinutes);
+    EXPECT_DOUBLE_EQ(0.0, issue.totals.comparativeAdjustmentMinutes);
+    EXPECT_DOUBLE_EQ(0.0, issue.totals.estimatedMinutes);
+    EXPECT_EQ(Consistency::Consistent, issue.comparative.consistency);
+}
+
+TEST(AnalyticsServiceTest, TooFewAttemptsAreNeverAdjusted)
+{
+    // 4 hatasız + 4 hatalı: "yetersiz veri" -> düzeltme yok, sorun rapora da girmez.
+    const FakeTaskAttemptRepository repository([] {
+        std::vector<TaskAttempt> attempts;
+        for (int i = 0; i < 4; ++i) {
+            attempts.push_back(makeAttempt(12.0));
+            TaskAttempt error = makeAttempt(14.0);
+            addIssueFriction(error, 1);
+            attempts.push_back(std::move(error));
+        }
+        return attempts;
+    });
+    const FixedBaselineCalculator baseline({{"stok_guncelleme", 12.0}});
+    const TimeBasedCostCalculator cost;
+    const ModuleLossReport report =
+        AnalyticsService(repository, baseline, cost).analyzeModule(1, kPeriodStart, kPeriodEnd, kAssumptions);
+    EXPECT_TRUE(report.issues.empty());
+    EXPECT_DOUBLE_EQ(0.0, report.total.estimatedMinutes);
+}
+
+TEST(AnalyticsServiceTest, CoOccurringIssueIsNotAdjustedEvenWithoutShares)
+{
+    // S2'nin etkisiz B'si: B hep A ile birlikte görülür, kendisi yavaşlatmaz. A'nın tek başına
+    // etkisi biliniyor (5 × 10 dk), B'ninki 0 -> B pay almaz. B'nin hatalı denemeleri A yüzünden
+    // yavaş olduğu için kontrol "atama düşük" derdi; ama hatalarının hepsi A ile birlikte, bu
+    // yüzden düzeltme YAPILMAZ ve B rapora girmez.
+    const FakeTaskAttemptRepository repository([] {
+        std::vector<TaskAttempt> attempts;
+        for (int i = 0; i < 6; ++i) {
+            attempts.push_back(makeAttempt(12.0));            // hatasız
+            TaskAttempt a = makeAttempt(22.0);
+            addIssueFriction(a, 1);
+            attempts.push_back(std::move(a));                 // A tek başına
+            TaskAttempt b = makeAttempt(12.0);
+            addIssueFriction(b, 2);
+            attempts.push_back(std::move(b));                 // B tek başına, etkisiz
+        }
+        for (int i = 0; i < 12; ++i) {
+            TaskAttempt both = makeAttempt(22.0);
+            addIssueFriction(both, 1);
+            addIssueFriction(both, 2);
+            attempts.push_back(std::move(both));              // birlikte (B'nin hatalarının 2/3'ü)
+        }
+        return attempts;
+    });
+    const FixedBaselineCalculator baseline({{"stok_guncelleme", 12.0}});
+    const TimeBasedCostCalculator cost;
+    const ModuleLossReport report =
+        AnalyticsService(repository, baseline, cost).analyzeModule(1, kPeriodStart, kPeriodEnd, kAssumptions);
+    EXPECT_TRUE(std::none_of(report.issues.begin(), report.issues.end(),
+                             [](const IssueLoss& i) { return i.issueId == 2; }));
+    EXPECT_DOUBLE_EQ(0.0, report.total.estimatedMinutes);
+}
