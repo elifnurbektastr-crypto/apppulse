@@ -13,6 +13,7 @@
 // yalnızca arayüzleri görür; hangi somut sınıfın kullanılacağına burada karar verilir.
 
 #include "application/AnalyticsService.h"
+#include "application/CsvReport.h"
 #include "application/DashboardService.h"
 #include "application/FallbackBaselineCalculator.h"
 #include "application/ImprovementPlanner.h"
@@ -270,7 +271,24 @@ int main(int argc, char* argv[])
         std::cout << "Teknik olmayan pay: %"
                   << (data.nonTechnicalShare ? formatNumber(*data.nonTechnicalShare * 100.0, 0) : std::string("-"))
                   << "  (her yavaşlık \"kodu düzeltin\" demek değildir)\n";
-        return 0;
+
+        // --- CSV raporu (Tampon 7b): panelin Dosya menüsündekiyle aynı fonksiyon -----
+        CsvReportContext context;
+        context.organizationName = demo.organizationName;
+        context.applicationName = demo.applicationName;
+        context.sourceName = demo.sourceName;
+        context.simulated = true;
+        context.periodStart = kDemoAnalysisStart;
+        context.periodEnd = kDemoAnalysisEnd;
+        context.moduleFilter = "Tüm modüller";
+        context.sortOrder = "Net fayda (ilk yıl)";
+        context.assumptions = *assumptions;
+        const std::string csvPath = suggestedCsvFileName(kDemoAnalysisStart, kDemoAnalysisEnd);
+        // binary: "\r\n" olduğu gibi yazılsın (metin kipi Windows'ta "\r\r\n" yapardı).
+        std::ofstream csvFile(csvPath, std::ios::binary);
+        csvFile << buildPriorityCsv(data, context);
+        std::cout << "\nCSV raporu yazıldı: " << csvPath << (csvFile ? "" : " (YAZILAMADI)") << "\n";
+        return csvFile ? 0 : 1;
     } catch (const std::exception& e) {
         std::cerr << "HATA: " << e.what() << "\n";
         return 1;

@@ -25,9 +25,10 @@ bırakıp başka araca (Excel vb.) kaçtığını görünür yapar ve **hangi d�
 | 5 — Yatırım sızıntısı | Yıllık kayıp / yatırım tutarı (senaryo aralığıyla), modül katkısı, panelden girilebilen yatırım | ✅ Tamam |
 | Tampon — önce/sonra | Uygulanan iyileştirmelerin gerçekleşen ve tahmini tasarrufu, gerçekleşme oranı | ✅ Tamam |
 | Tampon — grafikler | Kök neden çubukları, net fayda (aralıklı), haftalık önce/sonra çizgisi; fareyle ipucu | ✅ Tamam |
-| Tampon — kalanlar | CSV dışa aktarma, şüpheli kaçış teyidi, karşılaştırmalı kontrol, sunum provası | ⏳ Sırada |
+| Tampon — CSV | Öncelik listesini Türkçe Excel uyumlu CSV'ye aktarma (bilgi bloğu, formül koruması) | ✅ Tamam |
+| Tampon — kalanlar | Şüpheli kaçış teyidi, karşılaştırmalı kontrol, sunum provası | ⏳ Sırada |
 
-292 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
+303 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
 
 **Demonun ana mesajları:**
 1. **En pahalı sorun en öncelikli olan değildir.** Demo verisinde "Stok kaydında zaman aşımı" yıllık kaybı en yüksek
@@ -100,6 +101,9 @@ Panelde denenebilecekler:
 - **Yatırım tutarını sil:** "Yatırım tutarı" alanını boşalt → kaydet. Sızıntı kartı "girilmemiş" der; tutar uydurulmaz.
 - **Sırala: Geri ödeme süresi:** En hızlı geri ödenen üstte; "ÖNERİLİR" etiketleri değişmez. Geri ödeme hücresinin
   üzerine gelince kötümser / iyimser süre görünür.
+- **Dosya → Öncelik listesini CSV olarak dışa aktar… (Ctrl+E):** Ekrandaki liste (filtre ve sıralamayla), başında
+  simüle veri etiketi ve varsayımlar. Excel'de çift tıklayınca sütunlar ayrılır, sayılar hesaplanabilir.
+  Konsol demosu da aynı dosyayı `build\` klasörüne yazar. Kurallar: [`docs/VARSAYIMLAR.md`](docs/VARSAYIMLAR.md) Bölüm 15.
 - **Dosya → Demo verisini yeniden oluştur.**
 
 ---

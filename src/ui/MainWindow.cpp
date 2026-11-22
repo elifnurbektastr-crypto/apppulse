@@ -1,5 +1,6 @@
 #include "ui/MainWindow.h"
 
+#include "application/CsvReport.h"
 #include "application/InvestmentLeakage.h"
 #include "application/IssueClassification.h"
 #include "ui/DivergingRangeChart.h"
@@ -12,7 +13,12 @@
 #include <QColor>
 #include <QComboBox>
 #include <QFont>
+#include <QDir>
 #include <QDoubleSpinBox>
+#include <QFileDialog>
+#include <QKeySequence>
+#include <QSaveFile>
+#include <QStandardPaths>
 #include <QFormLayout>
 #include <QFrame>
 #include <QGroupBox>
@@ -355,6 +361,11 @@ void MainWindow::buildMenu()
         connect(regenerate, &QAction::triggered, this, [this] { regenerateDemo(); });
         fileMenu->addSeparator();
     }
+    // Tampon 7b: CSV dışa aktarma (ekranda görünen öncelik listesi).
+    QAction* exportCsv = fileMenu->addAction(QStringLiteral("Öncelik listesini &CSV olarak dışa aktar…"));
+    exportCsv->setShortcut(QKeySequence(QStringLiteral("Ctrl+E")));
+    connect(exportCsv, &QAction::triggered, this, [this] { exportPriorityCsv(); });
+    fileMenu->addSeparator();
     QAction* quit = fileMenu->addAction(QStringLiteral("Çı&kış"));
     connect(quit, &QAction::triggered, this, &QWidget::close);
 }
@@ -656,6 +667,10 @@ void MainWindow::refresh()
                   + QStringLiteral(". Her yavaşlık \"kodu düzeltin\" demek değildir.")
             : QStringLiteral("Bu seçimde sorunlara atanmış kayıp yok."));
 
+    // CSV dışa aktarma "ekranda ne varsa o"yu yazsın diye son hesap saklanır (karar 2).
+    lastView_ = view;
+    lastAssumptions_ = *assumptions;
+
     statusBar()->showMessage(QStringLiteral("Hesaplandı: saatlik ") + formatTl(assumptions->hourlyCost())
                              + QStringLiteral(", yavaşlık eşiği ") + formatNumber(assumptions->slownessThreshold(), 2)
                              + QStringLiteral(". Rakamlar saklanmaz; her seferinde güncel veri ve varsayımlarla hesaplanır."));
@@ -727,6 +742,54 @@ void MainWindow::changeRootCause(std::int64_t issueId, RootCause cause)
     // tanımsız davranıştır (çökme). QueuedConnection: "Bu işi olay kuyruğuna koy,
     // mevcut sinyal tamamen bittikten sonra çalıştır."
     QMetaObject::invokeMethod(this, [this] { refresh(); }, Qt::QueuedConnection);
+}
+
+void MainWindow::exportPriorityCsv()
+{
+    if (!lastView_.has_value() || !lastAssumptions_.has_value()) {
+        showError(QStringLiteral("Dışa aktarılacak veri yok"),
+                  QStringLiteral("Önce rakamların hesaplanması gerekiyor (varsayımlar eksik olabilir)."));
+        return;
+    }
+
+    // Önerilen yer: Belgeler klasörü + "apppulse_oncelik_<başlangıç>_<son gün>.csv".
+    const QString suggested = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) + QLatin1Char('/')
+                            + toQString(suggestedCsvFileName(periodStart_, periodEnd_));
+    const QString path = QFileDialog::getSaveFileName(this, QStringLiteral("Öncelik listesini CSV olarak dışa aktar"),
+                                                      suggested, QStringLiteral("CSV dosyası (*.csv)"));
+    if (path.isEmpty()) {
+        // Kullanıcı vazgeçti. Yine de geri bildirim ver: "hiçbir şey olmadı" belirsizliği kalmasın.
+        statusBar()->showMessage(QStringLiteral("Dışa aktarma iptal edildi."), 5000);
+        return;
+    }
+
+    CsvReportContext context;
+    context.organizationName = identity_.organizationName.toStdString();   // Qt 6: toStdString UTF-8 verir
+    context.applicationName = identity_.applicationName.toStdString();
+    context.sourceName = identity_.sourceName.toStdString();
+    context.simulated = identity_.simulated;
+    context.periodStart = periodStart_;
+    context.periodEnd = periodEnd_;
+    context.moduleFilter = moduleFilter_->currentText().toStdString();
+    context.sortOrder = sortOrder_->currentText().toStdString();
+    context.assumptions = *lastAssumptions_;
+    const std::string csv = buildPriorityCsv(*lastView_, context);
+
+    // QSaveFile: önce geçici dosyaya yazar, commit() ile yerine koyar. Yazma yarıda kalırsa
+    // (disk dolu vb.) var olan dosya bozulmaz. Alternatif QFile doğrudan üzerine yazardı.
+    QSaveFile file(path);
+    const bool written = file.open(QIODevice::WriteOnly)
+                      && file.write(csv.data(), static_cast<qint64>(csv.size())) == static_cast<qint64>(csv.size())
+                      && file.commit();
+    if (!written) {
+        showError(QStringLiteral("Dosya yazılamadı"),
+                  file.errorString()
+                      + QStringLiteral("\n\nDosya Excel'de açıksa kapatıp yeniden deneyin."));
+        return;
+    }
+    statusBar()->showMessage(QStringLiteral("Dışa aktarıldı: %1 (%2 sorun)")
+                                 .arg(QDir::toNativeSeparators(path))
+                                 .arg(lastView_->priorities.size()));
 }
 
 void MainWindow::showImpactTrend(int row)
