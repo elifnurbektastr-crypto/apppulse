@@ -1,8 +1,13 @@
 #include "application/DashboardService.h"
 
+#include "application/DisplayNames.h"
+
+#include "application/AssumptionChanges.h"
+
 #include "application/InvestmentLeakage.h"
 
 #include <algorithm>
+#include <map>
 #include <iterator>
 
 namespace apppulse::application {
@@ -36,14 +41,20 @@ DashboardData DashboardService::build(std::int64_t applicationId, std::optional<
     double measuredMinutes = 0.0;
     double totalMinutes = 0.0;
     std::vector<std::int64_t> selectedModules;
+    std::map<std::int64_t, double> manualVolumes;   // Tampon 14b: elle girilen yıllık işlem sayıları
 
     for (const Module& module : structure_.findModulesByApplication(applicationId)) {
         if (moduleId.has_value() && *module.id() != *moduleId) {
             continue;
         }
         selectedModules.push_back(*module.id());
-        const ModuleLossReport report =
-            analytics_.analyzeModule(*module.id(), periodStart, periodEnd, assumptions);
+        if (module.annualAttemptVolume().has_value()) {
+            manualVolumes[*module.id()] = *module.annualAttemptVolume();
+        }
+        const ModuleLossReport report = analytics_.analyzeModule(
+            *module.id(), periodStart, periodEnd, assumptions,
+            AnnualizationInput{module.annualAttemptVolume(), std::nullopt});
+        data.volumes.push_back({*module.id(), module.name(), report.volume});
         const std::vector<Issue> moduleIssues = issues_.findByModule(*module.id());
         const ImprovementPlan plan = planner_.plan(report, moduleIssues);
         const ModuleScenarios scenarios = scenarios_.analyzeModule(report, moduleIssues, assumptions);
@@ -83,7 +94,7 @@ DashboardData DashboardService::build(std::int64_t applicationId, std::optional<
     }
 
     // Tampon: Önce/sonra etkisi. "Sonra" penceresi rapor döneminin sonunda kesilir.
-    data.interventions = impact_.analyze(selectedModules, periodEnd, assumptions);
+    data.interventions = impact_.analyze(selectedModules, periodEnd, assumptions, manualVolumes);
 
     // İş birimi 5: yatırım sızıntısı (sınıflandırılmamış kayıp dahil toplam kayıp / yatırım).
     if (const auto application = structure_.findApplication(applicationId)) {
@@ -190,6 +201,36 @@ std::string rowWarningText(const DashboardRow& row)
         text += warning;
     }
     return text;
+}
+
+std::string annualVolumeNote(const std::vector<ModuleVolume>& volumes)
+{
+    if (volumes.empty()) {
+        return "";
+    }
+    if (volumes.size() == 1) {
+        const AnnualVolume& v = volumes.front().volume;
+        std::string note = "Yıllık hacim: " + turkishNumber(v.annualAttempts, 0) + " iş (" + volumeSourceText(v) + ")";
+        if (v.seasonalityWarning && v.intensityRatio.has_value()) {
+            note = "⚠ Dönem tipik olmayabilir: günlük iş hacmi geçmişin " + turkishNumber(*v.intensityRatio, 2)
+                 + " katı. " + note;
+        }
+        return note;
+    }
+    int warnings = 0;
+    int manual = 0;
+    for (const ModuleVolume& m : volumes) {
+        warnings += m.volume.seasonalityWarning ? 1 : 0;
+        manual += m.volume.source == VolumeSource::Manual ? 1 : 0;
+    }
+    std::string note = "Yıllık hacim modül başına";
+    if (manual > 0) {
+        note += " (" + std::to_string(manual) + " modülde elle girilen)";
+    }
+    if (warnings > 0) {
+        note = "⚠ " + std::to_string(warnings) + " modülde dönem tipik olmayabilir. " + note;
+    }
+    return note;
 }
 
 } // namespace apppulse::application

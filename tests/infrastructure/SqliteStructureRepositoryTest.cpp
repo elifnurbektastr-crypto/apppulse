@@ -68,6 +68,26 @@ TEST_F(SqliteStructureRepositoryTest, RoundTripPreservesFields)
     EXPECT_FALSE(loadedWithoutCost->investmentCost().has_value());
 }
 
+TEST_F(SqliteStructureRepositoryTest, ModuleAnnualVolumeRoundTripsIncludingNull)
+{
+    // Tampon 14b: yıllık işlem sayısı kaydedilir, güncellenir, silinir (NULL, 0 değil).
+    Organization organization("Demo A.Ş.");
+    repository_.save(organization);
+    Application app(*organization.id(), "ERP");
+    repository_.save(app);
+    Module module(*app.id(), "Stok");
+    repository_.save(module);
+    EXPECT_FALSE(repository_.findModule(*module.id())->annualAttemptVolume().has_value());
+
+    module.setAnnualAttemptVolume(2'730.0);
+    repository_.save(module);
+    EXPECT_EQ(2'730.0, repository_.findModule(*module.id())->annualAttemptVolume());
+
+    module.setAnnualAttemptVolume(std::nullopt);
+    repository_.save(module);
+    EXPECT_FALSE(repository_.findModule(*module.id())->annualAttemptVolume().has_value());
+}
+
 TEST_F(SqliteStructureRepositoryTest, SavingExistingRecordUpdatesIt)
 {
     Organization organization("Demo A.Ş.");

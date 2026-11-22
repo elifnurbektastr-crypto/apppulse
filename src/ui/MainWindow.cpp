@@ -4,6 +4,7 @@
 #include "application/CsvReport.h"
 #include "application/DisplayNames.h"
 #include "application/RootCauseAdvisor.h"
+#include "application/AnnualVolume.h"
 #include "application/InvestmentLeakage.h"
 #include "application/IssueClassification.h"
 #include "ui/DivergingRangeChart.h"
@@ -176,7 +177,7 @@ void MainWindow::buildUi()
     // --- 2. Gösterge kartları ------------------------------------------------
     auto* cards = new QHBoxLayout;
     const CardLabels annual = addCard(cards, QStringLiteral("Yıllık kayıp (güven ağırlıklı)"),
-                                      QStringLiteral("Dönem kaybı × 365 / gün"));
+                                      QStringLiteral("İş başına kayıp × yıllık iş sayısı"));
     annualLossValue_ = annual.value;
     annualLossNote_ = annual.note;   // İş birimi 3: altına kayıp aralığı yazılır
     periodLossValue_ = addCard(cards, QStringLiteral("Dönem kaybı"),
@@ -383,6 +384,15 @@ void MainWindow::buildUi()
                                            "yatırım sızıntısı gösterilmez."));
     form->addRow(QStringLiteral("Yatırım tutarı (TL):"), investment_);
 
+    // Tampon 14b (S4): Seçili modülün yıllık işlem sayısı. Modüle ait olduğu için yalnızca
+    // filtrede tek modül seçiliyken açık; boş = bilinmiyor (veriden tahmin edilir).
+    annualVolume_ = new QLineEdit;
+    annualVolume_->setToolTip(QStringLiteral(
+        "Bu modülde yılda kaç iş yapılıyor (ERP raporlarından). Girilirse yıllık kayıp "
+        "\"iş başına kayıp × bu sayı\" ile hesaplanır; boşsa sayı verideki geçmişten tahmin edilir. "
+        "Kısa veride (bir yıldan az) yoğun ya da sakin bir ay yılı yanıltabilir."));
+    form->addRow(QStringLiteral("Yıllık işlem sayısı:"), annualVolume_);
+
     // Güven katsayıları iki sütunlu ızgarada: Tampon 8'de 5. kaynak eklenince tek sütun
     // alt alanı uzatıp üstteki öncelik tablosunu sıkıştırıyordu.
     auto* weightsGrid = new QGridLayout;
@@ -422,6 +432,7 @@ void MainWindow::buildUi()
     // Tampon 10 (karar 4): Her eylemin kendi mesajı. Mesaj refresh'ten SONRA yazılır: refresh
     // durum çubuğuna "Hesaplandı …" yazar; eylem mesajı onun üzerine gelir, ezilmez.
     connect(moduleFilter_, &QComboBox::currentIndexChanged, this, [this](int) {
+        loadAnnualVolumeField();   // Tampon 14b: alan seçili modüle ait
         refresh();
         const std::size_t count = lastView_ ? lastView_->priorities.size() : 0;
         statusBar()->showMessage(QStringLiteral("Filtre: %1 (%2 sorun). Göstergeler ve sızıntı bu seçime göre.")
@@ -446,6 +457,7 @@ void MainWindow::buildUi()
         connect(box, &QDoubleSpinBox::valueChanged, this, [this](double) { updateUnsavedState(); });
     }
     connect(investment_, &QLineEdit::textChanged, this, [this](const QString&) { updateUnsavedState(); });
+    connect(annualVolume_, &QLineEdit::textChanged, this, [this](const QString&) { updateUnsavedState(); });
 
     // Tampon 10 (karar 3): Sıralanan sütunun başlığında ok (updateSortIndicator). Başlığa
     // tıklamak sıralamayı DEĞİŞTİRMEZ (sıralamayı "Sırala" kutusu yapar); tıklama kapalı.
@@ -498,9 +510,14 @@ void MainWindow::updateUnsavedState()
     bool investmentOk = false;
     const std::optional<double> formInvestment = parseAmount(investment_->text(), investmentOk);
 
-    bool unsaved = !investmentOk;   // sayı olmayan metin de kaydedilmemiş (ve geçersiz) bir değişikliktir
-    if (stored && form && investmentOk) {
-        unsaved = !describeAssumptionChanges(*stored, *form, storedInvestment, formInvestment).empty();
+    bool volumeOk = true;
+    const std::optional<double> formVolume =
+        annualVolume_->isEnabled() ? parseAmount(annualVolume_->text(), volumeOk) : storedAnnualVolume();
+
+    bool unsaved = !investmentOk || !volumeOk;   // sayı olmayan metin de kaydedilmemiş (ve geçersiz) bir değişikliktir
+    if (stored && form && investmentOk && volumeOk) {
+        unsaved = !describeAssumptionChanges(*stored, *form, storedInvestment, formInvestment).empty()
+               || describeAnnualVolumeChange("", storedAnnualVolume(), formVolume).has_value();
     }
     unsavedLabel_->setVisible(unsaved);
     QFont font = saveButton_->font();
@@ -555,7 +572,45 @@ void MainWindow::loadAssumptionsForm()
     for (std::size_t i = 0; i < kAllDataSources.size(); ++i) {
         weights_[i]->setValue(stored->confidenceWeight(kAllDataSources[i]));
     }
+    loadAnnualVolumeField();
     updateUnsavedState();   // form kayıtlı değerlerle dolduruldu: uyarı yok
+}
+
+std::optional<std::int64_t> MainWindow::selectedModuleId() const
+{
+    const QVariant selected = moduleFilter_->currentData();
+    if (!selected.isValid()) {
+        return std::nullopt;   // "Tüm modüller"
+    }
+    return selected.toLongLong();
+}
+
+std::optional<double> MainWindow::storedAnnualVolume() const
+{
+    const std::optional<std::int64_t> moduleId = selectedModuleId();
+    if (!moduleId.has_value()) {
+        return std::nullopt;
+    }
+    const std::optional<Module> module = structure_.findModule(*moduleId);
+    return module ? module->annualAttemptVolume() : std::nullopt;
+}
+
+void MainWindow::loadAnnualVolumeField()
+{
+    if (annualVolume_ == nullptr) {
+        return;   // kurulum sırasında
+    }
+    const QSignalBlocker blocker(annualVolume_);   // doldurmak "kullanıcı değiştirdi" sayılmasın
+    const bool moduleSelected = selectedModuleId().has_value();
+    annualVolume_->setEnabled(moduleSelected);
+    if (!moduleSelected) {
+        annualVolume_->clear();
+        annualVolume_->setPlaceholderText(QStringLiteral("önce filtreden bir modül seçin"));
+        return;
+    }
+    annualVolume_->setPlaceholderText(QStringLiteral("boş = veriden tahmin (örn. 2.730)"));
+    const std::optional<double> stored = storedAnnualVolume();
+    annualVolume_->setText(stored ? formatNumber(*stored, 0) : QString());
 }
 
 void MainWindow::refresh()
@@ -596,8 +651,22 @@ void MainWindow::refresh()
 
     // --- Kartlar --------------------------------------------------------------
     annualLossValue_->setText(formatTl(view.annualizedWeightedLossTl));
+    // Tampon 14 (S4): Yıla çevirmede kullanılan hacim ve kaynağı; dönem tipik değilse uyarı.
+    const QString volumeNote = toQString(annualVolumeNote(view.volumes));
     annualLossNote_->setText(QStringLiteral("Senaryo aralığı: ") + formatTl(view.annualLossRangeTl.pessimistic)
-                             + QStringLiteral(" – ") + formatTl(view.annualLossRangeTl.optimistic));
+                             + QStringLiteral(" – ") + formatTl(view.annualLossRangeTl.optimistic)
+                             + (volumeNote.isEmpty() ? QString() : QStringLiteral("\n") + volumeNote));
+    QString volumeTip = QStringLiteral("Yıllık kayıp = dönem kaybı × (yıllık iş sayısı ÷ dönemdeki iş sayısı).");
+    for (const ModuleVolume& m : view.volumes) {
+        volumeTip += QStringLiteral("\n%1: %2 iş/yıl (%3), dönemde %4 iş")
+                         .arg(toQString(m.moduleName), formatNumber(m.volume.annualAttempts, 0),
+                              toQString(volumeSourceText(m.volume)), QString::number(m.volume.periodAttempts));
+        if (m.volume.seasonalityWarning && m.volume.intensityRatio) {
+            volumeTip += QStringLiteral(" — dönem tipik olmayabilir (%1 kat)").arg(formatNumber(*m.volume.intensityRatio, 2));
+        }
+    }
+    annualLossNote_->setToolTip(volumeTip);
+    annualLossValue_->setToolTip(volumeTip);
     periodLossValue_->setText(formatNumber(view.periodLostHours, 1) + QStringLiteral(" saat"));
     reliabilityValue_->setText(QStringLiteral("Ölçüm ") + formatPercent(view.measuredShare)
                                + QStringLiteral(" · Ağırlık ") + formatPercent(view.weightedToRawRatio));
@@ -900,6 +969,17 @@ void MainWindow::saveAssumptions()
                   QStringLiteral("Bir tutar girin (örn. 2.500.000) ya da \"bilinmiyor\" için boş bırakın."));
         return;
     }
+    // Tampon 14b: Yıllık işlem sayısı (yalnızca tek modül seçiliyken). Boş = bilinmiyor.
+    bool volumeOk = true;
+    const std::optional<std::int64_t> volumeModule = annualVolume_->isEnabled() ? selectedModuleId() : std::nullopt;
+    const std::optional<double> volume =
+        volumeModule ? parseAmount(annualVolume_->text(), volumeOk) : std::nullopt;
+    if (!volumeOk) {
+        showError(QStringLiteral("Yıllık işlem sayısı geçersiz"),
+                  QStringLiteral("Bir sayı girin (örn. 2.730) ya da \"veriden tahmin\" için boş bırakın."));
+        return;
+    }
+    const std::optional<double> previousVolume = storedAnnualVolume();
     // Tampon 10 (karar 1): "önce → sonra" mesajı için kayıttan ÖNCEKİ durum.
     const std::optional<Assumptions> previous = assumptions_.findByOrganization(identity_.organizationId);
     const std::optional<Application> previousApplication = structure_.findApplication(identity_.applicationId);
@@ -919,6 +999,16 @@ void MainWindow::saveAssumptions()
         }
         if (previous) {
             changes = describeAssumptionChanges(*previous, updated, previousInvestment, investment);
+        }
+        if (volumeModule) {
+            // Tampon 14b. İLK kaydedilen bu: Domain kuralı (> 0) burada denetlenir; 0 girilirse
+            // DomainError fırlar ve varsayımlar da kaydedilmez (varsayım değerleri yukarıdaki
+            // setter'larda zaten denetlendi).
+            updateModuleAnnualVolume(structure_, *volumeModule, volume);
+            if (const auto text = describeAnnualVolumeChange(moduleFilter_->currentText().toStdString(),
+                                                             previousVolume, volume)) {
+                changes.push_back(*text);
+            }
         }
         assumptions_.save(identity_.organizationId, updated);
         updateInvestmentCost(structure_, identity_.applicationId, investment);   // İş birimi 5

@@ -23,14 +23,14 @@ struct WindowResult {
 // "önce" ve "sonra" aynı yıllık hacimle çevrilir ve yoğunluk farkı tasarruf gibi görünmez.
 WindowResult analyzeWindow(const AnalyticsService& analytics, std::int64_t moduleId, std::int64_t issueId,
                            const DateTime& start, const DateTime& end, const Assumptions& assumptions,
-                           const DateTime& historyEnd)
+                           const AnnualizationInput& annualization)
 {
     WindowResult result;
     if (!(start < end)) {
         return result;   // veri yok (örn. iyileştirme veri sonundan sonra)
     }
     const ModuleLossReport report =
-        analytics.analyzeModule(moduleId, start, end, assumptions, AnnualizationInput{std::nullopt, historyEnd});
+        analytics.analyzeModule(moduleId, start, end, assumptions, annualization);
     result.days = report.periodDays;
     result.attempts = report.attemptCount;
     const auto found = std::find_if(report.issues.begin(), report.issues.end(),
@@ -99,11 +99,16 @@ ImpactReportService::ImpactReportService(const AnalyticsService& analytics, cons
 
 std::vector<InterventionImpact> ImpactReportService::analyze(const std::vector<std::int64_t>& moduleIds,
                                                              const DateTime& dataEnd,
-                                                             const Assumptions& assumptions) const
+                                                             const Assumptions& assumptions,
+                                                             const std::map<std::int64_t, double>& manualVolumes) const
 {
     std::vector<InterventionImpact> impacts;
     for (std::int64_t moduleId : moduleIds) {
         const std::vector<Intervention> interventions = interventions_.findByModule(moduleId);
+        // Tampon 14: İki pencere aynı yıllık hacimle (elle girilen ya da veri sonuna kadarki geçmiş).
+        const auto manual = manualVolumes.find(moduleId);
+        const AnnualizationInput annualization{
+            manual == manualVolumes.end() ? std::nullopt : std::optional<double>(manual->second), dataEnd};
         if (interventions.empty()) {
             continue;
         }
@@ -129,9 +134,9 @@ std::vector<InterventionImpact> ImpactReportService::analyze(const std::vector<s
             const DateTime beforeStart = std::max(applied.plusMinutes(-windowDays_ * kMinutesPerDay), dataStart);
             const DateTime afterEnd = std::min(applied.plusMinutes(windowDays_ * kMinutesPerDay), dataEnd);
             const WindowResult before = analyzeWindow(analytics_, moduleId, intervention.issueId(), beforeStart,
-                                                      applied, assumptions, dataEnd);
+                                                      applied, assumptions, annualization);
             const WindowResult after = analyzeWindow(analytics_, moduleId, intervention.issueId(), applied,
-                                                     afterEnd, assumptions, dataEnd);
+                                                     afterEnd, assumptions, annualization);
 
             InterventionImpact impact;
             impact.interventionId = intervention.id().value_or(0);

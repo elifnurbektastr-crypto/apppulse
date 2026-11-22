@@ -73,6 +73,12 @@ struct RootCauseLoss {
     RecommendedAction action;
 };
 
+struct ModuleVolume {
+    std::int64_t moduleId = 0;
+    std::string moduleName;
+    AnnualVolume volume;
+};
+
 struct DashboardData {
     // Göstergeler (seçili modüller toplamı)
     double annualizedWeightedLossTl = 0.0;
@@ -100,7 +106,14 @@ struct DashboardData {
 
     // Tampon: Seçili modüllerde uygulanmış iyileştirmelerin önce/sonra etkisi (tarih sırasıyla).
     std::vector<InterventionImpact> interventions;
+
+    // Tampon 14 (S4): Her seçili modülün yıla çevirmede kullandığı iş hacmi.
+    std::vector<ModuleVolume> volumes;
 };
+
+// Yıllık kayıp kartının hacim notu (Qt'siz, test edilebilir). Tek modül: hacim ve kaynağı;
+// birden çok modül: kaç modülde dönem tipik olmayabilir. Mevsimsellik uyarısı varsa başında "⚠".
+std::string annualVolumeNote(const std::vector<ModuleVolume>& volumes);
 
 class DashboardService {
 public:

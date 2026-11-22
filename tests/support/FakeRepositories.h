@@ -219,7 +219,16 @@ public:
         }
         applications_.push_back(application);
     }
-    void save(domain::Module&) override {}
+    void save(domain::Module& module) override   // Tampon 14b: yıllık işlem sayısı testleri
+    {
+        for (auto& stored : modules_) {
+            if (stored.id() == module.id()) {
+                stored = module;
+                return;
+            }
+        }
+        modules_.push_back(module);
+    }
     std::optional<domain::Organization> findOrganization(std::int64_t) const override { return std::nullopt; }
     std::vector<domain::Organization> findAllOrganizations() const override { return {}; }
     std::optional<domain::Application> findApplication(std::int64_t id) const override
@@ -232,7 +241,15 @@ public:
         return std::nullopt;
     }
     std::vector<domain::Application> findApplicationsByOrganization(std::int64_t) const override { return {}; }
-    std::optional<domain::Module> findModule(std::int64_t) const override { return std::nullopt; }
+    std::optional<domain::Module> findModule(std::int64_t id) const override
+    {
+        for (const auto& module : modules_) {
+            if (module.id() == id) {
+                return module;
+            }
+        }
+        return std::nullopt;
+    }
     std::vector<domain::Module> findModulesByApplication(std::int64_t applicationId) const override
     {
         std::vector<domain::Module> result;

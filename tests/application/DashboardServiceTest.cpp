@@ -357,3 +357,20 @@ TEST(DashboardServiceTest, RowWarningsCombineMissingCostAndUnseparatedLoss)
     ASSERT_EQ(2u, rowWarnings(row).size());
     EXPECT_EQ("Maliyet girilmemiş olabilir; Kayıp ayrıştırılamadı (birlikte görülüyor)", rowWarningText(row));
 }
+
+TEST(DashboardServiceTest, ManualModuleVolumeDrivesTheAnnualFigure)
+{
+    // Tampon 14b: Fatura modülünde dönemde 1 iş, ağırlıklı kayıp 45 TL. Yıllık işlem sayısı
+    // elle 100 girilirse yıllık = 45 × 100 / 1 = 4.500 TL (veriden tahminle 45 × 365 / 30).
+    Fixture f;
+    const DashboardData before = f.dashboard.build(kApp, 2, kStart, kEnd, kAssumptions);
+    EXPECT_DOUBLE_EQ(45.0 * 365.0 / 30.0, before.annualizedWeightedLossTl);
+    ASSERT_EQ(1u, before.volumes.size());
+    EXPECT_EQ(VolumeSource::PartialHistory, before.volumes[0].volume.source);
+
+    updateModuleAnnualVolume(f.structure, 2, 100.0);
+    const DashboardData after = f.dashboard.build(kApp, 2, kStart, kEnd, kAssumptions);
+    EXPECT_DOUBLE_EQ(4'500.0, after.annualizedWeightedLossTl);
+    EXPECT_EQ(VolumeSource::Manual, after.volumes[0].volume.source);
+    EXPECT_EQ("Fatura", after.volumes[0].moduleName);
+}

@@ -28,4 +28,9 @@ std::vector<std::string> describeAssumptionChanges(const domain::Assumptions& be
                                                    std::optional<double> investmentBefore,
                                                    std::optional<double> investmentAfter);
 
+// Tampon 14b: Modülün yıllık işlem sayısı değiştiyse "yıllık işlem sayısı (Stok) bilinmiyor → 2.730",
+// değişmediyse boş. Boş optional = bilinmiyor.
+std::optional<std::string> describeAnnualVolumeChange(const std::string& moduleName, std::optional<double> before,
+                                                      std::optional<double> after);
+
 } // namespace apppulse::application

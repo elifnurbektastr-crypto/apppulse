@@ -22,6 +22,7 @@
 // bunu göremez; iş başına kaybın dönemden yıla aynı kaldığı varsayılır.
 
 #include "domain/DateTime.h"
+#include "domain/IStructureRepository.h"
 #include "domain/TaskAttempt.h"
 
 #include <optional>
@@ -66,5 +67,11 @@ struct AnnualVolume {
 AnnualVolume estimateAnnualVolume(const std::vector<domain::TaskAttempt>& all,
                                   const domain::DateTime& periodStart, const domain::DateTime& periodEnd,
                                   const AnnualizationInput& input = {});
+
+// Tampon 14b: Panelden modülün yıllık işlem sayısını girme/silme (iş işlemi; updateInvestmentCost
+// ile aynı gerekçe: UI'da olsaydı Qt olmadan test edilemezdi). Boş = bilinmiyor.
+// Modül bulunamazsa ya da sayı pozitif değilse DomainError.
+void updateModuleAnnualVolume(domain::IStructureRepository& structure, std::int64_t moduleId,
+                              std::optional<double> annualAttempts);
 
 } // namespace apppulse::application

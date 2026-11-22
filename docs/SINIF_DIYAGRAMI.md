@@ -17,6 +17,7 @@ classDiagram
     }
     class Module {
         +name
+        +optional~double~ annualAttemptVolume
     }
     class TaskBaseline {
         +taskType

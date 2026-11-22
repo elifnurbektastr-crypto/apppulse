@@ -23,6 +23,8 @@ CREATE TABLE module (
     id             INTEGER PRIMARY KEY,
     application_id INTEGER NOT NULL REFERENCES application(id),
     name           TEXT NOT NULL,
+    -- Tampon 14b: yılda yapılan iş sayısı (isteğe bağlı; yıllıklandırmada veriden önce gelir).
+    annual_attempt_volume REAL CHECK (annual_attempt_volume IS NULL OR annual_attempt_volume > 0),
     UNIQUE (application_id, name)
 );
 
@@ -166,4 +168,5 @@ CREATE INDEX idx_task_attempt_module  ON task_attempt (module_id, task_type, sta
 -- eski bir dosya sessizce yanlış çalışmasın, açık bir mesajla reddedilsin.
 -- 2: Tampon 8 (SUPHELI_KACIS kaynağı ve escape_check tablosu).
 -- 3: Tampon 12 (task_attempt.work_units, iş büyüklüğü).
-PRAGMA user_version = 3;
+-- 4: Tampon 14b (module.annual_attempt_volume, yıllık işlem sayısı).
+PRAGMA user_version = 4;

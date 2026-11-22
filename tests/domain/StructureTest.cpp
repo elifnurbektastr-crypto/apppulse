@@ -61,6 +61,20 @@ TEST(ApplicationTest, RejectsInvalidValues)
     EXPECT_EQ(100.0, application.investmentCost());   // eski değer korunur
 }
 
+TEST(ModuleTest, AnnualAttemptVolumeIsOptionalAndPositive)
+{
+    // Tampon 14b: boş = bilinmiyor; varsa > 0.
+    Module module(4, "Stok");
+    EXPECT_FALSE(module.annualAttemptVolume().has_value());
+    module.setAnnualAttemptVolume(2'730.0);
+    EXPECT_EQ(2'730.0, module.annualAttemptVolume());
+    EXPECT_THROW(module.setAnnualAttemptVolume(0.0), DomainError);
+    EXPECT_THROW(module.setAnnualAttemptVolume(-5.0), DomainError);
+    EXPECT_EQ(2'730.0, module.annualAttemptVolume());   // geçersiz değer eskisini bozmaz
+    module.setAnnualAttemptVolume(std::nullopt);
+    EXPECT_FALSE(module.annualAttemptVolume().has_value());
+}
+
 TEST(ModuleTest, StoresDataAndValidates)
 {
     const Module module(4, "Stok");

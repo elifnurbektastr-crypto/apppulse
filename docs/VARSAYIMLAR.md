@@ -72,13 +72,18 @@
   sayısı), yani **iş başına kayıp × yılda kaç iş**. Eski kural "× 365 / gün" idi ve "her ay bu ay kadar yoğun"
   varsayıyordu; yoğun bir ay yılı şişiriyordu (S4: +%87). Hacim yıl boyunca sabitse iki kural aynı sonucu verir.
   - **Birim modüldür:** Modüldeki tüm iş türleri birlikte sayılır (bir sorun birden çok iş türünde görülebilir).
-  - **Yıllık hacim**, ilk bulunan kaynaktan: (a) elle girilen yıllık iş sayısı (modül başına; 14b),
+  - **Yıllık hacim**, ilk bulunan kaynaktan: (a) elle girilen yıllık iş sayısı (modül başına, ERP raporlarından;
+    panelde filtrede tek modül seçiliyken "Yıllık işlem sayısı" alanı, boş = bilinmiyor, varsa > 0; `module.annual_attempt_volume`),
     (b) dönem sonundan geriye en az 365 günlük geçmiş varsa son 365 günün iş sayısı, (c) yoksa eldeki tüm geçmişin
     günlük ortalaması × 365. Geçmiş en geç dönemin başında başlar: dönemin işsiz günleri de gözlenmiştir.
   - **Uyarı:** (c) kullanıldıysa ve dönemin günlük hacmi, dönem dışındaki geçmişin günlük hacminden **%25'ten fazla**
     farklıysa "dönem tipik olmayabilir" denir. İki aylık veri hangi ayın tipik olduğunu söyleyemez (S4: +%87 → +%40).
   - **Önce/sonra:** İki pencere de geçmişi aynı tarihe (veri sonu) kadar sayar, yani aynı yıllık hacimle çevrilir;
     pencerelerin yoğunluk farkı tasarruf ya da kayıp gibi görünmez.
+  - **Panel:** Yıllık kayıp kartının notunda hacim ve kaynağı ("Yıllık hacim: 10.806 iş (61 günlük geçmişin
+    ortalaması × 365)"), dönem tipik değilse başında "⚠ Dönem tipik olmayabilir" yazar; tüm modüller seçiliyken kaç
+    modülde uyarı/elle giriş olduğu. Kaydedince durum çubuğunda "yıllık işlem sayısı (Stok) bilinmiyor → 5.000" gibi
+    değişiklik ve yıllık kaybın önce → sonra değeri görünür.
   - **Sınır:** Yoğun ayda iş başına kayıp da artıyorsa (acele → daha çok hata) hacim düzeltmesi bunu göremez.
 - **Beklenen süre (medyan) dönemle sınırlı değildir**, modülün tüm geçmişinden hesaplanır (daha çok örnek, daha kararlı).
 

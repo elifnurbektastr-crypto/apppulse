@@ -14,7 +14,7 @@ namespace {
 // SELECT sütun sırası: id, organization_id, name, investment_cost (vb.)
 const char* const kSelectOrganization = "SELECT id, name FROM organization";
 const char* const kSelectApplication  = "SELECT id, organization_id, name, investment_cost FROM application";
-const char* const kSelectModule       = "SELECT id, application_id, name FROM module";
+const char* const kSelectModule       = "SELECT id, application_id, name, annual_attempt_volume FROM module";
 
 Organization readOrganization(const SqliteStatement& row)
 {
@@ -34,6 +34,7 @@ Module readModule(const SqliteStatement& row)
 {
     Module module(row.getInt64(1), row.getText(2));
     module.setId(row.getInt64(0));
+    module.setAnnualAttemptVolume(row.getOptionalDouble(3));
     return module;
 }
 
@@ -87,17 +88,21 @@ void SqliteStructureRepository::save(Application& application)
 void SqliteStructureRepository::save(Module& module)
 {
     if (!module.id().has_value()) {
-        SqliteStatement insert(database_, "INSERT INTO module (application_id, name) VALUES (?, ?)");
+        SqliteStatement insert(database_,
+            "INSERT INTO module (application_id, name, annual_attempt_volume) VALUES (?, ?, ?)");
         insert.bind(1, module.applicationId());
         insert.bind(2, module.name());
+        insert.bind(3, module.annualAttemptVolume());   // boşsa NULL
         insert.step();
         module.setId(database_.lastInsertRowId());
         return;
     }
-    SqliteStatement update(database_, "UPDATE module SET application_id = ?, name = ? WHERE id = ?");
+    SqliteStatement update(database_,
+        "UPDATE module SET application_id = ?, name = ?, annual_attempt_volume = ? WHERE id = ?");
     update.bind(1, module.applicationId());
     update.bind(2, module.name());
-    update.bind(3, *module.id());
+    update.bind(3, module.annualAttemptVolume());
+    update.bind(4, *module.id());
     update.step();
     requireUpdated(database_, "Modül", *module.id());
 }

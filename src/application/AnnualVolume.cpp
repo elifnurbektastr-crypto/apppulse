@@ -1,7 +1,10 @@
 #include "application/AnnualVolume.h"
 
+#include "domain/DomainError.h"
+
 #include <algorithm>
 #include <cmath>
+#include <string>
 
 namespace apppulse::application {
 
@@ -107,6 +110,17 @@ AnnualVolume estimateAnnualVolume(const std::vector<TaskAttempt>& all, const Dat
                                  || *volume.intensityRatio < 1.0 - kSeasonalityTolerance;
     }
     return volume;
+}
+
+void updateModuleAnnualVolume(IStructureRepository& structure, std::int64_t moduleId,
+                              std::optional<double> annualAttempts)
+{
+    std::optional<Module> module = structure.findModule(moduleId);
+    if (!module.has_value()) {
+        throw DomainError("Modül bulunamadı (id: " + std::to_string(moduleId) + ")");
+    }
+    module->setAnnualAttemptVolume(annualAttempts);   // domain kuralı: > 0 (değilse DomainError)
+    structure.save(*module);                          // id dolu -> güncelleme
 }
 
 } // namespace apppulse::application

@@ -87,4 +87,17 @@ std::vector<std::string> describeAssumptionChanges(const Assumptions& before, co
     return changes;
 }
 
+std::optional<std::string> describeAnnualVolumeChange(const std::string& moduleName, std::optional<double> before,
+                                                      std::optional<double> after)
+{
+    const bool changed = before.has_value() != after.has_value() || (before && differs(*before, *after));
+    if (!changed) {
+        return std::nullopt;
+    }
+    auto text = [](const std::optional<double>& value) {
+        return value ? turkishNumber(*value, 0) : std::string("bilinmiyor");
+    };
+    return change("yıllık işlem sayısı (" + moduleName + ")", text(before), text(after));
+}
+
 } // namespace apppulse::application

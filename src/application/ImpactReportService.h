@@ -32,6 +32,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <map>
 #include <vector>
 
 namespace apppulse::application {
@@ -92,9 +93,11 @@ public:
 
     // Bu modüllerdeki, dataEnd'den önce uygulanmış tüm iyileştirmelerin etkisi (tarih sırasıyla).
     // dataEnd: Elde veri bulunan son an (hariç); "sonra" penceresi burada kesilir.
+    // manualVolumes (Tampon 14b): modül -> elle girilen yıllık işlem sayısı (yoksa veriden tahmin).
     std::vector<InterventionImpact> analyze(const std::vector<std::int64_t>& moduleIds,
                                             const domain::DateTime& dataEnd,
-                                            const domain::Assumptions& assumptions) const;
+                                            const domain::Assumptions& assumptions,
+                                            const std::map<std::int64_t, double>& manualVolumes = {}) const;
 
 private:
     const AnalyticsService& analytics_;

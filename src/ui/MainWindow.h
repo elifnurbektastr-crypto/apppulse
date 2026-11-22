@@ -101,6 +101,10 @@ private:
     // Formdaki değerlerden kurulmuş varsayımlar (kayıtlı olanın üzerine). Varsayım yoksa boş.
     std::optional<domain::Assumptions> formAssumptions() const;
     void updateSortIndicator();   // öncelik tablosunda sıralanan sütunun başlığında ok
+    // Tampon 14b: Filtrede seçili modül (boş = tüm modüller) ve onun kayıtlı yıllık işlem sayısı.
+    std::optional<std::int64_t> selectedModuleId() const;
+    std::optional<double> storedAnnualVolume() const;
+    void loadAnnualVolumeField();   // alanı seçili modülün kayıtlı değeriyle doldurur (yoksa kapatır)
 
     void showError(const QString& title, const QString& message);
 
@@ -124,6 +128,7 @@ private:
     QLabel* leakageValue_ = nullptr;
     QLabel* leakageNote_ = nullptr;
     QLineEdit* investment_ = nullptr;
+    QLineEdit* annualVolume_ = nullptr;   // Tampon 14b: seçili modülün yıllık işlem sayısı
     QComboBox* moduleFilter_ = nullptr;
     QComboBox* sortOrder_ = nullptr;
     QTableWidget* priorityTable_ = nullptr;

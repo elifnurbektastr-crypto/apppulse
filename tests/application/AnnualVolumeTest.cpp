@@ -1,7 +1,11 @@
 // Tampon 14a (S4 düzeltmesi): Yıllıklandırmada kullanılan iş hacmi.
 
 #include "application/AnnualVolume.h"
+#include "application/AssumptionChanges.h"
+#include "application/DashboardService.h"
 #include "application/DisplayNames.h"
+#include "domain/DomainError.h"
+#include "support/FakeRepositories.h"
 
 #include <gtest/gtest.h>
 
@@ -146,4 +150,72 @@ TEST(AnnualVolumeTest, SourceTextTellsWhereTheVolumeCameFrom)
     EXPECT_EQ("61 günlük geçmişin ortalaması × 365", volumeSourceText(volume));
     volume.source = VolumeSource::Manual;
     EXPECT_EQ("elle girilen yıllık iş sayısı", volumeSourceText(volume));
+}
+
+// --- Tampon 14b: elle girilen yıllık işlem sayısı ------------------------------------------
+
+namespace {
+
+Module stockModule(std::optional<double> volume)
+{
+    Module module(1, "Stok");
+    module.setId(5);
+    module.setAnnualAttemptVolume(volume);
+    return module;
+}
+
+} // namespace
+
+TEST(AnnualVolumeTest, ModuleVolumeCanBeSetAndCleared)
+{
+    apppulse::testing::FakeStructureRepository structure({stockModule(std::nullopt)});
+    updateModuleAnnualVolume(structure, 5, 2'730.0);
+    EXPECT_EQ(2'730.0, structure.findModule(5)->annualAttemptVolume());
+    updateModuleAnnualVolume(structure, 5, std::nullopt);
+    EXPECT_FALSE(structure.findModule(5)->annualAttemptVolume().has_value());
+}
+
+TEST(AnnualVolumeTest, InvalidModuleVolumeUpdatesAreRejected)
+{
+    apppulse::testing::FakeStructureRepository structure({stockModule(100.0)});
+    EXPECT_THROW(updateModuleAnnualVolume(structure, 99, 1'000.0), DomainError);   // modül yok
+    EXPECT_THROW(updateModuleAnnualVolume(structure, 5, 0.0), DomainError);        // domain kuralı
+    EXPECT_EQ(100.0, structure.findModule(5)->annualAttemptVolume());             // eski değer korunur
+}
+
+TEST(AnnualVolumeTest, VolumeChangeIsDescribed)
+{
+    EXPECT_EQ("yıllık işlem sayısı (Stok) bilinmiyor → 2.730",
+              describeAnnualVolumeChange("Stok", std::nullopt, 2'730.0));
+    EXPECT_EQ("yıllık işlem sayısı (Stok) 2.730 → bilinmiyor",
+              describeAnnualVolumeChange("Stok", 2'730.0, std::nullopt));
+    EXPECT_FALSE(describeAnnualVolumeChange("Stok", 2'730.0, 2'730.0).has_value());
+    EXPECT_FALSE(describeAnnualVolumeChange("Stok", std::nullopt, std::nullopt).has_value());
+}
+
+TEST(AnnualVolumeTest, CardNoteForOneModuleShowsSourceAndWarning)
+{
+    ModuleVolume stock{5, "Stok", {}};
+    stock.volume.source = VolumeSource::PartialHistory;
+    stock.volume.annualAttempts = 3'830.0;
+    stock.volume.historyDays = 61.0;
+    EXPECT_EQ("Yıllık hacim: 3.830 iş (61 günlük geçmişin ortalaması × 365)", annualVolumeNote({stock}));
+
+    stock.volume.intensityRatio = 1.97;
+    stock.volume.seasonalityWarning = true;
+    EXPECT_EQ("⚠ Dönem tipik olmayabilir: günlük iş hacmi geçmişin 1,97 katı. "
+              "Yıllık hacim: 3.830 iş (61 günlük geçmişin ortalaması × 365)",
+              annualVolumeNote({stock}));
+}
+
+TEST(AnnualVolumeTest, CardNoteForManyModulesCountsWarningsAndManualEntries)
+{
+    ModuleVolume a{1, "Stok", {}};
+    ModuleVolume b{2, "Fatura", {}};
+    ModuleVolume c{3, "Sevkiyat", {}};
+    a.volume.seasonalityWarning = true;
+    b.volume.source = VolumeSource::Manual;
+    EXPECT_EQ("⚠ 1 modülde dönem tipik olmayabilir. Yıllık hacim modül başına (1 modülde elle girilen)",
+              annualVolumeNote({a, b, c}));
+    EXPECT_EQ("", annualVolumeNote({}));
 }

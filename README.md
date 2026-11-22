@@ -32,8 +32,9 @@ bırakıp başka araca (Excel vb.) kaçtığını görünür yapar ve **hangi d�
 | Tampon — doğrulama | Gerçek kaybı bilinen 5 senaryoyla yöntemin sınanması (`docs/DOGRULAMA.md`) | ✅ Tamam |
 | Düzeltme — S1 | Beklenen süre iş büyüklüğüne göre; karşılaştırmalı kontrol büyüklük gruplarında | ✅ Tamam (kısmi) |
 | Düzeltme — S2 | Birlikte görülen sorunlarda kayıp tek başına etkiye göre; ayrılamayanlar "ayrıştırılamadı" uyarısıyla | ✅ Tamam |
+| Düzeltme — S4 | Yıllıklandırma iş hacmine göre (elle yıllık işlem sayısı > son 365 gün > geçmiş ortalaması), "dönem tipik olmayabilir" uyarısı | ✅ Tamam |
 
-388 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
+396 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
 
 **Demonun ana mesajları:**
 1. **En pahalı sorun en öncelikli olan değildir.** Demo verisinde "Stok kaydında zaman aşımı" yıllık kaybı en yüksek
@@ -116,6 +117,10 @@ Panelde denenebilecekler:
   değerler çıkar. Grafik kuralları: [`docs/VARSAYIMLAR.md`](docs/VARSAYIMLAR.md) Bölüm 14.
 - **Modül filtresi:** Tek bir modülün göstergeleri ve önceliği (sızıntı kartı o modülün katkısını gösterir).
 - **Yatırım tutarını sil:** "Yatırım tutarı" alanını boşalt → kaydet. Sızıntı kartı "girilmemiş" der; tutar uydurulmaz.
+- **Yıllık işlem sayısını gir (S4 düzeltmesi):** Modül filtresinden "Stok"u seç → "Yıllık işlem sayısı"na 5.000 yaz →
+  kaydet. Yıllık kayıp 171.531 TL'den 79.366 TL'ye iner ve "Stok kaydında zaman aşımı" önerilmez olur: Yıllık hacim
+  varsayımı kararı değiştirebilir. Boşaltıp kaydedince veriden tahmine döner (kart notu hacmin kaynağını söyler).
+  Kurallar: `docs/VARSAYIMLAR.md` Bölüm 4.
 - **Sırala: Geri ödeme süresi:** En hızlı geri ödenen üstte; "ÖNERİLİR" etiketleri değişmez. Geri ödeme hücresinin
   üzerine gelince kötümser / iyimser süre görünür.
 - **Kaçış teyitleri:** Yönetici sekmesi kimlik göstermez; iş türü başına bekleyen / evet / hayır sayısı, kullanılan
