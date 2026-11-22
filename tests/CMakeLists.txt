@@ -73,6 +73,7 @@ add_executable(apppulse_tests
     validation/ValidationScenariosTest.cpp
     application/SizeBandsTest.cpp
     infrastructure/ElleTestDataTest.cpp
+    infrastructure/CsvImportTest.cpp
 )
 
 # Testlerin ortak yardımcıları için: #include "support/TestDatabase.h"

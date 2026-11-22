@@ -38,6 +38,8 @@ target_sources(apppulse_core PRIVATE
     SqliteTaskAttemptRepository.h
     SqliteTaskAttemptRepository.cpp
     SqliteQueryHelpers.h
+    CsvImport.h
+    CsvImport.cpp
     SqliteStructureRepository.h
     SqliteStructureRepository.cpp
     SqliteIssueRepository.h
