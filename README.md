@@ -33,21 +33,21 @@ bırakıp başka araca (Excel vb.) kaçtığını görünür yapar ve **hangi d�
 | Düzeltme — S1 | Beklenen süre iş büyüklüğüne göre; karşılaştırmalı kontrol büyüklük gruplarında | ✅ Tamam (kısmi) |
 | Düzeltme — S2 | Birlikte görülen sorunlarda kayıp tek başına etkiye göre; ayrılamayanlar "ayrıştırılamadı" uyarısıyla | ✅ Tamam |
 
-376 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
+388 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
 
 **Demonun ana mesajları:**
 1. **En pahalı sorun en öncelikli olan değildir.** Demo verisinde "Stok kaydında zaman aşımı" yıllık kaybı en yüksek
-   sorundur (≈ 87.800 TL) ama çözümü pahalı olduğu için 3. sıradadır; ucuz ve etkili çözümlü "Fatura ekranı karmaşık" 1. sıradadır.
+   sorundur (≈ 88.400 TL) ama çözümü pahalı olduğu için 3. sıradadır; ucuz ve etkili çözümlü "Fatura ekranı karmaşık" 1. sıradadır.
 2. **Her yavaşlık "kodu düzeltin" demek değildir.** Sınıflandırılmış kaybın %56'sı teknik değildir: arayüz, eğitim ve
    süreç kaynaklıdır; öneri ve sorumlu kök nedene göre değişir.
 3. **En pahalı sorunun çözümü en riskli yatırımdır.** Ucuz çözümlü iki sorun her senaryoda kârlıdır ("Sağlam");
-   en pahalı sorunun 40.000 TL'lik çözümü kötümser senaryoda zarar ettirir ("Varsayıma bağlı": −9.206 … 38.855 TL).
+   en pahalı sorunun 40.000 TL'lik çözümü kötümser senaryoda zarar ettirir ("Varsayıma bağlı": −8.990 … 39.409 TL).
 4. **İlk yıl kârlı olmamak, hiç geri ödememek değildir.** Ucuz çözümler 1,5–1,8 ayda kendini öder; "kârlı değil"
-   görünen onay akışı düzeltmesi ise ≈ 34 ayda (kötümser 65 ay) geri öder.
-5. **Yatırımın yılda yaklaşık %13,5'i boşa gidiyor.** 2.500.000 TL'lik ERP yatırımına karşı yıllık 338.324 TL kayıp
+   görünen onay akışı düzeltmesi ise ≈ 34 ayda (kötümser 64,5 ay) geri öder.
+5. **Yatırımın yılda yaklaşık %13,6'sı boşa gidiyor.** 2.500.000 TL'lik ERP yatırımına karşı yıllık 339.338 TL kayıp
    (senaryo aralığı %11,9 – %15,2).
-6. **Tahmini tasarruf ≠ gerçekleşen tasarruf.** 9 Kasım'da düzeltilen barkod hatasında yıllık kayıp 70.933 TL'den
-   39.509 TL'ye indi: gerçekleşen tasarruf 31.423 TL, tahmin edilenin (49.653 TL) yaklaşık %63'ü.
+6. **Tahmini tasarruf ≠ gerçekleşen tasarruf.** 9 Kasım'da düzeltilen barkod hatasında yıllık kayıp 75.255 TL'den
+   37.797 TL'ye indi: gerçekleşen tasarruf 37.458 TL, tahmin edilenin (52.679 TL) yaklaşık %71'i.
 7. **Sistem kaçışı göremez, sorar.** Hata sonrası terk edilen işler "şüpheli kaçış" olarak işaretlenir ve
    çalışana "Bu işi başka yolla mı yaptın?" diye sorulur. Teyit edilmemiş şüphe düşük güvenle (0,30) hesaba girer;
    "evet" denince çalışan bildirimi (0,60) olur, "hayır" denince kalkar. Demoda 3 şüphe cevap bekliyor.

@@ -19,14 +19,18 @@ struct WindowResult {
 };
 
 // [start, end) penceresinde bu sorunun yıllık ağırlıklı kaybı. Pencere boşsa sıfırlar.
+// Tampon 14: Hacim geçmişi iki pencere için de AYNI tarihe (veri sonu) kadar sayılır; böylece
+// "önce" ve "sonra" aynı yıllık hacimle çevrilir ve yoğunluk farkı tasarruf gibi görünmez.
 WindowResult analyzeWindow(const AnalyticsService& analytics, std::int64_t moduleId, std::int64_t issueId,
-                           const DateTime& start, const DateTime& end, const Assumptions& assumptions)
+                           const DateTime& start, const DateTime& end, const Assumptions& assumptions,
+                           const DateTime& historyEnd)
 {
     WindowResult result;
     if (!(start < end)) {
         return result;   // veri yok (örn. iyileştirme veri sonundan sonra)
     }
-    const ModuleLossReport report = analytics.analyzeModule(moduleId, start, end, assumptions);
+    const ModuleLossReport report =
+        analytics.analyzeModule(moduleId, start, end, assumptions, AnnualizationInput{std::nullopt, historyEnd});
     result.days = report.periodDays;
     result.attempts = report.attemptCount;
     const auto found = std::find_if(report.issues.begin(), report.issues.end(),
@@ -125,9 +129,9 @@ std::vector<InterventionImpact> ImpactReportService::analyze(const std::vector<s
             const DateTime beforeStart = std::max(applied.plusMinutes(-windowDays_ * kMinutesPerDay), dataStart);
             const DateTime afterEnd = std::min(applied.plusMinutes(windowDays_ * kMinutesPerDay), dataEnd);
             const WindowResult before = analyzeWindow(analytics_, moduleId, intervention.issueId(), beforeStart,
-                                                      applied, assumptions);
+                                                      applied, assumptions, dataEnd);
             const WindowResult after = analyzeWindow(analytics_, moduleId, intervention.issueId(), applied,
-                                                     afterEnd, assumptions);
+                                                     afterEnd, assumptions, dataEnd);
 
             InterventionImpact impact;
             impact.interventionId = intervention.id().value_or(0);

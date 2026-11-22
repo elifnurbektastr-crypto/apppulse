@@ -18,7 +18,6 @@ using namespace apppulse::domain;
 namespace {
 
 constexpr double kMinutesPerDay = 24.0 * 60.0;
-constexpr double kDaysPerYear = 365.0;
 
 // Bir kayıp payını bir toplama ekler (sorun, sınıflandırılmamış ya da genel toplam).
 // Dayanak payın kendisinden gelir (Tampon 8: ölçülen bir denemedeki sistem dışı süre tahmindir).
@@ -37,11 +36,11 @@ void addShare(LossTotals& totals, const LossShare& share, const ICostCalculator&
     totals.weightedCostTl += cost.weightedCostTl(share.minutes, share.source, assumptions);
 }
 
-void annualize(LossTotals& totals, double periodDays)
+void annualize(LossTotals& totals, double factor)
 {
     // Aylık kayıp ile yıllık çözüm maliyeti doğrudan karşılaştırılmaz (Bölüm 7.4);
-    // önce yıllık ölçeğe çeviriyoruz.
-    totals.annualizedWeightedCostTl = totals.weightedCostTl * kDaysPerYear / periodDays;
+    // önce yıllık ölçeğe çeviriyoruz. Çarpan iş hacminden gelir (Tampon 14, S4).
+    totals.annualizedWeightedCostTl = totals.weightedCostTl * factor;
 }
 
 } // namespace (anonim)
@@ -57,7 +56,8 @@ AnalyticsService::AnalyticsService(const ITaskAttemptRepository& attempts,
 
 ModuleLossReport AnalyticsService::analyzeModule(std::int64_t moduleId, const DateTime& periodStart,
                                                  const DateTime& periodEnd,
-                                                 const Assumptions& assumptions) const
+                                                 const Assumptions& assumptions,
+                                                 const AnnualizationInput& annualization) const
 {
     if (!(periodStart < periodEnd)) {
         throw DomainError("Rapor dönemi geçersiz: bitiş, başlangıçtan sonra olmalı");
@@ -125,10 +125,13 @@ ModuleLossReport AnalyticsService::analyzeModule(std::int64_t moduleId, const Da
     }
 
     // 4) Yıllıklandır ve "en pahalı önce" sırala.
-    annualize(report.total, report.periodDays);
-    annualize(report.unclassified, report.periodDays);
+    report.annualization = annualization;
+    report.volume = estimateAnnualVolume(all, periodStart, periodEnd, annualization);
+    const double factor = report.volume.factor();
+    annualize(report.total, factor);
+    annualize(report.unclassified, factor);
     for (auto& [issueId, totals] : byIssue) {   // yapılandırılmış bağlama (C++17)
-        annualize(totals, report.periodDays);
+        annualize(totals, factor);
         // Tampon 9: aynı dönem denemeleriyle bağımsız kontrol (atanan ölçülmüş dakikaya karşı).
         ComparativeCheck check =
             compareIssueLoss(inPeriod, issueId, totals.measuredMinutes, assumptions, bandsByTaskType);

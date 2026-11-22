@@ -13,7 +13,11 @@
 //
 //   Ağırlıklı TL:  #1: 9/60×300×0,9 = 40,5   #2: 10/60×300×0,9 = 45
 //                  sınıfsız: 9/60×300×0,6 + 10/60×300×0,9 = 27 + 45 = 72
-//                  toplam: 157,5   yıllık: 157,5 × 365 / 30 = 1916,25
+//                  toplam: 157,5
+//   Yıllık (Tampon 14, hacme göre): geçmiş 15 Ekim – 1 Aralık 47 gün, 6 deneme -> yılda
+//   6 × 365 / 47 = 46,6 deneme; dönemde 5 deneme -> çarpan 46,6 / 5 = 9,32 (eski × 365/30 = 12,17).
+//   Ekim'in ikinci yarısında 1, Kasım'da 5 deneme: Kasım daha yoğun, yılı o kadar şişirmez.
+//                  yıllık: 157,5 × 6 × 365 / (47 × 5) = 1.467,77
 
 #include "application/AnalyticsService.h"
 
@@ -99,7 +103,8 @@ TEST(AnalyticsServiceTest, ComputesRawWeightedAndAnnualizedTl)
     const ModuleLossReport report = analyzeScenario();
     EXPECT_DOUBLE_EQ(190.0, report.total.costTl);                     // 38/60 × 300
     EXPECT_DOUBLE_EQ(157.5, report.total.weightedCostTl);
-    EXPECT_DOUBLE_EQ(1916.25, report.total.annualizedWeightedCostTl); // × 365 / 30
+    EXPECT_NEAR(157.5 * 6.0 * 365.0 / (47.0 * 5.0), report.total.annualizedWeightedCostTl, 1e-9);
+    EXPECT_EQ(VolumeSource::PartialHistory, report.volume.source);
 }
 
 TEST(AnalyticsServiceTest, AllocatesToIssuesAndUnclassified)

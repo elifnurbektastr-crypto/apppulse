@@ -5,9 +5,14 @@
 //   a) 1 Ekim 09:00   12 dk, olaysız     -> kayıp yok (yalnızca "veri başlangıcı")
 //   b) 1 Kasım 09:00  30 dk, sürtünme #1 -> ölçüm 18 dk, tamamı #1 (OTOMATIK): 18/60×300×0,9 = 81 TL
 //   c) 20 Kasım 09:00 20 dk, sürtünme #1 -> ölçüm  8 dk:                       8/60×300×0,9 = 36 TL
-//   önce  = [16 Ekim, 15 Kasım) 30 gün: 81 × 365/30 = 985,5 TL/yıl
-//   sonra = [15 Kasım, 1 Aralık) 16 gün: 36 × 365/16 = 821,25 TL/yıl
-//   gerçekleşen = 164,25   tahmini = 985,5 × 0,5 = 492,75   gerçekleşme = 1/3
+//   Tampon 14: Yıllık hacim iki pencere için AYNI (geçmiş veri sonuna kadar):
+//     1 Ekim – 1 Aralık 61 gün, 3 deneme -> yılda 3 × 365 / 61 = 17,95 deneme.
+//     Her pencerede 1 deneme -> çarpan 17,95 (iş başına kayıp × yıllık iş sayısı).
+//   önce  = [16 Ekim, 15 Kasım): 81 × 1095/61 = 1.454,02 TL/yıl
+//   sonra = [15 Kasım, 1 Aralık): 36 × 1095/61 =   646,23 TL/yıl
+//   gerçekleşen = 45 × 1095/61   tahmini = 81 × 1095/61 × 0,5   gerçekleşme = 45 / 40,5 = 1,11
+//   (Eski kural gün başınaydı: 16 günlük "sonra" yoğun göründüğü için oran 1/3 çıkıyordu.
+//    İş başına kayıp 81 -> 36 TL, yani %56 azalmış; tahmin %50 idi.)
 
 #include "application/ImpactReportService.h"
 
@@ -95,12 +100,13 @@ TEST(ImpactReportServiceTest, BeforeAfterNumbersMatchTheHandCalculation)
     EXPECT_DOUBLE_EQ(16.0, impact.afterDays);
     EXPECT_EQ(1, impact.beforeAttempts);
     EXPECT_EQ(1, impact.afterAttempts);
-    EXPECT_DOUBLE_EQ(985.5, impact.beforeAnnualLossTl);
-    EXPECT_DOUBLE_EQ(821.25, impact.afterAnnualLossTl);
-    EXPECT_DOUBLE_EQ(164.25, impact.realizedAnnualSavingsTl);
-    EXPECT_DOUBLE_EQ(492.75, impact.estimatedAnnualSavingsTl);
+    constexpr double kFactor = 3.0 * 365.0 / 61.0;
+    EXPECT_NEAR(81.0 * kFactor, impact.beforeAnnualLossTl, 1e-9);
+    EXPECT_NEAR(36.0 * kFactor, impact.afterAnnualLossTl, 1e-9);
+    EXPECT_NEAR(45.0 * kFactor, impact.realizedAnnualSavingsTl, 1e-9);
+    EXPECT_NEAR(40.5 * kFactor, impact.estimatedAnnualSavingsTl, 1e-9);
     ASSERT_TRUE(impact.realizationRate.has_value());
-    EXPECT_NEAR(1.0 / 3.0, *impact.realizationRate, 1e-12);
+    EXPECT_NEAR(45.0 / 40.5, *impact.realizationRate, 1e-12);
 }
 
 TEST(ImpactReportServiceTest, TooLittleAfterDataHidesTheRate)
@@ -114,7 +120,8 @@ TEST(ImpactReportServiceTest, TooLittleAfterDataHidesTheRate)
     EXPECT_FALSE(impacts[0].sufficientData);
     EXPECT_FALSE(impacts[0].realizationRate.has_value());
     EXPECT_DOUBLE_EQ(5.0, impacts[0].afterDays);
-    EXPECT_DOUBLE_EQ(985.5, impacts[0].beforeAnnualLossTl);
+    // Geçmiş 20 Kasım'a kadar: 1 Ekim – 20 Kasım 50 gün, 2 deneme -> çarpan 2 × 365 / 50 = 14,6.
+    EXPECT_NEAR(81.0 * 14.6, impacts[0].beforeAnnualLossTl, 1e-9);
 }
 
 TEST(ImpactReportServiceTest, BeforeWindowIsCutAtTheStartOfData)

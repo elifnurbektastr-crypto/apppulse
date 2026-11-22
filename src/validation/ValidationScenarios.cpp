@@ -89,6 +89,9 @@ struct ScenarioSpec {
     // Gerçek yıllık kayıp = Kasım'daki gerçek kayıp × bu çarpan.
     // Hacim yıl boyunca sabitse 365 / 30; S4'te gerçek yıl hacmine göre.
     double trueAnnualFactor = 365.0 / kAnalysisDays;
+    // Tampon 14: Geçmiş nereden başlasın (S4b: tam bir yıl) ve elle girilen yıllık hacim (S4c).
+    DateTime historyStart = kHistoryStart;
+    std::optional<double> manualAnnualAttempts;
 };
 
 // Ortak gürültü: Aynı işin süresi kişiden kişiye ±%15 değişir.
@@ -250,6 +253,30 @@ ScenarioSpec scenarioSeasonality()
     return s;
 }
 
+ScenarioSpec scenarioSeasonalityFullYear()
+{
+    // S4b (Tampon 14): Aynı mevsimsellik, ama bir yıllık geçmiş var (1 Aralık 2025'ten beri,
+    // Kasım dışındaki her ay Ekim gibi). Yıllık hacim son 365 günden sayılır.
+    ScenarioSpec s = scenarioSeasonality();
+    s.code = "S4b";
+    s.name = "Mevsimsellik + bir yıllık geçmiş";
+    s.question = "Bir yıllık geçmiş varsa hacme göre yıllıklandırma gerçeği buluyor mu?";
+    s.historyStart = DateTime(2025, 12, 1);
+    return s;
+}
+
+ScenarioSpec scenarioSeasonalityManual()
+{
+    // S4c (Tampon 14): İki aylık veri, ama şirket yıllık iş sayısını biliyor (ERP raporu):
+    // Kasım 2026'da 21 iş günü × 20 = 420 iş; yıl bunun 6,5 katı = 2.730 iş.
+    ScenarioSpec s = scenarioSeasonality();
+    s.code = "S4c";
+    s.name = "Mevsimsellik + elle girilen yıllık hacim";
+    s.question = "Yıllık iş sayısı elle girilirse iki aylık veriyle de gerçek bulunuyor mu?";
+    s.manualAnnualAttempts = 420.0 * 6.5;
+    return s;
+}
+
 // --- Çalıştırıcı -------------------------------------------------------------------
 
 std::string readFile(const std::string& path)
@@ -291,7 +318,7 @@ ScenarioResult runScenario(const ScenarioSpec& spec, const std::string& schema, 
     std::map<std::int64_t, double> truthNovember;
     SqliteTaskAttemptRepository attempts(db);
     db.execute("PRAGMA synchronous = OFF;");
-    for (DateTime day = kHistoryStart; day < kAnalysisEnd; day = day.plusMinutes(24 * 60)) {
+    for (DateTime day = spec.historyStart; day < kAnalysisEnd; day = day.plusMinutes(24 * 60)) {
         if (day.isoWeekday() >= 6) {
             continue;   // hafta sonu yok
         }
@@ -329,12 +356,14 @@ ScenarioResult runScenario(const ScenarioSpec& spec, const std::string& schema, 
     const TimeBasedCostCalculator cost;
     const AnalyticsService analytics(attempts, baseline, cost);
     const Assumptions assumptions(kHourlyCost);
-    const ModuleLossReport report = analytics.analyzeModule(moduleId, kAnalysisStart, kAnalysisEnd, assumptions);
+    const ModuleLossReport report = analytics.analyzeModule(moduleId, kAnalysisStart, kAnalysisEnd, assumptions,
+                                                            AnnualizationInput{spec.manualAnnualAttempts, std::nullopt});
 
     ScenarioResult result;
     result.code = spec.code;
     result.name = spec.name;
     result.question = spec.question;
+    result.volume = report.volume;
     for (std::size_t i = 0; i < issueIds.size(); ++i) {
         IssueComparison c;
         c.issueTitle = spec.issueTitles[i];
@@ -348,7 +377,8 @@ ScenarioResult runScenario(const ScenarioSpec& spec, const std::string& schema, 
             c.comparativeMinutes = found->comparative.comparativeMinutes;
         }
         c.trueAnnualTl = c.trueMinutes / 60.0 * kHourlyCost * spec.trueAnnualFactor;
-        c.appAnnualTl = c.measuredMinutes / 60.0 * kHourlyCost * 365.0 / report.periodDays;
+        // Tampon 14: AppPulse'un kendi yıllık çarpanı (hacme göre), artık × 365 / gün değil.
+        c.appAnnualTl = c.measuredMinutes / 60.0 * kHourlyCost * report.volume.factor();
         c.relativeError = c.trueAnnualTl > 0.0 ? (c.appAnnualTl - c.trueAnnualTl) / c.trueAnnualTl : c.appAnnualTl;
         result.issues.push_back(c);
     }
@@ -377,7 +407,9 @@ std::vector<ScenarioResult> runValidation(const std::string& schemaPath, unsigne
     const std::vector<std::pair<ScenarioSpec, unsigned>> scenarios = {
         {scenarioBaseline(), seed},           {scenarioHardTaskBias(), seed + 1},
         {scenarioHardTaskBiasWithSize(), seed + 1}, {scenarioCoOccurring(), seed + 2},
-        {scenarioMildSlowdown(), seed + 3},   {scenarioSeasonality(), seed + 4}};
+        {scenarioMildSlowdown(), seed + 3},   {scenarioSeasonality(), seed + 4},
+        // S4b ve S4c, S4 ile aynı tohum: Kasım verisi aynı kalsın, yalnızca hacim bilgisi değişsin.
+        {scenarioSeasonalityFullYear(), seed + 4}, {scenarioSeasonalityManual(), seed + 4}};
     for (const auto& [spec, scenarioSeed] : scenarios) {
         results.push_back(runScenario(spec, schema, scenarioSeed));
     }

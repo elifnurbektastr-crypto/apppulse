@@ -173,11 +173,13 @@ TEST_F(DemoScenarioTest, PaybackMonthsMatchThePlan)
     // İş birimi 4 planındaki elle hesaplanmış değerler (tohum 42):
     //   Sayım 3.000 / (23.877 / 12) ≈ 1,5   Fatura 5.000 / (33.106 / 12) ≈ 1,8
     //   Zaman aşımı 40.000 / (52.666 / 12) ≈ 9,1   Onay akışı 15.000 / (5.228 / 12) ≈ 34,4
+    // Tampon 14 (hacme göre yıllıklandırma): Ekim biraz daha sakin olduğu için yıllık kayıplar
+    // %0,7 artar -> zaman aşımı 9,05, onay akışı 34,19 ay.
     const std::vector<DashboardRow> rows = companyWidePlan(*db_, *demo_);
     EXPECT_NEAR(1.51, findRow(rows, "Sayım ekranı bilinmiyor").item.payback.months, 0.05);
     EXPECT_NEAR(1.81, findRow(rows, "Fatura ekranı karmaşık").item.payback.months, 0.05);
-    EXPECT_NEAR(9.11, findRow(rows, "Stok kaydında zaman aşımı").item.payback.months, 0.05);
-    EXPECT_NEAR(34.43, findRow(rows, "Onay akışı süreçle uyumsuz").item.payback.months, 0.05);
+    EXPECT_NEAR(9.05, findRow(rows, "Stok kaydında zaman aşımı").item.payback.months, 0.05);
+    EXPECT_NEAR(34.19, findRow(rows, "Onay akışı süreçle uyumsuz").item.payback.months, 0.05);
 
     // "Kârlı değil" (ilk yıl) ama "geri ödenmez" değil: yaklaşık 3 yılda geri öder.
     EXPECT_EQ(PaybackKind::Months, findRow(rows, "Onay akışı süreçle uyumsuz").item.payback.kind);
@@ -213,6 +215,7 @@ TEST_F(DemoScenarioTest, MostOfTheClassifiedLossIsNotTechnical)
     // Tampon'da Sevkiyat modülü eklendi (334.218 TL), Tampon 8'de teslimat kaçışları
     // (+≈ 4.106 TL, sınıflandırılmamış): 338.324 / 2.500.000 ≈ %13,5; aralık ≈ %11,9 – %15,2.
     // (Dört hikâye sorununun rakamları değişmedi; yalnızca toplama yeni kayıplar eklendi.)
+    // Tampon 14 (hacme göre yıllıklandırma): 339.338 TL, %13,57 (sınır içinde).
     ASSERT_TRUE(data.leakage.has_value());
     EXPECT_NEAR(0.1353, data.leakage->expected, 0.001);
     EXPECT_NEAR(0.1189, data.leakage->pessimistic, 0.001);
@@ -225,7 +228,9 @@ TEST_F(DemoScenarioTest, MostOfTheClassifiedLossIsNotTechnical)
     EXPECT_EQ("Onay akışı süreçle uyumsuz", data.issuesByLoss.back().item.title);
     EXPECT_EQ("Stok kaydında zaman aşımı", data.priorities[2].item.title);
 
-    // Tampon: önce/sonra. Barkod hatası 9 Kasım'da düzeltildi; tahminin ~%63'ü gerçekleşti.
+    // Tampon: önce/sonra. Barkod hatası 9 Kasım'da düzeltildi; tahminin ~%71'i gerçekleşti.
+    // (Tampon 14'ten önce %63: Eski kural gün başınaydı; "sonra" daha yoğun olduğu için kayıp
+    // olduğundan büyük görünüyordu. Artık iki pencere de aynı yıllık hacimle çevriliyor.)
     ASSERT_EQ(1u, data.interventions.size());
     const InterventionImpact& barcode = data.interventions.front();
     EXPECT_EQ("Barkod okuyucu hatası", barcode.issueTitle);
@@ -234,7 +239,7 @@ TEST_F(DemoScenarioTest, MostOfTheClassifiedLossIsNotTechnical)
     EXPECT_DOUBLE_EQ(22.0, barcode.afterDays);   // veri 1 Aralık'ta bitiyor
     EXPECT_LT(barcode.afterAnnualLossTl, barcode.beforeAnnualLossTl);
     ASSERT_TRUE(barcode.realizationRate.has_value());
-    EXPECT_NEAR(0.63, *barcode.realizationRate, 0.02);
+    EXPECT_NEAR(0.71, *barcode.realizationRate, 0.02);
     EXPECT_LT(*barcode.realizationRate, 1.0);    // "tahmini tasarruf ≠ gerçekleşen tasarruf"
 
     // Grafik serisi: 5 Ekim - 23 Kasım arası 8 tam hafta; 9 Kasım'dan sonraki 3 haftanın

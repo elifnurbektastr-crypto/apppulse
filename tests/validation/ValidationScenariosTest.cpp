@@ -98,14 +98,38 @@ TEST(MethodValidationTest, S3MildSlowdownIsMissedButTheCheckCatchesIt)
     EXPECT_LT(*c.comparativeRatio, 0.4);
 }
 
-TEST(MethodValidationTest, S4SeasonalityInflatesTheAnnualFigure)
+TEST(MethodValidationTest, S4ShortHistoryHalvesTheInflationAndWarns)
 {
-    // Yoğun bir aydan yıllıklandırma: × 365 / 30 (≈ 12,2) gerçek yıl çarpanı 6,5'e karşı
-    // ≈ %87 fazla. Atama doğru olduğu için kontrol "tutarlı" der (bu bir atama hatası değil).
-    const IssueComparison& c = scenario("S4").issues.at(0);
-    EXPECT_GT(c.relativeError, 0.6);
-    EXPECT_LT(c.relativeError, 1.1);
-    EXPECT_EQ(Consistency::Consistent, c.consistency);
+    // Tampon 14: Yıllıklandırma artık iş hacmine göre. Yalnızca iki aylık veri (Ekim + yoğun
+    // Kasım) varken hacim iki ayın ortalamasından tahmin edilir: şişme %87'den ~%40'a iner ama
+    // kalkmaz (veri hangi ayın tipik olduğunu söyleyemez). Bunun yerine uyarı verilir.
+    const ScenarioResult& s = scenario("S4");
+    const IssueComparison& c = s.issues.at(0);
+    EXPECT_GT(c.relativeError, 0.2);
+    EXPECT_LT(c.relativeError, 0.6);
+    EXPECT_EQ(Consistency::Consistent, c.consistency);   // atama hatası değil
+    EXPECT_EQ(VolumeSource::PartialHistory, s.volume.source);
+    EXPECT_TRUE(s.volume.seasonalityWarning);
+    ASSERT_TRUE(s.volume.intensityRatio.has_value());
+    EXPECT_NEAR(2.0, *s.volume.intensityRatio, 0.15);     // Kasım, Ekim'in 2 katı
+}
+
+TEST(MethodValidationTest, S4bFullYearOfHistoryFindsTheTruth)
+{
+    // Bir yıllık geçmiş: son 365 günün iş sayısı mevsimleri kendiliğinden içerir. Kalan küçük
+    // fark senaryonun "gerçek" çarpanının (6,5) yaklaşık olmasından (aylar farklı iş günü sayısında).
+    const ScenarioResult& s = scenario("S4b");
+    EXPECT_LT(std::abs(s.issues.at(0).relativeError), 0.06);
+    EXPECT_EQ(VolumeSource::FullYearHistory, s.volume.source);
+    EXPECT_FALSE(s.volume.seasonalityWarning);
+}
+
+TEST(MethodValidationTest, S4cManualAnnualVolumeFindsTheTruth)
+{
+    // İki aylık veri ama şirket yıllık iş sayısını biliyor: gerçek bulunur.
+    const ScenarioResult& s = scenario("S4c");
+    EXPECT_LT(std::abs(s.issues.at(0).relativeError), 0.02);
+    EXPECT_EQ(VolumeSource::Manual, s.volume.source);
 }
 
 TEST(MethodValidationTest, ExperimentIsReproducible)

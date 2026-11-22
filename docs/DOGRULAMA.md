@@ -29,7 +29,10 @@
 | **S2** A sorunu — düzeltme sonrası | Tek başına etkiye göre bölme | 50.639 TL/yıl | 51.489 TL/yıl | **+%2** | Tutarlı (1,01) | — |
 | **S2** B sorunu — düzeltme sonrası | Tek başına etkiye göre bölme | **0 TL** | **0 TL** | — | (kaybı yok, raporda yer almaz) | — |
 | **S3** Hafif yavaşlatma | Yavaşlık eşiği (1,33) | 33.169 TL/yıl | 6.530 TL/yıl | **−%80** | **Atama düşük olabilir** (0,21) | **Evet** |
-| **S4** Mevsimsellik | Bir aydan yıllıklandırma | 61.693 TL/yıl | 115.126 TL/yıl | **+%87** | Tutarlı (1,00) | Hayır (atama hatası değil) |
+| **S4** Mevsimsellik — önce | Bir aydan yıllıklandırma (× 365 / 30) | 61.693 TL/yıl | 115.126 TL/yıl | **+%87** | Tutarlı (1,00) | Hayır (atama hatası değil) |
+| **S4** — düzeltme sonrası | Hacme göre, 2 aylık geçmiş | 61.693 TL/yıl | 86.277 TL/yıl | **+%40** | Tutarlı (1,00) | "Dönem tipik olmayabilir" uyarısı (1,97 kat) |
+| **S4b** Aynısı + 1 yıllık geçmiş | Hacme göre, son 365 gün | 56.748 TL/yıl | 58.701 TL/yıl | **+%3** | Tutarlı (0,98) | — |
+| **S4c** Aynısı + elle yıllık hacim | Hacme göre, elle girilen | 61.693 TL/yıl | 61.506 TL/yıl | **%0** | Tutarlı (1,00) | — |
 
 ## Senaryolar ve yorumları
 
@@ -99,6 +102,17 @@ Atama doğru olduğu için karşılaştırmalı kontrol "tutarlı" der; bu bir a
 **Ne yapılabilir?** En az bir yıllık gözlem, ya da yıllıklandırmayı iş hacmine göre yapmak (deneme başına kayıp × yıllık
 beklenen deneme sayısı).
 
+**Düzeltildi (Tampon 14):** Yıllık kayıp artık **iş başına kayıp × yılda kaç iş** (`docs/VARSAYIMLAR.md` Bölüm 4).
+Yıllık iş sayısı elle girilmişse o, en az bir yıllık geçmiş varsa son 365 gün, yoksa eldeki geçmişin ortalaması kullanılır.
+- **S4 (2 aylık veri):** +%87 → **+%40**. Tamamen düzelmez: Ekim ve Kasım'dan hangisinin tipik olduğunu veri söyleyemez.
+  Sistem bunu gizlemez: "dönem tipik olmayabilir (günlük hacim geçmişin 1,97 katı)" uyarısı verir.
+- **S4b (1 yıllık geçmiş):** **+%3**. Kalan fark, senaryonun "gerçek" çarpanının (6,5) yaklaşık olmasından: aylar farklı
+  sayıda iş günü içerir (gerçek oran 6,71). S4b'nin Kasım verisi S4'ünkinden biraz farklıdır: aynı tohum, ama önce bir
+  yıllık geçmiş üretildiği için rastgele sayı dizisi kayar.
+- **S4c (2 aylık veri + elle yıllık hacim):** **%0**. Şirket yıllık iş sayısını (ERP raporu) biliyorsa kısa veriyle de
+  doğru sonuç bulunur.
+- **Sınır:** Yoğun ayda iş başına kayıp da artıyorsa (acele → daha çok hata) hacim düzeltmesi bunu göremez.
+
 ## Genel sonuç
 
 | | |
@@ -106,8 +120,8 @@ beklenen deneme sayısı).
 | **Doğru çalışıyor** | Hesap zinciri, varsayımları sağlandığında gerçeği buluyor (S0). |
 | **Kontrolün yakaladığı** | Eşiğin altında kalan hafif, yaygın yavaşlama (S3). |
 | **Kontrolün sezdiği ama yanlış yorumladığı** | Birlikte görülen sorunlar (S2, düzeltmeden önce). |
-| **Kontrolün göremediği** | Gizli zorluk / seçim yanlılığı (S1); mevsimsellik (S4). |
-| **Düzeltilen** | S1: iş büyüklüğü toplanınca şişme +%98 → +%35 (S1b; kısmi, veri gerektirir). S2: tek başına etkiye göre bölme, A −%39 → +%2, B 20.537 TL → 0 (hep birlikte görülenler ayrılamaz, uyarıyla gösterilir). |
+| **Kontrolün göremediği** | Gizli zorluk / seçim yanlılığı (S1); mevsimsellik (S4; artık hacim kontrolü uyarır). |
+| **Düzeltilen** | S1: iş büyüklüğü toplanınca şişme +%98 → +%35 (S1b; kısmi, veri gerektirir). S2: tek başına etkiye göre bölme, A −%39 → +%2, B 20.537 TL → 0 (hep birlikte görülenler ayrılamaz, uyarıyla gösterilir). S4: hacme göre yıllıklandırma, +%87 → +%40 (2 ay, uyarılı), +%3 (1 yıl), %0 (elle hacim). |
 
 Bu deney değerlendirmedeki eleştirilerin üçünü (seçim yanlılığı, eşik, yıllıklandırma) **ölçerek** doğruluyor ve
 karşılaştırmalı kontrolün neyi yapıp neyi yapamadığını gösteriyor. AppPulse'un rakamları bir **karar destek

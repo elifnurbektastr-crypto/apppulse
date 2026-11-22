@@ -23,6 +23,7 @@
 // Neden ayrı bir hedef (apppulse_validation_lib)? Ürün kodu değil, deney kodu; ama hem
 // konsol programı hem testler aynı senaryoları kullanmalı (bulgular testlerle sabitlenir).
 
+#include "application/AnnualVolume.h"
 #include "application/ComparativeCheck.h"
 
 #include <cstdint>
@@ -51,6 +52,7 @@ struct ScenarioResult {
     std::string question;      // neyi sınar
     std::vector<IssueComparison> issues;
     bool rankingPreserved = true;   // AppPulse'un kayıp sırası gerçek sırayla aynı mı
+    application::AnnualVolume volume;   // Tampon 14: yıllıklandırmada kullanılan hacim
 };
 
 // Tüm senaryoları sırayla çalıştırır. schemaPath: data/schema.sql. seed: üretici tohumu.

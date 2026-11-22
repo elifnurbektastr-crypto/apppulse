@@ -92,10 +92,10 @@ ModuleScenarios ScenarioAnalyzer::analyzeModule(const ModuleLossReport& expected
     // Kötümser ve iyimser senaryolar: aynı modül ve dönem, katsayıları değişmiş varsayımlar.
     const ModuleLossReport pessimisticReport = analytics_.analyzeModule(
         expectedReport.moduleId, expectedReport.periodStart, expectedReport.periodEnd,
-        assumptionsFor(Scenario::Pessimistic, assumptions));
+        assumptionsFor(Scenario::Pessimistic, assumptions), expectedReport.annualization);
     const ModuleLossReport optimisticReport = analytics_.analyzeModule(
         expectedReport.moduleId, expectedReport.periodStart, expectedReport.periodEnd,
-        assumptionsFor(Scenario::Optimistic, assumptions));
+        assumptionsFor(Scenario::Optimistic, assumptions), expectedReport.annualization);
 
     ModuleScenarios result;
     result.totalAnnualLossTl = {pessimisticReport.total.annualizedWeightedCostTl,

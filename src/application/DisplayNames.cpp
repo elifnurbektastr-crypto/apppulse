@@ -1,5 +1,7 @@
 #include "application/DisplayNames.h"
 
+#include <cmath>
+
 namespace apppulse::application {
 
 using namespace apppulse::domain;
@@ -46,6 +48,19 @@ std::string consistencyName(Consistency consistency)
     case Consistency::AssignmentLow:    return "Atama düşük olabilir";
     case Consistency::InsufficientData: return "Yetersiz veri";
     case Consistency::Inseparable:      return "Belirsiz (birlikte görülüyor)";
+    }
+    return "?";
+}
+
+std::string volumeSourceText(const AnnualVolume& volume)
+{
+    switch (volume.source) {
+    case VolumeSource::Manual:          return "elle girilen yıllık iş sayısı";
+    case VolumeSource::FullYearHistory: return "son 365 günün iş sayısı";
+    case VolumeSource::PartialHistory:
+        return std::to_string(static_cast<long long>(std::lround(volume.historyDays)))
+             + " günlük geçmişin ortalaması × 365";
+    case VolumeSource::PeriodOnly:      return "dönem (× 365 / gün)";
     }
     return "?";
 }

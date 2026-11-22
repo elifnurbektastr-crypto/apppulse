@@ -27,6 +27,8 @@ target_sources(apppulse_core PRIVATE
     IssueEffects.cpp
     LossAllocation.h
     LossAllocation.cpp
+    AnnualVolume.h
+    AnnualVolume.cpp
     ModuleLossReport.h
     AnalyticsService.h
     AnalyticsService.cpp

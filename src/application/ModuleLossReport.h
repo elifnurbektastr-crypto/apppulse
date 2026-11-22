@@ -15,6 +15,7 @@
 // paketleri (veri taşıyıcı). Doğrulanacak bir kural yok; alanların public
 // olması okumayı kolaylaştırır.
 
+#include "application/AnnualVolume.h"
 #include "application/ComparativeCheck.h"
 #include "domain/DateTime.h"
 
@@ -30,7 +31,7 @@ struct LossTotals {
     double estimatedMinutes = 0.0;           // yedek tahmine dayanan kayıp
     double costTl = 0.0;                     // ağırlıksız TL (dönem içi)
     double weightedCostTl = 0.0;             // güven ağırlıklı TL (dönem içi)
-    double annualizedWeightedCostTl = 0.0;   // ağırlıklı TL × 365 / gün
+    double annualizedWeightedCostTl = 0.0;   // ağırlıklı TL × yıllık hacim çarpanı (Tampon 14)
     // Tampon 13 (S2): ölçülen dakikaların, birlikte görülen sorunlar ayrıştırılamadığı için
     // EŞİT bölmeyle bulunan kısmı (measuredMinutes'ın içinde).
     double unseparatedMinutes = 0.0;
@@ -82,6 +83,11 @@ struct ModuleLossReport {
     LossTotals unclassified;         // sorunu belli olmayan kayıp
     std::vector<IssueLoss> issues;   // ağırlıklı TL'ye göre BÜYÜKTEN küçüğe ("en pahalı" önce)
     std::vector<BaselineUsed> baselines;
+
+    // Tampon 14 (S4): Yıla çevirmede kullanılan hacim ve kaynağı; girdi de saklanır ki aynı
+    // dönemin başka senaryoları (kötümser/iyimser) AYNI hacimle hesaplansın.
+    AnnualVolume volume;
+    AnnualizationInput annualization;
 };
 
 } // namespace apppulse::application

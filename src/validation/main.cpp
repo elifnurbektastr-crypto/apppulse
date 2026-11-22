@@ -32,9 +32,16 @@ int main(int argc, char* argv[])
     try {
         const unsigned seed = argc > 1 ? static_cast<unsigned>(std::strtoul(argv[1], nullptr, 10)) : 2026u;
         std::cout << "AppPulse doğrulama deneyi (tohum " << seed << "): gerçek kaybı bilinen senaryolar\n"
-                  << "Karşılaştırma ağırlıksız; dönem Kasım, yıllık = × 365 / 30 (AppPulse).\n";
+                  << "Karşılaştırma ağırlıksız; dönem Kasım. AppPulse yıllık = dönem × (yıllık iş ÷ dönemdeki iş).\n";
         for (const validation::ScenarioResult& s : validation::runValidation(APPPULSE_SCHEMA_PATH, seed)) {
-            std::cout << "\n=== " << s.code << " · " << s.name << " ===\n  Soru: " << s.question << "\n";
+            std::cout << "\n=== " << s.code << " · " << s.name << " ===\n  Soru: " << s.question << "\n"
+                      << "  Yıllık hacim: " << turkishNumber(s.volume.annualAttempts, 0) << " iş ("
+                      << volumeSourceText(s.volume) << "), çarpan " << turkishNumber(s.volume.factor(), 2)
+                      << (s.volume.seasonalityWarning
+                              ? "  UYARI: dönem tipik olmayabilir (yoğunluk "
+                                    + turkishNumber(*s.volume.intensityRatio, 2) + " kat)"
+                              : std::string())
+                      << "\n";
             for (const validation::IssueComparison& c : s.issues) {
                 std::cout << "  " << c.issueTitle << "\n"
                           << "     gerçek:   " << turkishNumber(c.trueMinutes, 0) << " dk/dönem, "

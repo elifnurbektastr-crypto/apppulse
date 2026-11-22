@@ -23,6 +23,7 @@
 // ve güncel varsayımlarla yeniden üretilir; varsayım değişince rakamlar tutarlı kalır.
 
 #include "application/IBaselineCalculator.h"
+#include "application/AnnualVolume.h"
 #include "application/ICostCalculator.h"
 #include "application/ModuleLossReport.h"
 #include "domain/Assumptions.h"
@@ -39,11 +40,13 @@ public:
 
     // Dönem: [periodStart, periodEnd) — başlangıç dahil, bitiş hariç.
     // Dönemde BAŞLAYAN denemeler analiz edilir. periodEnd > periodStart olmalı.
-    // Yıllık TL = dönem içi ağırlıklı TL × 365 / dönemin gün sayısı.
+    // Yıllık TL = dönem içi ağırlıklı TL × (yıllık beklenen deneme ÷ dönemdeki deneme)
+    // (Tampon 14, AnnualVolume.h). Hacim sabitse bu eski "× 365 / gün" ile aynıdır.
     ModuleLossReport analyzeModule(std::int64_t moduleId,
                                    const domain::DateTime& periodStart,
                                    const domain::DateTime& periodEnd,
-                                   const domain::Assumptions& assumptions) const;
+                                   const domain::Assumptions& assumptions,
+                                   const AnnualizationInput& annualization = {}) const;
 
 private:
     const domain::ITaskAttemptRepository& attempts_;

@@ -68,8 +68,18 @@
   ikisi de gösterilir (fark, verinin ne kadar güvenilir olduğunu anlatır).
 - **Rapor dönemi açıkça verilir** (örn. 1–30 Kasım; başlangıç dahil, bitiş hariç). Dönemde **başlayan** denemeler analiz edilir.
   Dönem verideki tarihlerden otomatik çıkarılmaz: tek günlük veri × 365 abartılı bir yıllık rakam üretirdi.
-- **Yıllık TL** = dönem içi ağırlıklı TL × 365 / dönemin gün sayısı. Kısa dönemlerden yapılan yıllıklandırma
-  mevsimsellik vb. nedenlerle yanıltıcı olabilir; dönem ne kadar uzunsa tahmin o kadar sağlamdır.
+- **Yıllık TL (Tampon 14, S4 düzeltmesi)** = dönem içi ağırlıklı TL × (yıllık beklenen iş sayısı ÷ dönemdeki iş
+  sayısı), yani **iş başına kayıp × yılda kaç iş**. Eski kural "× 365 / gün" idi ve "her ay bu ay kadar yoğun"
+  varsayıyordu; yoğun bir ay yılı şişiriyordu (S4: +%87). Hacim yıl boyunca sabitse iki kural aynı sonucu verir.
+  - **Birim modüldür:** Modüldeki tüm iş türleri birlikte sayılır (bir sorun birden çok iş türünde görülebilir).
+  - **Yıllık hacim**, ilk bulunan kaynaktan: (a) elle girilen yıllık iş sayısı (modül başına; 14b),
+    (b) dönem sonundan geriye en az 365 günlük geçmiş varsa son 365 günün iş sayısı, (c) yoksa eldeki tüm geçmişin
+    günlük ortalaması × 365. Geçmiş en geç dönemin başında başlar: dönemin işsiz günleri de gözlenmiştir.
+  - **Uyarı:** (c) kullanıldıysa ve dönemin günlük hacmi, dönem dışındaki geçmişin günlük hacminden **%25'ten fazla**
+    farklıysa "dönem tipik olmayabilir" denir. İki aylık veri hangi ayın tipik olduğunu söyleyemez (S4: +%87 → +%40).
+  - **Önce/sonra:** İki pencere de geçmişi aynı tarihe (veri sonu) kadar sayar, yani aynı yıllık hacimle çevrilir;
+    pencerelerin yoğunluk farkı tasarruf ya da kayıp gibi görünmez.
+  - **Sınır:** Yoğun ayda iş başına kayıp da artıyorsa (acele → daha çok hata) hacim düzeltmesi bunu göremez.
 - **Beklenen süre (medyan) dönemle sınırlı değildir**, modülün tüm geçmişinden hesaplanır (daha çok örnek, daha kararlı).
 
 ## 5. Kaybı sorunlara dağıtma
@@ -214,7 +224,7 @@
 - Dönem: 1 Ekim – 30 Kasım (yalnızca iş günleri, 08:30–17:30). Ekim medyan için geçmiştir; analiz dönemi Kasım'dır.
 - **Önce/sonra demosu (Sevkiyat modülü):** "Barkod okuyucu hatası" 9 Kasım'da düzeltilmiş (iyileştirme kaydı var,
   durum "çözüldü"). Simülasyonda hata sıklığı o tarihte 0,30'dan 0,15'e düşer; tahmini giderilebilir oran ise 0,7'dir,
-  bu yüzden gerçekleşen tasarruf tahminin altında kalır (≈ %63). Bu modül **ayrı bir tohumla** üretilir; böylece diğer
+  bu yüzden gerçekleşen tasarruf tahminin altında kalır (≈ %71; hacme göre yıllıklandırmadan önce ≈ %63). Bu modül **ayrı bir tohumla** üretilir; böylece diğer
   üç modülün rastgele sayı akışı ve rakamları değişmez.
 - **Şüpheli kaçış demosu (Tampon 8):** Ana modüllerde tespit edilen şüpheler (simülatörün terk edilmiş ya da çok uzun
   süren hatalı denemeleri) gerçekte kaçış değildir; demo kurulumu bunları "çalışan ertesi gün Hayır dedi" olarak
