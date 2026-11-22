@@ -12,7 +12,9 @@
 #include "ui/ImpactTab.h"
 #include "ui/IssuesTab.h"
 #include "ui/NetBenefitTab.h"
+#include "ui/PriorityTable.h"
 #include "ui/RootCauseTab.h"
+#include "ui/SummaryCards.h"
 #include "ui/UiText.h"
 #include "ui/UiWidgets.h"
 
@@ -57,17 +59,6 @@ namespace apppulse::ui {
 using namespace apppulse::application;
 using namespace apppulse::domain;
 
-namespace {
-
-// Öncelik tablosu sütunları (sıra = ekrandaki sıra)
-enum PriorityColumn {
-    ColRank, ColStatus, ColModule, ColIssue, ColRootCause, ColAction, ColOwner, ColAnnualLoss,
-    ColRatio, ColSavings, ColCost, ColNetBenefit, ColRange, ColRobustness, ColPayback, ColWarning,
-    PriorityColumnCount
-};
-
-} // namespace (anonim)
-
 MainWindow::MainWindow(const DashboardService& dashboard, IAssumptionsRepository& assumptions,
                        IIssueRepository& issues, IStructureRepository& structure, EscapeCheckService& escapes,
                        DataIdentity identity,
@@ -104,23 +95,9 @@ void MainWindow::buildUi()
                            "border-radius: 4px; font-size: 13px;");
     root->addWidget(banner_);
 
-    // --- 2. Gösterge kartları ------------------------------------------------
-    auto* cards = new QHBoxLayout;
-    const CardLabels annual = addCard(cards, QStringLiteral("Yıllık kayıp (güven ağırlıklı)"),
-                                      QStringLiteral("İş başına kayıp × yıllık iş sayısı"));
-    annualLossValue_ = annual.value;
-    annualLossNote_ = annual.note;   // İş birimi 3: altına kayıp aralığı yazılır
-    periodLossValue_ = addCard(cards, QStringLiteral("Dönem kaybı"),
-                               QStringLiteral("Ölçülen + tahmini kayıp süre")).value;
-    reliabilityValue_ = addCard(cards, QStringLiteral("Veri güvenilirliği"),
-                                QStringLiteral("Ölçüme dayanan pay · güven ağırlıklı / ağırlıksız TL")).value;
-    unclassifiedValue_ = addCard(cards, QStringLiteral("Sınıflandırılmamış kayıp (yıllık)"),
-                                 QStringLiteral("Sorunu belirsiz: önce sınıflandırılmalı, plana girmez")).value;
-    // İş birimi 5: yıllık kayıp / yatırım tutarı. Not satırı aralığı ve yatırımı gösterir.
-    const CardLabels leakage = addCard(cards, QStringLiteral("Yatırım sızıntısı (yıllık)"), QString());
-    leakageValue_ = leakage.value;
-    leakageNote_ = leakage.note;
-    root->addLayout(cards);
+    // --- 2. Gösterge kartları (Tampon 16b: kendi sınıfı) -------------------------
+    auto* cards = new SummaryCards;
+    root->addWidget(cards);
 
     // --- 3. Modül seçimi + öncelik listesi ------------------------------------
     auto* filterRow = new QHBoxLayout;
@@ -139,38 +116,12 @@ void MainWindow::buildUi()
     filterRow->addStretch();
     root->addLayout(filterRow);
 
-    auto* priorityBox = new QGroupBox(QStringLiteral("Öncelik listesi"));
-    auto* priorityLayout = new QVBoxLayout(priorityBox);
-    priorityTable_ = createTable({QStringLiteral("#"), QStringLiteral("Durum"), QStringLiteral("Modül"),
-                                  QStringLiteral("Sorun"), QStringLiteral("Kök neden (değiştirilebilir)"),
-                                  QStringLiteral("Önerilen aksiyon"), QStringLiteral("Sorumlu"),
-                                  QStringLiteral("Yıllık kayıp"), QStringLiteral("Oran"),
-                                  QStringLiteral("Yıllık tasarruf"), QStringLiteral("Çözüm maliyeti"),
-                                  QStringLiteral("Net fayda"), QStringLiteral("Senaryo aralığı"),
-                                  QStringLiteral("Sağlamlık"), QStringLiteral("Geri ödeme"),
-                                  QStringLiteral("Uyarı")});
-    priorityTable_->horizontalHeaderItem(ColPayback)->setToolTip(
-        QStringLiteral("Çözüm maliyeti / aylık tasarruf (beklenen senaryo). Yaklaşık: paranın zaman "
-                       "değeri hesaba katılmaz. Senaryo aralığı için hücrenin üzerine gelin."));
-    // Kısa başlık + açıklama ipucu: Sütun sayısı arttıkça uzun başlıklar asıl bilgiyi
-    // (sorun adı) sıkıştırıyordu.
-    priorityTable_->horizontalHeaderItem(ColNetBenefit)->setToolTip(
-        QStringLiteral("Beklenen senaryoda ilk yıl net fayda = yıllık kayıp × oran − çözüm maliyeti"));
-    priorityTable_->horizontalHeaderItem(ColRange)->setToolTip(
-        QStringLiteral("Kötümser … iyimser senaryoda net fayda (ayrıntı için hücrenin üzerine gelin)"));
-    priorityTable_->horizontalHeaderItem(ColRobustness)->setToolTip(
-        QStringLiteral("Sağlam: her senaryoda kârlı · Varsayıma bağlı: kötümserde zarar · "
-                       "Yalnızca iyimserde kârlı · Kârlı değil"));
-    priorityLayout->addWidget(priorityTable_);
-    auto* formula = new QLabel(QStringLiteral(
-        "Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. "
-        "En pahalı sorun en öncelikli olmayabilir: ucuz ve etkili çözümler öne çıkar. "
-        "Kök neden önceliği değil, önerilen aksiyonu belirler.\n"
-        "Senaryolar: güven katsayıları ± delta ve oran düşük/yüksek. Kötümser, ikisinin birlikte kötü "
-        "gittiği durumdur: bir olasılık değil, kötü durum sınırıdır."));
-    formula->setStyleSheet("color: #666; font-size: 11px;");
-    priorityLayout->addWidget(formula);
-    root->addWidget(priorityBox, 3);   // 3: dikeyde en çok yeri bu alan alsın
+    // Tampon 16b: Öncelik listesi kendi sınıfı. Kök neden değişikliğini sinyalle bildirir;
+    // kaydı ve yeniden hesabı MainWindow yapar (changeRootCause, olay kuyruğu üzerinden).
+    auto* priorityTable = new PriorityTable;
+    connect(priorityTable, &PriorityTable::rootCauseChanged, this,
+            [this](std::int64_t issueId, RootCause cause) { changeRootCause(issueId, cause); });
+    root->addWidget(priorityTable, 3);   // 3: dikeyde en çok yeri bu alan alsın
 
     // --- 4. Alt satır: sekmeler (sorunlar | kök neden | önce/sonra) | varsayımlar ---
     // Neden sekme? Her yeni çözümleme (İş birimi 2, Tampon, ileride grafikler) yan yana
@@ -190,7 +141,7 @@ void MainWindow::buildUi()
     insights->addTab(rootCauseTab, QStringLiteral("Kök nedene göre kayıp"));
     insights->addTab(impactTab, QStringLiteral("Önce / sonra"));
     const int escapeTabIndex = insights->addTab(escapeTab, QStringLiteral("Kaçış teyitleri"));
-    views_ = {issuesTab, netBenefitTab, rootCauseTab, impactTab, escapeTab};
+    views_ = {cards, priorityTable, issuesTab, netBenefitTab, rootCauseTab, impactTab, escapeTab};
 
     // Sekme adı sekme çubuğuna ait: Kaçış sekmesi yalnızca bekleyen SAYIYI bildirir (karar 3).
     connect(escapeTab, &EscapeTab::pendingCountChanged, this, [insights, escapeTabIndex](int pending) {
@@ -309,23 +260,6 @@ void MainWindow::buildUi()
     connect(investment_, &QLineEdit::textChanged, this, [this](const QString&) { updateUnsavedState(); });
     connect(annualVolume_, &QLineEdit::textChanged, this, [this](const QString&) { updateUnsavedState(); });
 
-    // Tampon 10 (karar 3): Sıralanan sütunun başlığında ok (updateSortIndicator). Başlığa
-    // tıklamak sıralamayı DEĞİŞTİRMEZ (sıralamayı "Sırala" kutusu yapar); tıklama kapalı.
-    priorityTable_->horizontalHeader()->setSectionsClickable(false);
-}
-
-void MainWindow::updateSortIndicator()
-{
-    // Neden Qt'nin kendi sıralama işareti (setSortIndicator) değil? O, ok için BÜTÜN sütun
-    // başlıklarında yer ayırıyor; tablo genişleyip sağdaki sütunlar ekrandan taşıyordu.
-    // Ok yalnızca sıralanan sütunun başlık metnine eklenir.
-    const auto order = static_cast<PriorityOrder>(sortOrder_->currentData().toInt());
-    const bool byPayback = order == PriorityOrder::Payback;
-    // Net fayda büyükten küçüğe (▼), geri ödeme kısadan uzuna (▲).
-    priorityTable_->horizontalHeaderItem(ColNetBenefit)
-        ->setText(byPayback ? QStringLiteral("Net fayda") : QStringLiteral("Net fayda ▼"));
-    priorityTable_->horizontalHeaderItem(ColPayback)
-        ->setText(byPayback ? QStringLiteral("Geri ödeme ▲") : QStringLiteral("Geri ödeme"));
 }
 
 std::optional<Assumptions> MainWindow::formAssumptions() const
@@ -499,144 +433,8 @@ void MainWindow::refresh()
         return;
     }
 
-    // --- Kartlar --------------------------------------------------------------
-    annualLossValue_->setText(formatTl(view.annualizedWeightedLossTl));
-    // Tampon 14 (S4): Yıla çevirmede kullanılan hacim ve kaynağı; dönem tipik değilse uyarı.
-    const QString volumeNote = toQString(annualVolumeNote(view.volumes));
-    annualLossNote_->setText(QStringLiteral("Senaryo aralığı: ") + formatTl(view.annualLossRangeTl.pessimistic)
-                             + QStringLiteral(" – ") + formatTl(view.annualLossRangeTl.optimistic)
-                             + (volumeNote.isEmpty() ? QString() : QStringLiteral("\n") + volumeNote));
-    QString volumeTip = QStringLiteral("Yıllık kayıp = dönem kaybı × (yıllık iş sayısı ÷ dönemdeki iş sayısı).");
-    for (const ModuleVolume& m : view.volumes) {
-        volumeTip += QStringLiteral("\n%1: %2 iş/yıl (%3), dönemde %4 iş")
-                         .arg(toQString(m.moduleName), formatNumber(m.volume.annualAttempts, 0),
-                              toQString(volumeSourceText(m.volume)), QString::number(m.volume.periodAttempts));
-        if (m.volume.seasonalityWarning && m.volume.intensityRatio) {
-            volumeTip += QStringLiteral(" — dönem tipik olmayabilir (%1 kat)").arg(formatNumber(*m.volume.intensityRatio, 2));
-        }
-    }
-    annualLossNote_->setToolTip(volumeTip);
-    annualLossValue_->setToolTip(volumeTip);
-    periodLossValue_->setText(formatNumber(view.periodLostHours, 1) + QStringLiteral(" saat"));
-    reliabilityValue_->setText(QStringLiteral("Ölçüm ") + formatPercent(view.measuredShare)
-                               + QStringLiteral(" · Ağırlık ") + formatPercent(view.weightedToRawRatio));
-    unclassifiedValue_->setText(formatTl(view.unclassifiedAnnualizedLossTl));
-
-    // İş birimi 5: Yatırım girilmemişse oran gösterilmez (uydurulmaz).
-    if (view.leakage) {
-        leakageValue_->setText(formatPercent(view.leakage->expected, 1) + QStringLiteral(" / yıl"));
-        leakageNote_->setText((view.leakageIsModuleContribution ? QStringLiteral("Bu modülün katkısı · ")
-                                                               : QString())
-                              + QStringLiteral("aralık ") + formatPercent(view.leakage->pessimistic, 1)
-                              + QStringLiteral(" – ") + formatPercent(view.leakage->optimistic, 1)
-                              + QStringLiteral(" · yatırım ") + formatTl(*view.investmentTl));
-    } else {
-        leakageValue_->setText(QStringLiteral("—"));
-        leakageNote_->setText(QStringLiteral("Yatırım tutarı girilmemiş: Varsayımlar bölümünden girin"));
-    }
-
-    // --- Öncelik tablosu ------------------------------------------------------
-    priorityTable_->setRowCount(static_cast<int>(view.priorities.size()));
-    for (int row = 0; row < static_cast<int>(view.priorities.size()); ++row) {
-        const DashboardRow& r = view.priorities[static_cast<std::size_t>(row)];
-        const ImprovementRecommendation& item = r.item;
-
-        // Tampon 13 (S2): Kayıp ayrıştırılamadıysa öneri bu rakama dayandığı için "(?)" ile işaretlenir.
-        QString statusText = item.recommended ? QStringLiteral("ÖNERİLİR") : QStringLiteral("önerilmez");
-        if (r.lossUnseparated) {
-            statusText += QStringLiteral(" (?)");
-        }
-        auto* status = textItem(statusText);
-        if (r.lossUnseparated) {
-            status->setToolTip(unseparatedTooltip());
-        }
-        priorityTable_->setItem(row, ColRank, numberItem(QString::number(row + 1)));
-        priorityTable_->setItem(row, ColStatus, status);
-        priorityTable_->setItem(row, ColModule, textItem(toQString(r.moduleName)));
-        priorityTable_->setItem(row, ColIssue, textItem(toQString(item.title)));
-        priorityTable_->setItem(row, ColRootCause, textItem(rootCauseLabel(item.rootCause)));
-
-        // Kök neden: hücrenin üstüne seçim kutusu (İş birimi 2, karar 4). Altta duran
-        // metin öğesi renk/sıralama için kalır; kullanıcı kutuyu görür.
-        auto* causeBox = new QComboBox;   // sahibi tablo olur (setCellWidget)
-        for (RootCause cause : kAllRootCauses) {
-            causeBox->addItem(rootCauseLabel(cause), static_cast<int>(cause));
-        }
-        causeBox->setCurrentIndex(causeBox->findData(static_cast<int>(item.rootCause)));
-        // Bağlantıyı mevcut değer AYARLANDIKTAN SONRA kuruyoruz; aksi halde ilk
-        // ayarlamanın kendisi "değişti" sinyali üretip gereksiz kayıt yapardı.
-        const std::int64_t issueId = item.issueId;
-        connect(causeBox, &QComboBox::currentIndexChanged, this, [this, causeBox, issueId](int) {
-            changeRootCause(issueId, static_cast<RootCause>(causeBox->currentData().toInt()));
-        });
-        priorityTable_->setCellWidget(row, ColRootCause, causeBox);
-
-        auto* action = textItem(toQString(item.action.title));
-        action->setToolTip(toQString(item.action.description));   // ayrıntı: fareyle üzerine gelince
-        priorityTable_->setItem(row, ColAction, action);
-        priorityTable_->setItem(row, ColOwner, textItem(toQString(item.action.owner)));
-        priorityTable_->setItem(row, ColAnnualLoss, numberItem(formatTl(item.annualizedWeightedLossTl)));
-        priorityTable_->setItem(row, ColRatio, numberItem(formatNumber(item.remediableRatio, 2)));
-        priorityTable_->setItem(row, ColSavings, numberItem(formatTl(item.expectedAnnualSavingsTl)));
-        priorityTable_->setItem(row, ColCost, numberItem(formatTl(item.solutionCostTl)));
-        priorityTable_->setItem(row, ColNetBenefit, numberItem(formatTl(item.score)));
-
-        // İş birimi 3: senaryo aralığı ve sağlamlık
-        auto* range = numberItem(formatTl(r.netBenefitTl.pessimistic) + QStringLiteral(" … ")
-                                 + formatTl(r.netBenefitTl.optimistic));
-        range->setToolTip(QStringLiteral("Kötümser: ") + formatTl(r.netBenefitTl.pessimistic)
-                          + QStringLiteral("\nBeklenen: ") + formatTl(r.netBenefitTl.expected)
-                          + QStringLiteral("\nİyimser: ") + formatTl(r.netBenefitTl.optimistic)
-                          + QStringLiteral("\n(yıllık kayıp ") + formatTl(r.annualLossTl.pessimistic)
-                          + QStringLiteral(" – ") + formatTl(r.annualLossTl.optimistic) + ')');
-        priorityTable_->setItem(row, ColRange, range);
-        auto* robustness = textItem(toQString(robustnessLabel(r.robustness)));
-        priorityTable_->setItem(row, ColRobustness, robustness);
-
-        // İş birimi 4: geri ödeme (beklenen) + senaryo aralığı ipucu
-        auto* payback = numberItem(formatPayback(item.payback));
-        payback->setToolTip(QStringLiteral("Kötümser: ") + formatPayback(r.payback.pessimistic)
-                            + QStringLiteral("\nBeklenen: ") + formatPayback(r.payback.expected)
-                            + QStringLiteral("\nİyimser: ") + formatPayback(r.payback.optimistic));
-        priorityTable_->setItem(row, ColPayback, payback);
-
-        // Uyarı metni Qt'siz tek yerden (rowWarningText): CSV ile aynı.
-        auto* warning = textItem(toQString(rowWarningText(r)));
-        QStringList warningTips;
-        if (item.solutionCostMissing) {
-            warningTips << QStringLiteral("Çözüm maliyeti 0: 'ücretsiz' mi yoksa 'henüz girilmedi' mi "
-                                          "ayırt edilemez. Bu satır yapay olarak üst sıralara çıkabilir.");
-        }
-        if (r.lossUnseparated) {
-            warningTips << unseparatedTooltip();
-        }
-        if (r.comparativeAdjustmentAnnualTl > 0.0) {
-            warningTips << adjustedTooltip();
-        }
-        warning->setToolTip(warningTips.join(QStringLiteral("\n\n")));
-        priorityTable_->setItem(row, ColWarning, warning);
-
-        // Görsel ayrım: öneriler yeşil-kalın, önerilmeyenler gri.
-        QFont font = status->font();
-        font.setBold(item.recommended);
-        status->setFont(font);
-        const QColor color = item.recommended ? QColor("#1e7b34") : QColor("#999999");
-        for (int col = 0; col < PriorityColumnCount; ++col) {
-            if (col == ColStatus || !item.recommended) {
-                priorityTable_->item(row, col)->setForeground(color);
-            }
-        }
-        robustness->setForeground(robustnessColor(r.robustness));
-        QFont robustnessFont = robustness->font();
-        robustnessFont.setBold(r.robustness == Robustness::Robust);
-        robustness->setFont(robustnessFont);
-    }
-    // Tüm sütunlar içeriğine göre (sorun adı kesilmesin); kalan boşluğu son sütun alsın.
-    updateSortIndicator();   // Tampon 10: hangi sütuna göre sıralı olduğu görünsün (genişlikten önce)
-    priorityTable_->resizeColumnsToContents();
-    priorityTable_->horizontalHeader()->setStretchLastSection(true);
-
-    // --- Sekmeler (Tampon 16a): hepsi aynı veriyi alır; hangisinin ne çizdiğini MainWindow bilmez.
+    // --- Ekran parçaları (Tampon 16): kartlar, öncelik listesi, sekmeler. Hepsi aynı veriyi
+    //     alır; hangisinin ne çizdiğini MainWindow bilmez (IDashboardView).
     for (IDashboardView* part : views_) {
         part->showData(view);
     }

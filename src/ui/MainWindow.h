@@ -96,7 +96,6 @@ private:
     void updateUnsavedState();
     // Formdaki değerlerden kurulmuş varsayımlar (kayıtlı olanın üzerine). Varsayım yoksa boş.
     std::optional<domain::Assumptions> formAssumptions() const;
-    void updateSortIndicator();   // öncelik tablosunda sıralanan sütunun başlığında ok
     // Tampon 14b: Filtrede seçili modül (boş = tüm modüller) ve onun kayıtlı yıllık işlem sayısı.
     std::optional<std::int64_t> selectedModuleId() const;
     std::optional<double> storedAnnualVolume() const;
@@ -116,19 +115,11 @@ private:
 
     // Bileşenler (sahibi Qt ebeveyn zinciri; yukarıdaki nota bakın)
     QLabel* banner_ = nullptr;
-    QLabel* annualLossValue_ = nullptr;
-    QLabel* annualLossNote_ = nullptr;
-    QLabel* periodLossValue_ = nullptr;
-    QLabel* reliabilityValue_ = nullptr;
-    QLabel* unclassifiedValue_ = nullptr;
-    QLabel* leakageValue_ = nullptr;
-    QLabel* leakageNote_ = nullptr;
     QLineEdit* investment_ = nullptr;
     QLineEdit* annualVolume_ = nullptr;   // Tampon 14b: seçili modülün yıllık işlem sayısı
     QComboBox* moduleFilter_ = nullptr;
     QComboBox* sortOrder_ = nullptr;
-    QTableWidget* priorityTable_ = nullptr;
-    // Tampon 16a: Veriyi gösteren ekran parçaları (sekmeler). Sahipleri Qt ebeveyn zinciri;
+    // Tampon 16: Veriyi gösteren ekran parçaları (kartlar, öncelik listesi, sekmeler). Sahipleri Qt ebeveyn zinciri;
     // bu liste yalnızca refresh()'te hepsine aynı veriyi vermek için (IDashboardView).
     std::vector<IDashboardView*> views_;
     // Son hesaplanan panel verisi ve varsayımlar: CSV dışa aktarma ekrandakini yazar.

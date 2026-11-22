@@ -382,3 +382,12 @@ TEST(DashboardServiceTest, RowWarningsMentionTheComparativeAdjustment)
     row.comparativeAdjustmentAnnualTl = 25'632.4;
     EXPECT_EQ("Karşılaştırmalı tahminle düzeltildi (+25.632 TL/yıl)", rowWarningText(row));
 }
+
+TEST(DashboardServiceTest, DataRemembersItsSortOrder)
+{
+    // Tampon 16b: Panel sıralama okunu verinin kendisinden çizer.
+    const Fixture f;
+    EXPECT_EQ(PriorityOrder::NetBenefit, f.dashboard.build(kApp, std::nullopt, kStart, kEnd, kAssumptions).order);
+    EXPECT_EQ(PriorityOrder::Payback,
+              f.dashboard.build(kApp, std::nullopt, kStart, kEnd, kAssumptions, PriorityOrder::Payback).order);
+}

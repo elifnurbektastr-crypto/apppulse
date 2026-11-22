@@ -83,6 +83,9 @@ struct ModuleVolume {
 };
 
 struct DashboardData {
+    // Tampon 16b: Öncelik listesinin hangi ölçüte göre sıralandığı (panelde sıralama oku için).
+    PriorityOrder order = PriorityOrder::NetBenefit;
+
     // Göstergeler (seçili modüller toplamı)
     double annualizedWeightedLossTl = 0.0;
     ScenarioValues annualLossRangeTl;                // İş birimi 3: kötümser / beklenen / iyimser

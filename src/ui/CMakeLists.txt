@@ -38,6 +38,10 @@ add_executable(apppulse_ui WIN32
     ImpactTab.cpp
     EscapeTab.h
     EscapeTab.cpp
+    SummaryCards.h
+    SummaryCards.cpp
+    PriorityTable.h
+    PriorityTable.cpp
 )
 set_target_properties(apppulse_ui PROPERTIES AUTOMOC ON)
 

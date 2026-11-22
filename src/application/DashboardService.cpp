@@ -36,6 +36,7 @@ DashboardData DashboardService::build(std::int64_t applicationId, std::optional<
                                       const Assumptions& assumptions, PriorityOrder order) const
 {
     DashboardData data;
+    data.order = order;
     double rawTl = 0.0;
     double weightedTl = 0.0;
     double measuredMinutes = 0.0;
