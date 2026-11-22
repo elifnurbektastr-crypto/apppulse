@@ -1,0 +1,5 @@
+﻿modul;sorun;kok_neden;cozum_maliyeti;giderilebilir_oran
+Depo;Barkod okuma hatası;TEKNIK_HATA;20.000;0,6
+Depo;Bildirim penceresi;KULLANIM_ZORLUGU;2.000;0,5
+Satış;Fiyat ekranı yavaş;TEKNIK_HATA;6.000;0,5
+Satış;Rapor dışa aktarılamıyor;SUREC_UYUMSUZLUGU;10.000;0,7

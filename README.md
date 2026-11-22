@@ -37,7 +37,7 @@ bırakıp başka araca (Excel vb.) kaçtığını görünür yapar ve **hangi d�
 | Düzeltme — S3 | Eşiğin altında kalan hafif yavaşlama, kontrol "atama düşük" dediğinde karşılaştırmalı tahminle eklenir | ✅ Tamam |
 | CSV içe aktarma | Kendi verini `denemeler.csv` (+ isteğe bağlı `sorunlar.csv`) ile yükle; yeni kurum, son tam ay, ya hepsi ya hiçbiri (`docs/ICE_AKTARMA.md`) | ✅ Tamam |
 
-429 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
+434 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
 
 **Demonun ana mesajları:**
 1. **En pahalı sorun en öncelikli olan değildir.** Demo verisinde "Stok kaydında zaman aşımı" yıllık kaybı en yüksek
@@ -103,6 +103,9 @@ Panelde denenebilecekler:
 - **Kendi verini yükle:** Dosya → CSV'den veri yükle… (Ctrl+O) → `data/import/ornek` klasörünü seç. 900 deneme
   "CSV: ornek" adlı yeni bir kurum olarak eklenir, dönem otomatik Ekim 2026 olur; demo verisine dokunulmaz. Dosya →
   Demo verisine dön ile geri dönülür. Biçim ve kurallar: [`docs/ICE_AKTARMA.md`](docs/ICE_AKTARMA.md).
+- **Kabul testi:** Aynı yolla `data/import/kabul_testi` yüklenir. Veri gürültüsüzdür; panelde görünen her rakam
+  [`BEKLENEN_SONUCLAR.md`](data/import/kabul_testi/BEKLENEN_SONUCLAR.md) ile kuruşu kuruşuna karşılaştırılır (aynı
+  kontrol otomatik: `AcceptanceDataTest`).
 - **Varsayımları değiştir:** Saatlik maliyeti 300'den 450'ye çıkar → kaydetmeden önce turuncu "Kaydedilmemiş
   değişiklik var" uyarısı çıkar → "Kaydet ve yeniden hesapla" → tüm TL'ler 1,5 katına çıkar ve durum çubuğu ne
   değiştiğini yazar ("saatlik maliyet 300 → 450 TL/saat. Yıllık kayıp … → …"). Değişiklik yoksa "Değişiklik yok" der.

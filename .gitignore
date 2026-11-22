@@ -29,3 +29,4 @@ graphify-out/
 # Tampon 17c: Kullanıcının kendi CSV verisi (docs/ICE_AKTARMA.md) depoya girmez; yalnızca örnek klasörü girer.
 data/import/*
 !data/import/ornek/
+!data/import/kabul_testi/
