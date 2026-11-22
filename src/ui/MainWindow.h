@@ -20,6 +20,7 @@
 //     unique_ptr kullanmak çifte silmeye yol açardı.
 
 #include "application/DashboardService.h"
+#include "application/EscapeCheckService.h"
 #include "domain/Assumptions.h"
 #include "domain/DateTime.h"
 #include "domain/IAssumptionsRepository.h"
@@ -39,6 +40,8 @@ class QComboBox;
 class QDoubleSpinBox;
 class QLabel;
 class QLineEdit;
+class QPushButton;
+class QTabWidget;
 class QTableWidget;
 
 namespace apppulse::ui {
@@ -68,6 +71,7 @@ public:
                domain::IAssumptionsRepository& assumptions,
                domain::IIssueRepository& issues,
                domain::IStructureRepository& structure,
+               application::EscapeCheckService& escapes,   // Tampon 8: şüpheli kaçış soruları
                DataIdentity identity,
                domain::DateTime periodStart, domain::DateTime periodEnd,
                std::function<DataIdentity()> regenerate,
@@ -89,6 +93,8 @@ private:
     void changeRootCause(std::int64_t issueId, domain::RootCause cause);
     void showImpactTrend(int row);   // önce/sonra tablosunda seçilen iyileştirmenin haftalık grafiği
     void exportPriorityCsv();        // Dosya menüsü: ekrandaki öncelik listesini CSV'ye yazar
+    void showEscapeSummary(const std::vector<std::int64_t>& moduleIds);   // kimliksiz toplu kaçış özeti
+    void openEmployeeScreen();                                            // Dosya menüsü: çalışan ekranı (simülasyon)
 
     void showError(const QString& title, const QString& message);
 
@@ -96,6 +102,7 @@ private:
     domain::IAssumptionsRepository& assumptions_;
     domain::IIssueRepository& issues_;
     domain::IStructureRepository& structure_;
+    application::EscapeCheckService& escapes_;
     DataIdentity identity_;
     domain::DateTime periodStart_;
     domain::DateTime periodEnd_;
@@ -126,6 +133,14 @@ private:
     // Son hesaplanan panel verisi ve varsayımlar: CSV dışa aktarma ekrandakini yazar.
     std::optional<application::DashboardData> lastView_;
     std::optional<domain::Assumptions> lastAssumptions_;
+
+    // Tampon 8: "Kaçış teyitleri" sekmesi. Onaylı tasarım: yönetici KİMLİK GÖRMEZ; bu
+    // pencere yalnızca toplu özeti (EscapeSummary) alır. Kimlikli sorular yalnızca çalışan
+    // ekranında (EmployeeEscapeDialog) ve yalnızca o çalışan için gösterilir.
+    QTabWidget* insights_ = nullptr;
+    int escapeTabIndex_ = -1;
+    QTableWidget* escapeSummaryTable_ = nullptr;
+    std::vector<std::int64_t> shownModules_;   // son yenilemede seçili modüller (çalışan ekranı için)
     QLabel* nonTechnicalLabel_ = nullptr;
     QDoubleSpinBox* hourlyCost_ = nullptr;
     QDoubleSpinBox* slownessThreshold_ = nullptr;

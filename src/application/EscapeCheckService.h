@@ -27,6 +27,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace apppulse::application {
@@ -54,6 +55,25 @@ struct SuspectedEscape {
     double estimatedMinutes = 0.0;              // şüpheli olayın varsayılan süresi
 };
 
+// Yönetici görünümü (onaylı tasarım): Kimliksiz, iş türü başına TOPLU parametreler.
+// Kullanıcı kodu, tarih-saat ya da tek tek deneme YOK; yönetici sorunu çözmek için
+// "nerede, ne sıklıkta, hangi araca, ne kadar süreyle" kaçıldığını bilmeli, kimin değil.
+//
+// Küçük grup koruması: Teyitli ("evet") cevap sayısı kMinimumGroupForDetails'ten azsa
+// araç dağılımı ve ortalama süre GİZLENİR (tek kişinin cevabı toplu rakamdan geri
+// çıkarılamasın). Sayılar (bekleyen / evet / hayır) her zaman görünür.
+inline constexpr int kMinimumGroupForDetails = 3;
+
+struct EscapeSummary {
+    std::string taskType;
+    int pending = 0;      // cevap bekleyen şüphe
+    int confirmed = 0;    // "evet"
+    int denied = 0;       // "hayır"
+    bool detailsHidden = true;                        // teyitli cevap < eşik
+    std::vector<std::pair<std::string, int>> tools;   // araç -> sayı (çoktan aza); gizliyse boş
+    std::optional<double> averageMinutes;             // teyitli kaçışların ortalama süresi; gizliyse boş
+};
+
 // --- Saf kurallar (ayrı ayrı test edilir) ---
 
 // Deneme şüpheli mi, neden? (Sorulmuş olma durumunu çağıran denetler.)
@@ -75,8 +95,20 @@ public:
     // Tekrar çağrılması güvenlidir: Zaten şüpheli olayı olan ya da cevaplanmış deneme atlanır.
     int detect(std::int64_t moduleId, const domain::Assumptions& assumptions);
 
-    // Cevap bekleyen şüpheler (başlangıç zamanına göre).
+    // Cevap bekleyen şüpheler (başlangıç zamanına göre). Kimlik içerir: yalnızca çalışanın
+    // kendi ekranı (pendingFor) ve testler kullanır; yönetici paneli summarize kullanır.
     std::vector<SuspectedEscape> pending(std::int64_t moduleId, const domain::Assumptions& assumptions) const;
+
+    // Çalışan ekranı: Yalnızca BU kullanıcının bekleyen soruları (verilen modüllerde).
+    std::vector<SuspectedEscape> pendingFor(const std::vector<std::int64_t>& moduleIds, const std::string& userCode,
+                                            const domain::Assumptions& assumptions) const;
+    // Çalışan ekranı girişi (simülasyon) için: Bekleyen sorusu olan kullanıcı kodları (sıralı).
+    std::vector<std::string> usersWithPending(const std::vector<std::int64_t>& moduleIds,
+                                              const domain::Assumptions& assumptions) const;
+
+    // Yönetici görünümü: Modüldeki iş türleri için kimliksiz toplu özet (yalnızca şüphe ya
+    // da cevap olan iş türleri; iş türü adına göre sıralı).
+    std::vector<EscapeSummary> summarize(std::int64_t moduleId) const;
 
     void confirm(std::int64_t attemptId, std::int64_t suspectedEventId, const std::string& altTool,
                  double minutesSpent, const domain::DateTime& answeredAt);

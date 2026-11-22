@@ -26,9 +26,10 @@ bırakıp başka araca (Excel vb.) kaçtığını görünür yapar ve **hangi d�
 | Tampon — önce/sonra | Uygulanan iyileştirmelerin gerçekleşen ve tahmini tasarrufu, gerçekleşme oranı | ✅ Tamam |
 | Tampon — grafikler | Kök neden çubukları, net fayda (aralıklı), haftalık önce/sonra çizgisi; fareyle ipucu | ✅ Tamam |
 | Tampon — CSV | Öncelik listesini Türkçe Excel uyumlu CSV'ye aktarma (bilgi bloğu, formül koruması) | ✅ Tamam |
-| Tampon — kalanlar | Şüpheli kaçış teyidi, karşılaştırmalı kontrol, sunum provası | ⏳ Sırada |
+| Tampon — kaçış teyidi | Şüpheli kaçış tespiti, "Bu işi başka yolla mı yaptın?" cevabı, düşük güvenle hesaba katma | ✅ Tamam |
+| Tampon — kalanlar | Karşılaştırmalı kontrol, ekranda geri bildirim, sunum provası | ⏳ Sırada |
 
-303 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
+329 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
 
 **Demonun ana mesajları:**
 1. **En pahalı sorun en öncelikli olan değildir.** Demo verisinde "Stok kaydında zaman aşımı" yıllık kaybı en yüksek
@@ -39,10 +40,13 @@ bırakıp başka araca (Excel vb.) kaçtığını görünür yapar ve **hangi d�
    en pahalı sorunun 40.000 TL'lik çözümü kötümser senaryoda zarar ettirir ("Varsayıma bağlı": −9.206 … 38.855 TL).
 4. **İlk yıl kârlı olmamak, hiç geri ödememek değildir.** Ucuz çözümler 1,5–1,8 ayda kendini öder; "kârlı değil"
    görünen onay akışı düzeltmesi ise ≈ 34 ayda (kötümser 65 ay) geri öder.
-5. **Yatırımın yılda yaklaşık %13'ü boşa gidiyor.** 2.500.000 TL'lik ERP yatırımına karşı yıllık 334.218 TL kayıp
-   (senaryo aralığı %11,8 – %15,0).
+5. **Yatırımın yılda yaklaşık %13,5'i boşa gidiyor.** 2.500.000 TL'lik ERP yatırımına karşı yıllık 338.324 TL kayıp
+   (senaryo aralığı %11,9 – %15,2).
 6. **Tahmini tasarruf ≠ gerçekleşen tasarruf.** 9 Kasım'da düzeltilen barkod hatasında yıllık kayıp 70.933 TL'den
    39.509 TL'ye indi: gerçekleşen tasarruf 31.423 TL, tahmin edilenin (49.653 TL) yaklaşık %63'ü.
+7. **Sistem kaçışı göremez, sorar.** Hata sonrası terk edilen işler "şüpheli kaçış" olarak işaretlenir ve
+   çalışana "Bu işi başka yolla mı yaptın?" diye sorulur. Teyit edilmemiş şüphe düşük güvenle (0,30) hesaba girer;
+   "evet" denince çalışan bildirimi (0,60) olur, "hayır" denince kalkar. Demoda 3 şüphe cevap bekliyor.
 
 ---
 
@@ -101,6 +105,11 @@ Panelde denenebilecekler:
 - **Yatırım tutarını sil:** "Yatırım tutarı" alanını boşalt → kaydet. Sızıntı kartı "girilmemiş" der; tutar uydurulmaz.
 - **Sırala: Geri ödeme süresi:** En hızlı geri ödenen üstte; "ÖNERİLİR" etiketleri değişmez. Geri ödeme hücresinin
   üzerine gelince kötümser / iyimser süre görünür.
+- **Kaçış teyitleri:** Yönetici sekmesi kimlik göstermez; iş türü başına bekleyen / evet / hayır sayısı, kullanılan
+  araçlar ve ortalama süre (3'ten az "evet" varsa araç ve süre gizlenir). Soruyu çalışan cevaplar:
+  **Dosya → Çalışan ekranı (simülasyon)** → anonim kodu seç (ör. `sim-u03`) → kendi sorunu "Evet" (araç, dakika) ya da
+  "Hayır" ile cevapla → kapatınca panel yeniden hesaplar (teyit güveni 0,30'dan 0,60'a çıkarır).
+  Kurallar: `docs/VARSAYIMLAR.md` Bölüm 16.
 - **Dosya → Öncelik listesini CSV olarak dışa aktar… (Ctrl+E):** Ekrandaki liste (filtre ve sıralamayla), başında
   simüle veri etiketi ve varsayımlar. Excel'de çift tıklayınca sütunlar ayrılır, sayılar hesaplanabilir.
   Konsol demosu da aynı dosyayı `build\` klasörüne yazar. Kurallar: [`docs/VARSAYIMLAR.md`](docs/VARSAYIMLAR.md) Bölüm 15.

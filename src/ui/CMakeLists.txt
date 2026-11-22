@@ -23,6 +23,8 @@ add_executable(apppulse_ui WIN32
     DivergingRangeChart.cpp
     WeeklyTrendChart.h
     WeeklyTrendChart.cpp
+    EmployeeEscapeDialog.h
+    EmployeeEscapeDialog.cpp
 )
 set_target_properties(apppulse_ui PROPERTIES AUTOMOC ON)
 

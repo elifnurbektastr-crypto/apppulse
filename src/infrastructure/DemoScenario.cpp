@@ -1,6 +1,11 @@
 #include "infrastructure/DemoScenario.h"
 
+#include "application/EscapeCheckService.h"
+#include "application/FallbackBaselineCalculator.h"
+#include "application/ManualBaselineCalculator.h"
+#include "application/MedianBaselineCalculator.h"
 #include "domain/Assumptions.h"
+#include "domain/FrictionEvent.h"
 #include "domain/Issue.h"
 #include "domain/TaskBaseline.h"
 #include "infrastructure/DatabaseError.h"
@@ -9,13 +14,17 @@
 #include "infrastructure/SqliteAssumptionsRepository.h"
 #include "infrastructure/SqliteInterventionRepository.h"
 #include "infrastructure/SqliteDatabase.h"
+#include "infrastructure/SqliteEscapeCheckRepository.h"
 #include "infrastructure/SqliteStatement.h"
 #include "infrastructure/SqliteIssueRepository.h"
 #include "infrastructure/SqliteStructureRepository.h"
 #include "infrastructure/SqliteTaskAttemptRepository.h"
 #include "infrastructure/SqliteTaskBaselineRepository.h"
 
+#include <algorithm>
 #include <fstream>
+#include <memory>
+#include <optional>
 #include <sstream>
 
 namespace apppulse::infrastructure {
@@ -34,6 +43,115 @@ std::int64_t saveIssue(SqliteIssueRepository& repository, std::int64_t moduleId,
     issue.setRemediableRatios(ratioLow, ratio, ratioHigh);
     repository.save(issue);
     return *issue.id();
+}
+
+// --- Tampon 8: şüpheli kaçış teyidi (onaylanan demo ayrıntısı) ------------------
+//
+// 1) Ana modüller: Tespit, simülatörün terk edilmiş / çok uzun süren hatalı denemelerini
+//    işaretler. Simülatöre göre bunlar GERÇEKTE kaçış değil (kaçışlar zaten "başka yolda
+//    tamamlandı" + çalışan bildirimi olarak üretiliyor). Bu yüzden "çalışan ertesi gün
+//    Hayır dedi" olarak cevaplanırlar: Geçmişte verilmiş simüle cevaplar. Sonuç: dört
+//    hikâye sorununun rakamları DEĞİŞMEZ (şüpheli olaylar silinir).
+// 2) Sevkiyat, "teslimat_kaydi": Teyit akışını göstermek için elle yazılmış, SABİT bir
+//    liste (rastgele değil). Hataları hiçbir soruna bağlı değil: Kayıp yalnızca
+//    "sınıflandırılmamış"a gider; barkod önce/sonra rakamları da değişmez.
+//    Eski şüpheler cevaplanmış (Evet: Excel / kâğıt form; Hayır), son günlerdekiler bekliyor.
+//    İki aşamada eklenir: Bekleyenler tespit edildiğinde önceki "evet"ler bilindiği için
+//    varsayılan süreleri teyitli kaçışların medyanıdır (25 dk), sabit 15 dk değil.
+//
+// Katman notu: Demo kurulumu tespit kuralını (application/EscapeCheckService) yeniden
+// yazmak yerine onu kullanır. Bu, altyapının application'a bağlandığı TEK yerdir ve
+// bilinçlidir: DemoScenario bir "kompozisyon yardımcısı"dır (main.cpp ile aynı rol);
+// kural iki yerde yazılsaydı zamanla birbirinden ayrılırdı.
+
+struct HandmadeEscape {
+    DateTime start;
+    double minutes;                     // sistemde geçen süre (terk etmeden önce)
+    const char* user;
+    std::optional<double> truthEscape;  // gerçekte dışarıda geçen süre; boş = kaçış değil
+    const char* tool;
+    bool answered;                      // çalışan cevapladı mı (son günlerdekiler bekliyor)
+};
+
+// Eklediği deneme sayısını summary.attemptCount'a ekler.
+void seedEscapeChecks(SqliteDatabase& database, std::int64_t shippingModuleId, DemoSummary& summary)
+{
+    SqliteTaskAttemptRepository attempts(database);
+    SqliteEscapeCheckRepository checks(database);
+    SqliteTaskBaselineRepository baselines(database);
+    const application::ManualBaselineCalculator manual(baselines);
+    const application::MedianBaselineCalculator median;
+    const application::FallbackBaselineCalculator baseline(manual, median);
+    application::EscapeCheckService service(attempts, baseline, checks);
+    const Assumptions assumptions = *SqliteAssumptionsRepository(database).findByOrganization(summary.organizationId);
+
+    // 1) Ana modüller (ve barkod iş türü): tespit + "ertesi gün hayır".
+    for (const DemoModule& module : summary.modules) {
+        service.detect(module.id, assumptions);
+        for (const application::SuspectedEscape& suspicion : service.pending(module.id, assumptions)) {
+            service.deny(suspicion.attemptId, suspicion.suspectedEventId, suspicion.startedAt.plusMinutes(24 * 60));
+        }
+    }
+
+    // 2) Sevkiyat / teslimat_kaydi: önce 10 temiz deneme (2-13 Kasım iş günleri, 10'ar dk):
+    //    medyan beklenen süre 10 dk olur; terk edilen kısa denemeler "yavaş değil" sayılır.
+    constexpr const char* kTaskType = "teslimat_kaydi";
+    for (int day = 2; day <= 13; ++day) {
+        if (DateTime(2026, 11, day).isoWeekday() >= 6) {
+            continue;   // hafta sonu yok
+        }
+        TaskAttempt clean(shippingModuleId, kTaskType, "sim-u05", DateTime(2026, 11, day, 11, 0, 0),
+                          DateTime(2026, 11, day, 11, 10, 0), TaskOutcome::SistemdeTamamlandi);
+        attempts.save(clean);
+        ++summary.attemptCount;
+    }
+
+    const std::vector<HandmadeEscape> list = {
+        {DateTime(2026, 11, 3, 10, 0, 0), 4.0, "sim-u03", 25.0, "Excel", true},
+        {DateTime(2026, 11, 6, 14, 0, 0), 3.0, "sim-u07", std::nullopt, "", true},
+        {DateTime(2026, 11, 10, 11, 0, 0), 5.0, "sim-u03", 30.0, "Excel", true},
+        {DateTime(2026, 11, 13, 9, 30, 0), 4.0, "sim-u11", 20.0, "Kâğıt form", true},
+        {DateTime(2026, 11, 17, 15, 0, 0), 6.0, "sim-u07", std::nullopt, "", true},
+        {DateTime(2026, 11, 25, 10, 0, 0), 4.0, "sim-u03", std::nullopt, "", false},
+        {DateTime(2026, 11, 26, 13, 0, 0), 5.0, "sim-u11", std::nullopt, "", false},
+        {DateTime(2026, 11, 27, 16, 0, 0), 3.0, "sim-u07", std::nullopt, "", false},
+    };
+    auto saveAbandoned = [&](const HandmadeEscape& item) {
+        // Sistemin gördüğü: hata, sonra iş sistemde bitirilmeden bırakıldı. Kaçış BİLİNMİYOR.
+        TaskAttempt attempt(shippingModuleId, kTaskType, item.user, item.start, item.start.plusMinutes(item.minutes),
+                            TaskOutcome::Terk);
+        attempt.addEvent(std::make_unique<FrictionEvent>(item.start.plusMinutes(item.minutes * 0.5),
+                                                         DataSource::Otomatik, FrictionKind::Hata, 2, 2));
+        attempts.save(attempt);
+        ++summary.attemptCount;
+    };
+
+    // Aşama 1: cevaplanmış olanlar -> tespit -> geçmiş cevaplar (ertesi gün).
+    for (const HandmadeEscape& item : list) {
+        if (item.answered) {
+            saveAbandoned(item);
+        }
+    }
+    service.detect(shippingModuleId, assumptions);
+    for (const application::SuspectedEscape& suspicion : service.pending(shippingModuleId, assumptions)) {
+        const auto truth = std::find_if(list.begin(), list.end(), [&](const HandmadeEscape& item) {
+            return item.answered && item.start == suspicion.startedAt && suspicion.taskType == kTaskType;
+        });
+        const DateTime nextDay = suspicion.startedAt.plusMinutes(24 * 60);
+        if (truth != list.end() && truth->truthEscape.has_value()) {
+            service.confirm(suspicion.attemptId, suspicion.suspectedEventId, truth->tool, *truth->truthEscape, nextDay);
+        } else {
+            service.deny(suspicion.attemptId, suspicion.suspectedEventId, nextDay);
+        }
+    }
+
+    // Aşama 2: son günlerdekiler -> tespit; cevap bekler (panelde "Şüpheli kaçışlar").
+    for (const HandmadeEscape& item : list) {
+        if (!item.answered) {
+            saveAbandoned(item);
+        }
+    }
+    service.detect(shippingModuleId, assumptions);
 }
 
 } // namespace (anonim)
@@ -144,6 +262,8 @@ DemoSummary seedDemoScenario(SqliteDatabase& database, unsigned seed)
     for (TaskAttempt& attempt : attempts) {
         attemptRepository.save(attempt);
     }
+    // Tampon 8: tespit ve geçmiş cevaplar da yüzlerce küçük kayıt yapar; aynı hız ayarı altında.
+    seedEscapeChecks(database, *shipping.id(), summary);
     database.execute("PRAGMA synchronous = FULL;");
 
     return summary;

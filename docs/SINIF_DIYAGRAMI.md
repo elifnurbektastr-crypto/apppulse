@@ -104,6 +104,16 @@ classDiagram
         <<interface>>
     }
     Issue "1" --> "*" Intervention
+    class EscapeCheck {
+        +EscapeAnswer answer
+        +DateTime answeredAt
+    }
+    class IEscapeCheckRepository {
+        <<interface>>
+        +confirm()
+        +deny()
+    }
+    TaskAttempt "1" --> "0..1" EscapeCheck : sorulan cevap
 ```
 
 `optional<T>`: değer boş olabilir (şemada NULL olabilen sütunlar).
@@ -167,6 +177,17 @@ classDiagram
     ImpactReportService ..> AnalyticsService
     ImpactReportService ..> IInterventionRepository
     DashboardService ..> ImpactReportService
+    class EscapeCheckService {
+        +detect() int
+        +pending() vector~SuspectedEscape~
+        +pendingFor(userCode)
+        +summarize() vector~EscapeSummary~
+        +confirm()
+        +deny()
+    }
+    EscapeCheckService ..> ITaskAttemptRepository
+    EscapeCheckService ..> IBaselineCalculator
+    EscapeCheckService ..> IEscapeCheckRepository
     AnalyticsService ..> ITaskAttemptRepository
     AnalyticsService ..> IBaselineCalculator
     AnalyticsService ..> ICostCalculator
@@ -222,6 +243,8 @@ classDiagram
     ITaskBaselineRepository <|.. SqliteTaskBaselineRepository
     IEventSourceAdapter <|.. SimulatorAdapter
     IInterventionRepository <|.. SqliteInterventionRepository
+    IEscapeCheckRepository <|.. SqliteEscapeCheckRepository
+    note for SqliteEscapeCheckRepository "Cevap + olay degisikligi tek transaction"
 
     SqliteTaskAttemptRepository ..> SqliteTransaction
     SqliteAssumptionsRepository ..> SqliteTransaction
@@ -234,6 +257,12 @@ classDiagram
     MainWindow ..> IAssumptionsRepository
     MainWindow ..> IIssueRepository
     MainWindow ..> IStructureRepository
+    MainWindow ..> EscapeCheckService : yalnızca toplu özet
+    class EmployeeEscapeDialog {
+        <<Qt QDialog>>
+    }
+    EmployeeEscapeDialog ..> EscapeCheckService : yalnızca kendi soruları
+    MainWindow ..> EmployeeEscapeDialog
 
     class ChartWidget {
         <<abstract, QWidget>>
@@ -252,7 +281,8 @@ classDiagram
 ```
 
 `DemoScenario` (fonksiyonlar: `seedDemoScenario`, `openOrCreateDemo`, `recreateDemo`) simülatörü ve depoları kullanarak
-demo veritabanını kurar. `DatabaseError` altyapı katmanının istisna sınıfıdır.
+demo veritabanını kurar. Tampon 8'de şüphe tespiti kuralını yeniden yazmamak için `EscapeCheckService`'i kullanır:
+altyapının application'a bağlandığı tek, bilinçli yer (DemoScenario bir kompozisyon yardımcısıdır). `DatabaseError` altyapı katmanının istisna sınıfıdır.
 
 ## 4. Proje özetindeki diyagramdan farklar
 

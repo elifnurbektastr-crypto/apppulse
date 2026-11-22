@@ -193,6 +193,108 @@ TEST(EscapeCheckServiceTest, PendingListsUnansweredSuspicionsWithTheirReason)
     EXPECT_DOUBLE_EQ(15.0, pending[0].estimatedMinutes);
 }
 
+// --- Yönetici özeti ve çalışan ekranı (onaylı tasarım: kimliksiz toplu görünüm) --------
+
+namespace {
+
+TaskAttempt escapeAttempt(std::int64_t id, const std::string& taskType, const std::string& user,
+                          std::optional<DataSource> escape, const std::string& tool = "Excel", double minutes = 0.0)
+{
+    TaskAttempt attempt(1, taskType, user, kStart.plusMinutes(id * 60.0), kStart.plusMinutes(id * 60.0 + 5.0),
+                        TaskOutcome::Terk);
+    attempt.setId(id);
+    attempt.addEvent(std::make_unique<FrictionEvent>(kStart.plusMinutes(id * 60.0 + 2.0), DataSource::Otomatik,
+                                                     FrictionKind::Hata, 2, 2));
+    if (escape) {
+        auto event = std::make_unique<WorkaroundEvent>(kStart.plusMinutes(id * 60.0 + 5.0), *escape, tool, minutes);
+        event->setId(800 + id);
+        attempt.addEvent(std::move(event));
+    }
+    return attempt;
+}
+
+std::vector<TaskAttempt> summaryScenario()
+{
+    std::vector<TaskAttempt> attempts;
+    attempts.push_back(escapeAttempt(1, "stok_guncelleme", "u1", DataSource::CalisanBildirimi, "Excel", 20.0));
+    attempts.push_back(escapeAttempt(2, "stok_guncelleme", "u2", DataSource::CalisanBildirimi, "Excel", 30.0));
+    attempts.push_back(escapeAttempt(3, "stok_guncelleme", "u3", DataSource::CalisanBildirimi, "Kâğıt form", 25.0));
+    attempts.push_back(escapeAttempt(4, "stok_guncelleme", "u1", std::nullopt));                 // "hayır" denmiş
+    attempts.push_back(escapeAttempt(5, "stok_guncelleme", "u2", DataSource::SupheliKacis, "bilinmiyor", 25.0));
+    attempts.push_back(escapeAttempt(6, "sayim_girisi", "u1", DataSource::CalisanBildirimi, "Excel", 40.0));
+    attempts.push_back(escapeAttempt(7, "sayim_girisi", "u1", DataSource::SupheliKacis, "bilinmiyor", 15.0));
+    attempts.push_back(escapeAttempt(8, "fatura_kesme", "u3", std::nullopt));                    // soru yok
+    return attempts;
+}
+
+std::vector<EscapeCheck> summaryAnswers()
+{
+    const DateTime when(2026, 11, 10);
+    return {EscapeCheck(1, EscapeAnswer::Evet, when), EscapeCheck(2, EscapeAnswer::Evet, when),
+            EscapeCheck(3, EscapeAnswer::Evet, when), EscapeCheck(4, EscapeAnswer::Hayir, when),
+            EscapeCheck(6, EscapeAnswer::Evet, when)};
+}
+
+} // namespace
+
+TEST(EscapeCheckServiceTest, SummaryCountsAnswersPerTaskTypeWithoutIdentity)
+{
+    FakeTaskAttemptRepository attempts{summaryScenario};
+    FixedBaselineCalculator baseline{{}};
+    FakeEscapeCheckRepository checks(summaryAnswers());
+    const EscapeCheckService service(attempts, baseline, checks);
+
+    const auto summary = service.summarize(1);
+    ASSERT_EQ(2u, summary.size());   // fatura_kesme'de soru yok: listelenmez
+    const EscapeSummary& stock = summary[1];   // iş türü adına göre: sayim_girisi, stok_guncelleme
+    EXPECT_EQ("stok_guncelleme", stock.taskType);
+    EXPECT_EQ(1, stock.pending);
+    EXPECT_EQ(3, stock.confirmed);
+    EXPECT_EQ(1, stock.denied);
+    EXPECT_FALSE(stock.detailsHidden);
+    ASSERT_EQ(2u, stock.tools.size());
+    EXPECT_EQ("Excel", stock.tools[0].first);   // çoktan aza
+    EXPECT_EQ(2, stock.tools[0].second);
+    EXPECT_EQ("Kâğıt form", stock.tools[1].first);
+    ASSERT_TRUE(stock.averageMinutes.has_value());
+    EXPECT_DOUBLE_EQ(25.0, *stock.averageMinutes);   // (20 + 30 + 25) / 3
+}
+
+TEST(EscapeCheckServiceTest, SmallGroupsHideToolAndDuration)
+{
+    // Küçük grup koruması: sayim_girisi'nde tek "evet" var. Aracı ve süresi gösterilseydi
+    // o tek çalışanın cevabı olurdu; sayılar ise görünür kalır.
+    FakeTaskAttemptRepository attempts{summaryScenario};
+    FixedBaselineCalculator baseline{{}};
+    FakeEscapeCheckRepository checks(summaryAnswers());
+    const EscapeCheckService service(attempts, baseline, checks);
+
+    // Vektör bir değişkende tutulur: summarize(1)[0]'a referans tutmak, satır sonunda yok olan
+    // geçici vektörün içine boşa düşen (dangling) bir referans bırakırdı.
+    const auto summary = service.summarize(1);
+    const EscapeSummary& counting = summary[0];
+    EXPECT_EQ("sayim_girisi", counting.taskType);
+    EXPECT_EQ(1, counting.confirmed);
+    EXPECT_EQ(1, counting.pending);
+    EXPECT_TRUE(counting.detailsHidden);
+    EXPECT_TRUE(counting.tools.empty());
+    EXPECT_FALSE(counting.averageMinutes.has_value());
+}
+
+TEST(EscapeCheckServiceTest, EmployeeSeesOnlyTheirOwnQuestions)
+{
+    FakeTaskAttemptRepository attempts{summaryScenario};
+    FixedBaselineCalculator baseline{{}};
+    FakeEscapeCheckRepository checks(summaryAnswers());
+    const EscapeCheckService service(attempts, baseline, checks);
+
+    EXPECT_EQ((std::vector<std::string>{"u1", "u2"}), service.usersWithPending({1}, kAssumptions));
+    const auto own = service.pendingFor({1}, "u1", kAssumptions);
+    ASSERT_EQ(1u, own.size());
+    EXPECT_EQ(7, own[0].attemptId);
+    EXPECT_TRUE(service.pendingFor({1}, "u3", kAssumptions).empty());   // u3'ün bekleyen sorusu yok
+}
+
 TEST(EscapeCheckServiceTest, AnswersAreForwardedWithTheRightAnswer)
 {
     FakeTaskAttemptRepository attempts{serviceScenario};

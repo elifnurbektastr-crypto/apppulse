@@ -14,6 +14,8 @@
 
 #include "application/AnalyticsService.h"
 #include "application/CsvReport.h"
+#include "application/EscapeCheckService.h"
+#include "infrastructure/SqliteEscapeCheckRepository.h"
 #include "application/DashboardService.h"
 #include "application/FallbackBaselineCalculator.h"
 #include "application/ImprovementPlanner.h"
@@ -167,7 +169,7 @@ int main(int argc, char* argv[])
                   << kDemoAnalysisEnd.toString() << " (hariç)\n";
 
         // --- Kompozisyon kökü: somut sınıflar burada bağlanıyor -------------------
-        const SqliteTaskAttemptRepository attempts(database);
+        SqliteTaskAttemptRepository attempts(database);   // const değil: kaçış servisi olay ekleyebilir
         const SqliteIssueRepository issues(database);
         const SqliteTaskBaselineRepository baselines(database);
         const SqliteAssumptionsRepository assumptionsRepository(database);
@@ -271,6 +273,23 @@ int main(int argc, char* argv[])
         std::cout << "Teknik olmayan pay: %"
                   << (data.nonTechnicalShare ? formatNumber(*data.nonTechnicalShare * 100.0, 0) : std::string("-"))
                   << "  (her yavaşlık \"kodu düzeltin\" demek değildir)\n";
+
+        // --- Şüpheli kaçışlar (Tampon 8) -------------------------------------------------
+        SqliteEscapeCheckRepository escapeChecks(database);
+        const EscapeCheckService escapes(attempts, baselineCalculator, escapeChecks);
+        std::cout << "\nCevap bekleyen şüpheli kaçışlar (\"Bu işi başka yolla mı yaptın?\"):\n";
+        std::size_t pendingCount = 0;
+        for (const DemoModule& module : demo.modules) {
+            for (const SuspectedEscape& s : escapes.pending(module.id, *assumptions)) {
+                ++pendingCount;
+                std::cout << "  " << s.startedAt.toString().substr(0, 16) << "  " << module.name << " / " << s.taskType
+                          << "  " << s.userCode << "  "
+                          << (s.reason == SuspicionReason::Abandoned ? "hata sonrası terk" : "2 kattan uzun")
+                          << "  varsayılan " << formatNumber(s.estimatedMinutes, 0) << " dk × "
+                          << formatNumber(assumptions->confidenceWeight(DataSource::SupheliKacis), 2) << "\n";
+            }
+        }
+        std::cout << "  toplam: " << pendingCount << " (cevaplananlar escape_check tablosunda)\n";
 
         // --- CSV raporu (Tampon 7b): panelin Dosya menüsündekiyle aynı fonksiyon -----
         CsvReportContext context;

@@ -4,6 +4,7 @@
 #include "application/InvestmentLeakage.h"
 #include "application/IssueClassification.h"
 #include "ui/DivergingRangeChart.h"
+#include "ui/EmployeeEscapeDialog.h"
 #include "ui/RankedBarChart.h"
 #include "ui/WeeklyTrendChart.h"
 #include "ui/UiText.h"
@@ -13,6 +14,7 @@
 #include <QColor>
 #include <QComboBox>
 #include <QFont>
+#include <QDateTime>
 #include <QDir>
 #include <QDoubleSpinBox>
 #include <QFileDialog>
@@ -21,6 +23,7 @@
 #include <QStandardPaths>
 #include <QFormLayout>
 #include <QFrame>
+#include <QGridLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -38,6 +41,7 @@
 
 #include <algorithm>
 #include <exception>
+#include <map>
 #include <utility>
 
 namespace apppulse::ui {
@@ -123,7 +127,8 @@ QTableWidget* createTable(const QStringList& headers)
 } // namespace (anonim)
 
 MainWindow::MainWindow(const DashboardService& dashboard, IAssumptionsRepository& assumptions,
-                       IIssueRepository& issues, IStructureRepository& structure, DataIdentity identity,
+                       IIssueRepository& issues, IStructureRepository& structure, EscapeCheckService& escapes,
+                       DataIdentity identity,
                        DateTime periodStart, DateTime periodEnd, std::function<DataIdentity()> regenerate,
                        QWidget* parent)
     : QMainWindow(parent)
@@ -131,6 +136,7 @@ MainWindow::MainWindow(const DashboardService& dashboard, IAssumptionsRepository
     , assumptions_(assumptions)
     , issues_(issues)
     , structure_(structure)
+    , escapes_(escapes)
     , identity_(std::move(identity))
     , periodStart_(periodStart)
     , periodEnd_(periodEnd)
@@ -296,6 +302,29 @@ void MainWindow::buildUi()
     impactLayout->addWidget(impactNote);
     insights->addTab(impactPage, QStringLiteral("Önce / sonra"));
 
+    // Tampon 8: Kaçış teyitleri, YÖNETİCİ görünümü (onaylı tasarım). Kimlik YOK: kullanıcı
+    // kodu, tarih-saat ya da tek tek deneme gösterilmez; iş türü başına toplu parametreler.
+    // Soruyu çalışan kendi ekranında cevaplar (Dosya -> Çalışan ekranı, simülasyon).
+    auto* escapePage = new QWidget;
+    auto* escapeLayout = new QVBoxLayout(escapePage);
+    escapeSummaryTable_ = createTable({QStringLiteral("Modül"), QStringLiteral("İş türü"),
+                                       QStringLiteral("Cevap bekleyen"), QStringLiteral("Evet"),
+                                       QStringLiteral("Hayır"), QStringLiteral("Kullanılan araçlar"),
+                                       QStringLiteral("Sistem dışında ort. süre")});
+    escapeSummaryTable_->horizontalHeader()->setSectionResizeMode(5, QHeaderView::Stretch);
+    escapeLayout->addWidget(escapeSummaryTable_, 1);
+    auto* escapeNote = new QLabel(QStringLiteral(
+        "Sistem, çalışanın başka araca geçtiğini göremez; hata sonrası terk edilen ya da beklenenin 2 katından uzun "
+        "süren işleri işaretler ve çalışana kendi ekranında \"Bu işi başka yolla mı yaptın?\" diye sorar. "
+        "Teyit edilmemiş şüphe düşük güvenle (0,30) hesaba girer. Bu tablo kimlik içermez (KVKK); 3'ten az \"evet\" "
+        "olan iş türünde araç ve süre gizlenir ki tek kişinin cevabı geri çıkarılamasın. "
+        "Çalışan tarafını denemek için: Dosya → Çalışan ekranı (simülasyon)."));
+    escapeNote->setWordWrap(true);
+    escapeNote->setStyleSheet("color: #666; font-size: 11px;");
+    escapeLayout->addWidget(escapeNote);
+    escapeTabIndex_ = insights->addTab(escapePage, QStringLiteral("Kaçış teyitleri"));
+    insights_ = insights;
+
     bottom->addWidget(insights, 2);
 
     auto* assumptionsBox = new QGroupBox(QStringLiteral("Varsayımlar (bilimsel sabit değil, değiştirilebilir)"));
@@ -331,13 +360,23 @@ void MainWindow::buildUi()
                                            "yatırım sızıntısı gösterilmez."));
     form->addRow(QStringLiteral("Yatırım tutarı (TL):"), investment_);
 
+    // Güven katsayıları iki sütunlu ızgarada: Tampon 8'de 5. kaynak eklenince tek sütun
+    // alt alanı uzatıp üstteki öncelik tablosunu sıkıştırıyordu.
+    auto* weightsGrid = new QGridLayout;
+    weightsGrid->setContentsMargins(0, 0, 0, 0);
     for (std::size_t i = 0; i < kAllDataSources.size(); ++i) {
         weights_[i] = new QDoubleSpinBox;
         weights_[i]->setRange(0.0, 1.0);
         weights_[i]->setDecimals(2);
         weights_[i]->setSingleStep(0.05);
-        form->addRow(QStringLiteral("Güven: ") + dataSourceLabel(kAllDataSources[i]) + ':', weights_[i]);
+        const int row = static_cast<int>(i / 2);
+        const int column = static_cast<int>(i % 2) * 2;
+        auto* label = new QLabel(dataSourceLabel(kAllDataSources[i]) + ':');
+        weightsGrid->addWidget(label, row, column);
+        weightsGrid->addWidget(weights_[i], row, column + 1);
     }
+    form->addRow(new QLabel(QStringLiteral("<b>Güven katsayıları</b> (0–1)")));
+    form->addRow(weightsGrid);
     auto* saveButton = new QPushButton(QStringLiteral("Kaydet ve yeniden hesapla"));
     form->addRow(saveButton);
     bottom->addWidget(assumptionsBox, 1);
@@ -365,6 +404,9 @@ void MainWindow::buildMenu()
     QAction* exportCsv = fileMenu->addAction(QStringLiteral("Öncelik listesini &CSV olarak dışa aktar…"));
     exportCsv->setShortcut(QKeySequence(QStringLiteral("Ctrl+E")));
     connect(exportCsv, &QAction::triggered, this, [this] { exportPriorityCsv(); });
+    // Tampon 8: Soru çalışana ait; yönetici paneli cevap vermez. Bu pencere çalışan ekranını taklit eder.
+    QAction* employee = fileMenu->addAction(QStringLiteral("Ç&alışan ekranı (simülasyon)…"));
+    connect(employee, &QAction::triggered, this, [this] { openEmployeeScreen(); });
     fileMenu->addSeparator();
     QAction* quit = fileMenu->addAction(QStringLiteral("Çı&kış"));
     connect(quit, &QAction::triggered, this, &QWidget::close);
@@ -667,6 +709,17 @@ void MainWindow::refresh()
                   + QStringLiteral(". Her yavaşlık \"kodu düzeltin\" demek değildir.")
             : QStringLiteral("Bu seçimde sorunlara atanmış kayıp yok."));
 
+    // Tampon 8: Seçili modüllerdeki cevap bekleyen şüpheli kaçışlar.
+    std::vector<std::int64_t> escapeModules;
+    if (moduleId.has_value()) {
+        escapeModules.push_back(*moduleId);
+    } else {
+        for (const Module& module : dashboard_.modules(identity_.applicationId)) {
+            escapeModules.push_back(*module.id());
+        }
+    }
+    showEscapeSummary(escapeModules);
+
     // CSV dışa aktarma "ekranda ne varsa o"yu yazsın diye son hesap saklanır (karar 2).
     lastView_ = view;
     lastAssumptions_ = *assumptions;
@@ -790,6 +843,90 @@ void MainWindow::exportPriorityCsv()
     statusBar()->showMessage(QStringLiteral("Dışa aktarıldı: %1 (%2 sorun)")
                                  .arg(QDir::toNativeSeparators(path))
                                  .arg(lastView_->priorities.size()));
+}
+
+void MainWindow::showEscapeSummary(const std::vector<std::int64_t>& moduleIds)
+{
+    shownModules_ = moduleIds;
+    std::map<std::int64_t, QString> moduleNames;
+    for (const Module& module : dashboard_.modules(identity_.applicationId)) {
+        moduleNames[*module.id()] = toQString(module.name());
+    }
+
+    // Yalnızca TOPLU özet alınır: Bu pencere kimlikli şüphe listesine hiç dokunmaz.
+    struct Row {
+        QString module;
+        EscapeSummary summary;
+    };
+    std::vector<Row> rows;
+    int totalPending = 0;
+    for (std::int64_t id : moduleIds) {
+        for (EscapeSummary& summary : escapes_.summarize(id)) {
+            totalPending += summary.pending;
+            rows.push_back({moduleNames[id], std::move(summary)});
+        }
+    }
+
+    escapeSummaryTable_->setRowCount(static_cast<int>(rows.size()));
+    for (int row = 0; row < static_cast<int>(rows.size()); ++row) {
+        const Row& r = rows[static_cast<std::size_t>(row)];
+        escapeSummaryTable_->setItem(row, 0, textItem(r.module));
+        escapeSummaryTable_->setItem(row, 1, textItem(toQString(r.summary.taskType)));
+        escapeSummaryTable_->setItem(row, 2, numberItem(QString::number(r.summary.pending)));
+        escapeSummaryTable_->setItem(row, 3, numberItem(QString::number(r.summary.confirmed)));
+        escapeSummaryTable_->setItem(row, 4, numberItem(QString::number(r.summary.denied)));
+
+        QString tools;
+        QString average;
+        if (r.summary.confirmed == 0) {
+            tools = QStringLiteral("—");   // kaçış teyit edilmedi: gizlenecek bir şey yok
+            average = QStringLiteral("—");
+        } else if (r.summary.detailsHidden) {
+            tools = QStringLiteral("az teyit (gizlendi)");
+            average = QStringLiteral("—");
+        } else {
+            for (const auto& [tool, count] : r.summary.tools) {
+                tools += (tools.isEmpty() ? QString() : QStringLiteral(", ")) + toQString(tool) + QLatin1Char(' ')
+                       + QString::number(count);
+            }
+            average = formatNumber(*r.summary.averageMinutes, 0) + QStringLiteral(" dk");
+        }
+        auto* toolItem = textItem(tools);
+        if (r.summary.detailsHidden && r.summary.confirmed > 0) {
+            toolItem->setToolTip(QStringLiteral("Küçük grup koruması: 3'ten az \"evet\" cevabı olan iş türünde araç ve "
+                                                "süre gösterilmez; tek kişinin cevabı toplu rakamdan geri çıkarılamasın."));
+        }
+        escapeSummaryTable_->setItem(row, 5, toolItem);
+        escapeSummaryTable_->setItem(row, 6, numberItem(average));
+    }
+    escapeSummaryTable_->resizeColumnsToContents();
+    escapeSummaryTable_->horizontalHeader()->setSectionResizeMode(5, QHeaderView::Stretch);
+
+    // Sekme adı bekleyen sayısını söyler (kimlik değil, yalnızca sayı).
+    insights_->setTabText(escapeTabIndex_, totalPending == 0
+                                               ? QStringLiteral("Kaçış teyitleri")
+                                               : QStringLiteral("Kaçış teyitleri (%1 bekliyor)").arg(totalPending));
+}
+
+void MainWindow::openEmployeeScreen()
+{
+    const std::optional<Assumptions> assumptions = assumptions_.findByOrganization(identity_.organizationId);
+    if (!assumptions.has_value()) {
+        showError(QStringLiteral("Varsayımlar eksik"), QStringLiteral("Önce varsayımları girip kaydedin."));
+        return;
+    }
+    // Tüm modüller: Çalışan, yöneticinin panelde seçtiği filtreden bağımsız olarak kendi sorularını görür.
+    std::vector<std::int64_t> allModules;
+    for (const Module& module : dashboard_.modules(identity_.applicationId)) {
+        allModules.push_back(*module.id());
+    }
+    EmployeeEscapeDialog dialog(escapes_, allModules, *assumptions, this);
+    dialog.exec();   // modal: kapanana kadar burada beklenir
+    if (dialog.answeredCount() > 0) {
+        refresh();   // yeni güvenle yeniden hesapla
+        statusBar()->showMessage(QStringLiteral("Çalışan ekranında %1 cevap verildi; rakamlar güncellendi.")
+                                     .arg(dialog.answeredCount()));
+    }
 }
 
 void MainWindow::showImpactTrend(int row)

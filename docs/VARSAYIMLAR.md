@@ -185,6 +185,15 @@
   durum "çözüldü"). Simülasyonda hata sıklığı o tarihte 0,30'dan 0,15'e düşer; tahmini giderilebilir oran ise 0,7'dir,
   bu yüzden gerçekleşen tasarruf tahminin altında kalır (≈ %63). Bu modül **ayrı bir tohumla** üretilir; böylece diğer
   üç modülün rastgele sayı akışı ve rakamları değişmez.
+- **Şüpheli kaçış demosu (Tampon 8):** Ana modüllerde tespit edilen şüpheler (simülatörün terk edilmiş ya da çok uzun
+  süren hatalı denemeleri) gerçekte kaçış değildir; demo kurulumu bunları "çalışan ertesi gün Hayır dedi" olarak
+  cevaplar (geçmişte verilmiş simüle cevaplar). Sevkiyat modülüne elle yazılmış **sabit** bir "teslimat_kaydi" listesi
+  eklenir: 10 temiz deneme ve hatası hiçbir soruna bağlı olmayan 8 terk edilmiş deneme. Bunlardan 3'üne "evet"
+  (Excel 25 ve 30 dk, kâğıt form 20 dk), 2'sine "hayır" denmiş; 25–27 Kasım'daki 3 deneme cevap bekler (varsayılan
+  süre: teyitlilerin medyanı 25 dk). Hikâye sorunlarının ve barkod önce/sonra rakamlarının değişmemesi için kayıp
+  yalnızca "sınıflandırılmamış"a gider (toplam ≈ +4.106 TL/yıl).
+- **Bilinen tutarsızlık:** Demo verisi 30 Kasım'a kadar uzanır; panelden verilen cevap ise bilgisayarın o anki saatiyle
+  kaydedilir. Bu yüzden bir cevabın zamanı, sorulan denemeden önce görünebilir.
 
 ## 13. Bilinen sınırlar
 
@@ -247,3 +256,16 @@ ve fareyle üzerine gelince çıkan ipucunda vardır.
   silinir; hatanın ölçülen kaybı kalır. Cevap ayrı bir tabloda (`escape_check`) saklanır: aynı deneme tekrar sorulmaz,
   kimin (anonim kod) ne zaman cevapladığının izi kalır. Cevap ve olay değişikliği tek işlemde yapılır.
 - Hesaba etkisi için Bölüm 5'teki istisnaya bakın.
+- **Kim neyi görür (onaylı tasarım):**
+  - **Çalışan:** Soruyu kendi ekranında görür ve kendisi cevaplar (gerçek üründe ör. ERP bildirimi). Yalnızca
+    **kendi** sorularını görür. Prototipte bu ekran Dosya → "Çalışan ekranı (simülasyon)" ile taklit edilir; "giriş"
+    anonim kodun seçilmesidir.
+  - **Yönetici:** Cevapları kişi bazında **görmez** ve cevap veremez. "Kaçış teyitleri" sekmesi iş türü başına
+    **toplu** parametreleri gösterir: bekleyen / evet / hayır sayısı, kullanılan araçlar, sistem dışında ortalama süre.
+    Kullanıcı kodu, tarih-saat ya da tek tek deneme yoktur; sorunu çözmek için bunlar gerekmez.
+  - **Küçük grup koruması:** Bir iş türünde **3'ten az "evet"** varsa araç dağılımı ve ortalama süre gizlenir
+    ("az teyit"); tek kişinin cevabı toplu rakamdan geri çıkarılamasın. Sayılar her zaman görünür. Eşik değiştirilebilir
+    bir sabittir (`kMinimumGroupForDetails`).
+- **Demodan bir gözlem:** Ana modüllerde yüzlerce şüpheye "hayır" denmiş görünür (simülatörde terk edilen işler gerçekte
+  kaçış değil). Gerçek kullanımda "hayır" oranı yüksek bir iş türü, 2 kat kuralının orada fazla soru sorduğunu gösterir;
+  eşik iş türüne göre ayarlanabilir (bilinen sınır, ileride).

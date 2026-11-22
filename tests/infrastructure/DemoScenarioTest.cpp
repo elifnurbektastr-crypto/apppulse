@@ -12,6 +12,8 @@
 
 #include "application/AnalyticsService.h"
 #include "application/CsvReport.h"
+#include "application/EscapeCheckService.h"
+#include "infrastructure/SqliteEscapeCheckRepository.h"
 #include "application/DashboardService.h"
 #include "application/FallbackBaselineCalculator.h"
 #include "application/ImprovementPlanner.h"
@@ -208,12 +210,13 @@ TEST_F(DemoScenarioTest, MostOfTheClassifiedLossIsNotTechnical)
     EXPECT_GT(*data.nonTechnicalShare, 0.5);
 
     // İş birimi 5 (aynı kurulumu kullanmak için burada): ERP yatırımı 2.500.000 TL.
-    // Tampon'da Sevkiyat modülü eklendi: toplam 334.218 / 2.500.000 ≈ %13,4; aralık ≈ %11,8 – %15,0.
-    // (İlk dört sorunun rakamları değişmedi; yalnızca toplama yeni modülün kaybı eklendi.)
+    // Tampon'da Sevkiyat modülü eklendi (334.218 TL), Tampon 8'de teslimat kaçışları
+    // (+≈ 4.106 TL, sınıflandırılmamış): 338.324 / 2.500.000 ≈ %13,5; aralık ≈ %11,9 – %15,2.
+    // (Dört hikâye sorununun rakamları değişmedi; yalnızca toplama yeni kayıplar eklendi.)
     ASSERT_TRUE(data.leakage.has_value());
-    EXPECT_NEAR(0.1337, data.leakage->expected, 0.001);
-    EXPECT_NEAR(0.1176, data.leakage->pessimistic, 0.001);
-    EXPECT_NEAR(0.1498, data.leakage->optimistic, 0.001);
+    EXPECT_NEAR(0.1353, data.leakage->expected, 0.001);
+    EXPECT_NEAR(0.1189, data.leakage->pessimistic, 0.001);
+    EXPECT_NEAR(0.1518, data.leakage->optimistic, 0.001);
 
     // Sorunlar sekmesi: dört açık sorunun hepsi, yıllık kayba göre. En pahalısı (zaman aşımı)
     // öncelik listesinde 3. sırada: "en pahalı ≠ en öncelikli".
@@ -287,6 +290,40 @@ TEST_F(DemoScenarioTest, OpenOrCreateSeedsOnceThenReusesExistingData)
     EXPECT_EQ(4u, second.modules.size());
     EXPECT_EQ(kDemoOrganizationName, second.organizationName);
     EXPECT_EQ(1, queryInt(fresh, "SELECT COUNT(*) FROM organization"));   // iki kez kurulmadı
+}
+
+TEST_F(DemoScenarioTest, EscapeChecksTellTheConfirmationStory)
+{
+    // Tampon 8 demo: Ana modüllerdeki şüpheler geçmişte "hayır" denmiş (beklemede yok);
+    // Sevkiyat/teslimat_kaydi'nda 3 "evet", 2 "hayır", son günlerden 3 bekleyen.
+    SqliteTaskAttemptRepository attempts(*db_);
+    SqliteEscapeCheckRepository checks(*db_);
+    SqliteTaskBaselineRepository baselines(*db_);
+    const ManualBaselineCalculator manual(baselines);
+    const MedianBaselineCalculator median;
+    const FallbackBaselineCalculator baseline(manual, median);
+    const EscapeCheckService service(attempts, baseline, checks);
+    const Assumptions assumptions = *SqliteAssumptionsRepository(*db_).findByOrganization(demo_->organizationId);
+
+    for (const DemoModule& module : demo_->modules) {
+        const auto pending = service.pending(module.id, assumptions);
+        if (module.name != "Sevkiyat") {
+            EXPECT_TRUE(pending.empty()) << module.name;
+            continue;
+        }
+        ASSERT_EQ(3u, pending.size());
+        for (const SuspectedEscape& suspicion : pending) {
+            EXPECT_EQ("teslimat_kaydi", suspicion.taskType);
+            EXPECT_EQ(SuspicionReason::Abandoned, suspicion.reason);
+            EXPECT_DOUBLE_EQ(25.0, suspicion.estimatedMinutes);   // teyitli 20 / 25 / 30'un medyanı
+            EXPECT_FALSE(suspicion.issueId.has_value());          // sınıflandırılmamış
+            EXPECT_LT(DateTime(2026, 11, 24), suspicion.startedAt);
+        }
+    }
+    EXPECT_EQ(3, queryInt(*db_, "SELECT COUNT(*) FROM escape_check WHERE answer = 'EVET'"));
+    EXPECT_GT(queryInt(*db_, "SELECT COUNT(*) FROM escape_check WHERE answer = 'HAYIR'"), 2);   // + ana modüller
+    // Şüpheli olayların tamamı bekleyenlerdir (cevaplananlar dönüştü ya da silindi).
+    EXPECT_EQ(3, queryInt(*db_, "SELECT COUNT(*) FROM usage_event WHERE data_source = 'SUPHELI_KACIS'"));
 }
 
 TEST_F(DemoScenarioTest, SchemaFileVersionMatchesTheCode)

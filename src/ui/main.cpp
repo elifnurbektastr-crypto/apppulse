@@ -10,6 +10,7 @@
 
 #include "application/AnalyticsService.h"
 #include "application/DashboardService.h"
+#include "application/EscapeCheckService.h"
 #include "application/FallbackBaselineCalculator.h"
 #include "application/ImprovementPlanner.h"
 #include "application/ManualBaselineCalculator.h"
@@ -19,6 +20,7 @@
 #include "infrastructure/DemoScenario.h"
 #include "infrastructure/SqliteAssumptionsRepository.h"
 #include "infrastructure/SqliteDatabase.h"
+#include "infrastructure/SqliteEscapeCheckRepository.h"
 #include "infrastructure/SqliteInterventionRepository.h"
 #include "infrastructure/SqliteIssueRepository.h"
 #include "infrastructure/SqliteStructureRepository.h"
@@ -79,7 +81,7 @@ int main(int argc, char* argv[])
         QApplication::restoreOverrideCursor();
 
         // --- Kompozisyon kökü -------------------------------------------------------
-        const SqliteTaskAttemptRepository attempts(database);
+        SqliteTaskAttemptRepository attempts(database);   // const değil: kaçış teyidi olay ekler/değiştirir
         SqliteIssueRepository issues(database);   // const değil: panel kök nedeni değiştirebilir
         SqliteStructureRepository structure(database);   // const değil: panel yatırım tutarını değiştirebilir
         const SqliteTaskBaselineRepository baselines(database);
@@ -96,8 +98,10 @@ int main(int argc, char* argv[])
         const SqliteInterventionRepository interventions(database);
         const ImpactReportService impact(analytics, attempts, issues, interventions);
         const DashboardService dashboard(analytics, planner, scenarios, impact, structure, issues);
+        SqliteEscapeCheckRepository escapeChecks(database);
+        EscapeCheckService escapes(attempts, baselineCalculator, escapeChecks);
 
-        ui::MainWindow window(dashboard, assumptions, issues, structure, toIdentity(demo), kDemoAnalysisStart,
+        ui::MainWindow window(dashboard, assumptions, issues, structure, escapes, toIdentity(demo), kDemoAnalysisStart,
                               kDemoAnalysisEnd,
                               [&database] { return toIdentity(recreateDemo(database)); });
         window.show();
