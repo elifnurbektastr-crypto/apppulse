@@ -292,6 +292,26 @@ TEST_F(DemoScenarioTest, OpenOrCreateSeedsOnceThenReusesExistingData)
     EXPECT_EQ(1, queryInt(fresh, "SELECT COUNT(*) FROM organization"));   // iki kez kurulmadı
 }
 
+TEST_F(DemoScenarioTest, ComparativeCheckAgreesWithTheAssignment)
+{
+    // Tampon 9 (Bölüm 7.3): Dört hikâye sorununda atanan ölçülmüş kayıp ile hatalı/hatasız
+    // medyan farkından gelen tahmin birbirine yakın (oran ≈ 0,98 – 1,09). Not: Simüle veri
+    // atama kuralının varsaydığı mekanizmayla üretildiği için bu, kodun doğru çalıştığını
+    // gösterir; kuralın gerçek dünyada geçerli olduğunu değil.
+    const std::vector<DashboardRow> rows = companyWidePlan(*db_, *demo_);
+    ASSERT_EQ(4u, rows.size());
+    for (const DashboardRow& row : rows) {
+        EXPECT_EQ(Consistency::Consistent, row.comparative.consistency) << row.item.title;
+        ASSERT_TRUE(row.comparative.ratio.has_value()) << row.item.title;
+        EXPECT_GT(*row.comparative.ratio, 0.9) << row.item.title;
+        EXPECT_LT(*row.comparative.ratio, 1.2) << row.item.title;
+        ASSERT_EQ(1u, row.comparative.parts.size());   // her sorun tek iş türünde
+    }
+    const DashboardRow& timeout = findRow(rows, "Stok kaydında zaman aşımı");
+    EXPECT_NEAR(12.1, *timeout.comparative.parts[0].cleanMedian, 0.1);
+    EXPECT_NEAR(28.0, *timeout.comparative.parts[0].errorMedian, 0.1);
+}
+
 TEST_F(DemoScenarioTest, EscapeChecksTellTheConfirmationStory)
 {
     // Tampon 8 demo: Ana modüllerdeki şüpheler geçmişte "hayır" denmiş (beklemede yok);

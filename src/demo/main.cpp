@@ -14,6 +14,7 @@
 
 #include "application/AnalyticsService.h"
 #include "application/CsvReport.h"
+#include "application/DisplayNames.h"
 #include "application/EscapeCheckService.h"
 #include "infrastructure/SqliteEscapeCheckRepository.h"
 #include "application/DashboardService.h"
@@ -239,6 +240,24 @@ int main(int argc, char* argv[])
         std::cout << "Yıllık kayıp aralığı: " << tl(data.annualLossRangeTl.pessimistic) << " … "
                   << tl(data.annualLossRangeTl.optimistic)
                   << "  (kötümser = düşük katsayı ve düşük oran birlikte: kötü durum sınırı, olasılık değil)\n";
+
+        // --- Karşılaştırmalı kontrol (Tampon 9, Bölüm 7.3) ------------------------------
+        std::cout << "\nKarşılaştırmalı kontrol (atanan ölçülmüş kayıp ↔ hatalı/hatasız medyan farkı; "
+                     "korelasyon, kesin neden değil):\n";
+        for (const DashboardRow& row : data.priorities) {
+            const ComparativeCheck& c = row.comparative;
+            std::cout << "  " << row.item.title << ": " << consistencyName(c.consistency) << "  (atanan "
+                      << formatNumber(c.assignedMinutes, 0) << " dk, karşılaştırmalı "
+                      << formatNumber(c.comparativeMinutes, 0) << " dk"
+                      << (c.ratio ? ", oran " + formatNumber(*c.ratio, 2) : std::string()) << ")\n";
+            for (const ComparisonPart& p : c.parts) {
+                std::cout << "     " << p.taskType << ": hatasız " << p.cleanCount << " deneme, medyan "
+                          << (p.cleanMedian ? formatNumber(*p.cleanMedian, 1) : std::string("-")) << " dk | hatalı "
+                          << p.errorCount << " deneme, medyan "
+                          << (p.errorMedian ? formatNumber(*p.errorMedian, 1) : std::string("-")) << " dk"
+                          << (p.sufficient ? "" : "  (yetersiz veri)") << "\n";
+            }
+        }
 
         // --- Kök nedene göre kayıp (İş birimi 2) ------------------------------------
         std::cout << "\nKök nedene göre yıllık kayıp (sınıflandırılmış):\n";

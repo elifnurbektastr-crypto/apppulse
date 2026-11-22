@@ -269,3 +269,25 @@ ve fareyle üzerine gelince çıkan ipucunda vardır.
 - **Demodan bir gözlem:** Ana modüllerde yüzlerce şüpheye "hayır" denmiş görünür (simülatörde terk edilen işler gerçekte
   kaçış değil). Gerçek kullanımda "hayır" oranı yüksek bir iş türü, 2 kat kuralının orada fazla soru sorduğunu gösterir;
   eşik iş türüne göre ayarlanabilir (bilinen sınır, ileride).
+
+## 17. Karşılaştırmalı kontrol (Bölüm 7.3)
+
+- **Amaç:** Kaybın sorunlara atanması dolaylı bir kurala dayanır (Bölüm 5: fazla süre olaylara eşit bölünür). Kontrol bu
+  atamayı ikinci, **bağımsız** bir yoldan sınar:
+  **karşılaştırmalı tahmin = (hatalı medyan − hatasız medyan) × hatalı deneme sayısı**;
+  **oran = atanan ölçülmüş dakika ÷ karşılaştırmalı tahmin.**
+- **Gruplar:** Analiz dönemi ve aynı iş türü. Hatasız grup, beklenen süre için kullanılan "temiz deneme" tanımıdır
+  (olaysız, sistemde tamamlanmış, aykırı değil). Hatalı grup, o soruna bağlı hata olayı olan, **tamamlanmış** (terk
+  edilmemiş) ve aykırı olmayan denemelerdir. Terk edilenler dışarıda kalır: iş bitmediği için süreleri kısadır.
+- **Atanan taraf:** Soruna atanan **ölçülmüş, ağırlıksız** dakika. Güven katsayısı ve tahmini kaçış süresi karışmasın diye.
+- **Etiket:** Oran 1/1,5 – 1,5 arasında **"tutarlı"**; üstünde **"atama yüksek olabilir"** (kaybın bir kısmı başka
+  nedenden olabilir); altında **"atama düşük olabilir"** (hafif yavaşlamalar yavaşlık eşiğinin altında kalıyor olabilir).
+  Hatalı denemeler hatasızlardan yavaş değilse oran tanımsızdır; atanan kayıp varsa "atama yüksek olabilir".
+  Gruplardan birinde **5'ten az** deneme varsa **"yetersiz veri"**. Eşikler değiştirilebilir sabitlerdir.
+- Sorun birden çok iş türünde görülüyorsa her iş türü kendi hatasızlarıyla ayrı karşılaştırılıp toplanır.
+- **Kontrol önceliği ve TL rakamlarını değiştirmez**; yalnızca göstergedir.
+- **Yorum sınırı:** Fark bir **korelasyondur, kesin neden değildir**: hatalı denemeler başka bir nedenle de (ör. zor bir
+  kayıt) yavaş olabilir.
+- **Demo:** Dört sorunun dördü de "tutarlı" (oran 0,98 – 1,09). Simüle veri atama kuralının varsaydığı mekanizmayla
+  üretildiği için bu, kodun doğru çalıştığını gösterir, kuralın gerçek dünyada geçerli olduğunu değil. Gerçek veride
+  kontrolün değeri, tutarsız çıkan sorunları yakalamaktır.

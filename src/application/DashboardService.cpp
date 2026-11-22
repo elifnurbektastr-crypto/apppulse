@@ -72,6 +72,11 @@ DashboardData DashboardService::build(std::int64_t applicationId, std::optional<
                 row.robustness = found->robustness;
                 row.payback = found->payback;
             }
+            const auto loss = std::find_if(report.issues.begin(), report.issues.end(),
+                [&](const IssueLoss& l) { return l.issueId == item.issueId; });
+            if (loss != report.issues.end()) {
+                row.comparative = loss->comparative;
+            }
             data.priorities.push_back(std::move(row));
         }
     }

@@ -55,4 +55,6 @@ target_sources(apppulse_core PRIVATE
     CsvReport.cpp
     EscapeCheckService.h
     EscapeCheckService.cpp
+    ComparativeCheck.h
+    ComparativeCheck.cpp
 )

@@ -38,4 +38,15 @@ std::string paybackKindName(PaybackKind kind)
     return "?";
 }
 
+std::string consistencyName(Consistency consistency)
+{
+    switch (consistency) {
+    case Consistency::Consistent:       return "Tutarlı";
+    case Consistency::AssignmentHigh:   return "Atama yüksek olabilir";
+    case Consistency::AssignmentLow:    return "Atama düşük olabilir";
+    case Consistency::InsufficientData: return "Yetersiz veri";
+    }
+    return "?";
+}
+
 } // namespace apppulse::application

@@ -66,6 +66,7 @@ add_executable(apppulse_tests
     application/CsvReportTest.cpp
     infrastructure/SqliteEscapeCheckRepositoryTest.cpp
     application/EscapeCheckServiceTest.cpp
+    application/ComparativeCheckTest.cpp
 )
 
 # Testlerin ortak yardımcıları için: #include "support/TestDatabase.h"

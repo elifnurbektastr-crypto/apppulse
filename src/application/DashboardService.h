@@ -46,6 +46,7 @@ struct DashboardRow {
     ScenarioValues netBenefitTl;
     Robustness robustness = Robustness::NotProfitable;
     ScenarioPayback payback;   // İş birimi 4 (payback.expected == item.payback)
+    ComparativeCheck comparative;   // Tampon 9: atamanın karşılaştırmalı kontrolü (gösterge)
 };
 
 // Öncelik listesinin sıralama ölçütü (İş birimi 4, karar 4). "Önerilir" etiketinin

@@ -15,6 +15,7 @@
 // paketleri (veri taşıyıcı). Doğrulanacak bir kural yok; alanların public
 // olması okumayı kolaylaştırır.
 
+#include "application/ComparativeCheck.h"
 #include "domain/DateTime.h"
 
 #include <cstdint>
@@ -37,6 +38,8 @@ struct LossTotals {
 struct IssueLoss {
     std::int64_t issueId = 0;
     LossTotals totals;
+    // Tampon 9 (Bölüm 7.3): Atamanın karşılaştırmalı kontrolü. TL'yi ya da önceliği değiştirmez.
+    ComparativeCheck comparative;
 };
 
 // Raporda kullanılan beklenen süre; boşsa o iş türü için baseline yok (tahmin kullanıldı).
