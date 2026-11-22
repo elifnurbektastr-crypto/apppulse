@@ -63,6 +63,13 @@ const QString kUnseparatedTooltip = QStringLiteral(
     "bölündü. Yıllık kayıp ve öneri güvenilmez olabilir: Sorunlar ayrı ayrı gözlenene kadar "
     "kararı rakama değil incelemeye dayandırın.");
 
+// Tampon 15 (S3): "Karşılaştırmalı tahminle düzeltildi" açıklaması.
+const QString kAdjustedTooltip = QStringLiteral(
+    "Hatalı denemelerin çoğu yavaşlık eşiğinin altında kaldığı için ölçülen kayıp eksikti: "
+    "Karşılaştırmalı kontrol \"atama düşük\" dedi. Fark (hatalı − hatasız medyan × hatalı deneme "
+    "sayısı, eksi ölçülen) TAHMİN olarak eklendi; ölçülen kayıp silinmedi. Kontrolün etiketi ve oranı "
+    "düzeltme öncesi hâliyle gösterilir. Bu sorun için kontrol artık bağımsız bir doğrulama değil.");
+
 // Öncelik tablosu sütunları (sıra = ekrandaki sıra)
 enum PriorityColumn {
     ColRank, ColStatus, ColModule, ColIssue, ColRootCause, ColAction, ColOwner, ColAnnualLoss,
@@ -262,7 +269,8 @@ void MainWindow::buildUi()
         "Karşılaştırmalı kontrol: Aynı iş türünde hatalı ve hatasız denemelerin medyan süre farkı × hatalı deneme "
         "sayısı, soruna atanan ölçülmüş kayıpla karşılaştırılır (oran = atanan ÷ karşılaştırmalı; 0,67 – 1,5 arası "
         "tutarlı). İki yöntem birbirine yakınsa atama güvenilirdir. Fark bir korelasyondur, kesin neden değildir: "
-        "hatalı denemeler başka bir nedenle de yavaş olabilir. Öncelik sırasını ve TL rakamlarını değiştirmez. "
+        "hatalı denemeler başka bir nedenle de yavaş olabilir. \"Atama düşük\" çıkarsa fark kayba tahmin olarak "
+        "eklenir (Uyarı sütunu); diğer sonuçlar öncelik sırasını ve TL rakamlarını değiştirmez. "
         "\"Belirsiz (birlikte görülüyor)\": Sorun çoğunlukla başka bir sorunla aynı denemede görüldüğü için "
         "kaybı ondan ayrılamadı; kontrol yorumlanamaz."));
     comparativeNote->setWordWrap(true);
@@ -760,6 +768,9 @@ void MainWindow::refresh()
         if (r.lossUnseparated) {
             warningTips << kUnseparatedTooltip;
         }
+        if (r.comparativeAdjustmentAnnualTl > 0.0) {
+            warningTips << kAdjustedTooltip;
+        }
         warning->setToolTip(warningTips.join(QStringLiteral("\n\n")));
         priorityTable_->setItem(row, ColWarning, warning);
 
@@ -814,6 +825,10 @@ void MainWindow::refresh()
         }
         if (check.consistency == Consistency::Inseparable) {
             tooltip = kUnseparatedTooltip + QStringLiteral("\n\n") + tooltip;
+        }
+        if (r.comparativeAdjustmentAnnualTl > 0.0) {
+            tooltip = kAdjustedTooltip + QStringLiteral("\nEklenen: ") + formatTl(r.comparativeAdjustmentAnnualTl)
+                    + QStringLiteral("/yıl (tahmin).\n\n") + tooltip;
         }
         auto* label = textItem(toQString(consistencyName(check.consistency)));
         label->setToolTip(tooltip);

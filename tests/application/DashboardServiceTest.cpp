@@ -374,3 +374,11 @@ TEST(DashboardServiceTest, ManualModuleVolumeDrivesTheAnnualFigure)
     EXPECT_EQ(VolumeSource::Manual, after.volumes[0].volume.source);
     EXPECT_EQ("Fatura", after.volumes[0].moduleName);
 }
+
+TEST(DashboardServiceTest, RowWarningsMentionTheComparativeAdjustment)
+{
+    // Tampon 15b: düzeltme tutarı uyarıda görünür (panel ve CSV aynı metin).
+    DashboardRow row;
+    row.comparativeAdjustmentAnnualTl = 25'632.4;
+    EXPECT_EQ("Karşılaştırmalı tahminle düzeltildi (+25.632 TL/yıl)", rowWarningText(row));
+}

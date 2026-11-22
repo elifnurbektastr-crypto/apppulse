@@ -88,6 +88,7 @@ DashboardData DashboardService::build(std::int64_t applicationId, std::optional<
             if (loss != report.issues.end()) {
                 row.comparative = loss->comparative;
                 row.lossUnseparated = loss->totals.mostlyUnseparated();
+                row.comparativeAdjustmentAnnualTl = loss->totals.comparativeAdjustmentAnnualTl;
             }
             data.priorities.push_back(std::move(row));
         }
@@ -187,6 +188,10 @@ std::vector<std::string> rowWarnings(const DashboardRow& row)
     }
     if (row.lossUnseparated) {
         warnings.push_back("Kayıp ayrıştırılamadı (birlikte görülüyor)");
+    }
+    if (row.comparativeAdjustmentAnnualTl > 0.0) {
+        warnings.push_back("Karşılaştırmalı tahminle düzeltildi (+" + turkishNumber(row.comparativeAdjustmentAnnualTl, 0)
+                           + " TL/yıl)");
     }
     return warnings;
 }

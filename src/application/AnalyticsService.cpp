@@ -60,6 +60,7 @@ void annualize(LossTotals& totals, double factor)
     // Aylık kayıp ile yıllık çözüm maliyeti doğrudan karşılaştırılmaz (Bölüm 7.4);
     // önce yıllık ölçeğe çeviriyoruz. Çarpan iş hacminden gelir (Tampon 14, S4).
     totals.annualizedWeightedCostTl = totals.weightedCostTl * factor;
+    totals.comparativeAdjustmentAnnualTl = totals.comparativeAdjustmentWeightedTl * factor;
 }
 
 } // namespace (anonim)
@@ -195,6 +196,8 @@ ModuleLossReport AnalyticsService::analyzeModule(std::int64_t moduleId, const Da
                 addShare(totals, adjustment, costCalculator_, assumptions);
                 addShare(report.total, adjustment, costCalculator_, assumptions);
                 totals.comparativeAdjustmentMinutes = extra;
+                totals.comparativeAdjustmentWeightedTl =
+                    costCalculator_.weightedCostTl(extra, DataSource::Otomatik, assumptions);
             }
         }
         annualize(totals, factor);

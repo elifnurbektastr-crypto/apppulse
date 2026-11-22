@@ -21,18 +21,23 @@
 
 | Senaryo | Neyi sınar? | Gerçek | AppPulse | Hata | Karşılaştırmalı kontrol | Yakaladı mı? |
 |---|---|---|---|---|---|---|
-| **S0** Temel | Kod doğru mu? | 64.153 / 38.926 TL/yıl | 65.276 / 38.787 TL/yıl | **+%2 / %0** | Tutarlı (1,00 / 1,02) | — (hata yok) |
-| **S1** Zor iş yanlılığı | Hata ile işin zorluğu karışıyor mu? | 33.425 TL/yıl | 66.096 TL/yıl | **+%98** | **Tutarlı** (0,88) | **Hayır** |
-| **S1b** Aynısı + iş büyüklüğü (düzeltme) | Büyüklük toplanırsa şişme azalır mı? | 36.892 TL/yıl | 49.748 TL/yıl | **+%35** | Tutarlı (1,06) | Kalan yanlılığı görmez |
+| **S0** Temel | Kod doğru mu? | 64.153 / 38.926 TL/yıl | 65.735 / 39.060 TL/yıl | **+%2 / %0** | Tutarlı (1,00 / 1,02) | — (hata yok) |
+| **S1** Zor iş yanlılığı | Hata ile işin zorluğu karışıyor mu? | 33.425 TL/yıl | 66.561 TL/yıl | **+%99** | **Tutarlı** (0,88) | **Hayır** |
+| **S1b** Aynısı + iş büyüklüğü (düzeltme) | Büyüklük toplanırsa şişme azalır mı? | 36.892 TL/yıl | 50.098 TL/yıl | **+%36** | Tutarlı (1,06) | Kalan yanlılığı görmez |
 | **S2** A sorunu — önce | Eşit bölme | 50.639 TL/yıl | 30.953 TL/yıl | **−%39** | Atama düşük olabilir (0,60) | Sorunu sezer |
 | **S2** B sorunu (etkisiz) — önce | Eşit bölme | **0 TL** | **20.537 TL/yıl** | hiç olmayan kayıp | Atama düşük olabilir (0,45) | **Yanıltıcı** (yön yanlış) |
-| **S2** A sorunu — düzeltme sonrası | Tek başına etkiye göre bölme | 50.639 TL/yıl | 51.489 TL/yıl | **+%2** | Tutarlı (1,01) | — |
+| **S2** A sorunu — düzeltme sonrası | Tek başına etkiye göre bölme | 50.639 TL/yıl | 51.851 TL/yıl | **+%2** | Tutarlı (1,01) | — |
 | **S2** B sorunu — düzeltme sonrası | Tek başına etkiye göre bölme | **0 TL** | **0 TL** | — | (kaybı yok, raporda yer almaz) | — |
-| **S3** Hafif yavaşlatma | Yavaşlık eşiği (1,33) | 33.169 TL/yıl | 6.530 TL/yıl | **−%80** | **Atama düşük olabilir** (0,21) | **Evet** |
+| **S3** Hafif yavaşlatma — önce | Yavaşlık eşiği (1,33) | 33.169 TL/yıl | 6.530 TL/yıl | **−%80** | **Atama düşük olabilir** (0,21) | **Evet** |
+| **S3** — düzeltme sonrası | Karşılaştırmalı tahminle düzeltme | 33.169 TL/yıl | 31.683 TL/yıl | **−%4** | Atama düşük olabilir (0,21; düzeltme öncesi) | Kontrol düzeltmenin kaynağı |
 | **S4** Mevsimsellik — önce | Bir aydan yıllıklandırma (× 365 / 30) | 61.693 TL/yıl | 115.126 TL/yıl | **+%87** | Tutarlı (1,00) | Hayır (atama hatası değil) |
 | **S4** — düzeltme sonrası | Hacme göre, 2 aylık geçmiş | 61.693 TL/yıl | 86.277 TL/yıl | **+%40** | Tutarlı (1,00) | "Dönem tipik olmayabilir" uyarısı (1,97 kat) |
 | **S4b** Aynısı + 1 yıllık geçmiş | Hacme göre, son 365 gün | 56.748 TL/yıl | 58.701 TL/yıl | **+%3** | Tutarlı (0,98) | — |
 | **S4c** Aynısı + elle yıllık hacim | Hacme göre, elle girilen | 61.693 TL/yıl | 61.506 TL/yıl | **%0** | Tutarlı (1,00) | — |
+
+"Önce" satırları ilgili düzeltmeden önceki kodla ölçülmüştür. Diğer satırlar güncel kodla: Yıllıklandırma artık
+hacme göre (Tampon 14); doğrulama verisinde Ekim 22, Kasım 21 iş günü olduğu için çarpan 12,25'tir (eski × 365 / 30 =
+12,17). Bu yüzden S0–S2'nin TL rakamları önceki sürümden %1'den az farklıdır; yüzdeler aynıdır.
 
 ## Senaryolar ve yorumları
 
@@ -92,6 +97,19 @@ hatasızlardan belirgin biçimde uzun, ama atanan kayıp çok az.
 **Ne yapılabilir?** "Atama düşük" çıkan iş türlerinde yavaşlık eşiği düşürülebilir ya da o iş türü için karşılaştırmalı
 tahmin raporlanabilir.
 
+**Düzeltildi (Tampon 15):** Kontrol yeterli veriyle "atama düşük" diyorsa fark (karşılaştırmalı tahmin − atanan)
+**tahmin** olarak eklenir (`docs/VARSAYIMLAR.md` Bölüm 5 ve 17): **−%80 → −%4**. Ölçülen kayıp silinmez; panelde satırın
+uyarısında "Karşılaştırmalı tahminle düzeltildi (+X TL/yıl)" yazar ve kontrolün etiketi/oranı düzeltme öncesi hâliyle
+kalır (neden düzeltildiği görünsün).
+- **Neden eşik düşürülmedi?** Eşik normal süre dalgalanmasını süzer; olaylı denemelerde kaldırılsaydı etkisiz sorunlar da
+  rastgele uzun süren her denemeden pay alırdı (S2'nin B'si geri gelirdi). Düzeltme yalnızca bağımsız bir işaret "kayıp
+  kaçıyor" dediğinde devreye girer.
+- **Koruma:** Sorunun hatasının görüldüğü denemelerin yarıdan fazlasında başka bir sorun da varsa düzeltme yapılmaz.
+  Bu olmadan S2'nin etkisiz B'si **749 dk** alıyordu: B'nin hatalarının %87'si A ile birlikte olduğu için "hatalı −
+  hatasız" farkı A'nın etkisini ölçüyordu.
+- **Sınır:** Düzeltilen sorun için karşılaştırmalı kontrol artık bağımsız bir doğrulama değil, düzeltmenin kaynağıdır.
+  S1'deki gizli zorluğu çözmez (orada kontrol de yanlı ve "tutarlı" der).
+
 ### S4 — Mevsimsellik: yıllıklandırma şişiriyor
 Kasım yoğun aydır: Ekim'de günde 10, Kasım'da günde 20 deneme; yılın diğer 11 ayı Ekim gibi. Gerçek yıllık kayıp
 Kasım kaybının 6,5 katıdır (1 + 11 × 0,5). AppPulse ise Kasım'ı × 365 / 30 ≈ 12,2 ile yıllıklandırır: **%87 fazla**.
@@ -118,10 +136,10 @@ Yıllık iş sayısı elle girilmişse o, en az bir yıllık geçmiş varsa son 
 | | |
 |---|---|
 | **Doğru çalışıyor** | Hesap zinciri, varsayımları sağlandığında gerçeği buluyor (S0). |
-| **Kontrolün yakaladığı** | Eşiğin altında kalan hafif, yaygın yavaşlama (S3). |
+| **Kontrolün yakaladığı** | Eşiğin altında kalan hafif, yaygın yavaşlama (S3; artık rakama da yansıyor). |
 | **Kontrolün sezdiği ama yanlış yorumladığı** | Birlikte görülen sorunlar (S2, düzeltmeden önce). |
 | **Kontrolün göremediği** | Gizli zorluk / seçim yanlılığı (S1); mevsimsellik (S4; artık hacim kontrolü uyarır). |
-| **Düzeltilen** | S1: iş büyüklüğü toplanınca şişme +%98 → +%35 (S1b; kısmi, veri gerektirir). S2: tek başına etkiye göre bölme, A −%39 → +%2, B 20.537 TL → 0 (hep birlikte görülenler ayrılamaz, uyarıyla gösterilir). S4: hacme göre yıllıklandırma, +%87 → +%40 (2 ay, uyarılı), +%3 (1 yıl), %0 (elle hacim). |
+| **Düzeltilen** | S1: iş büyüklüğü toplanınca şişme +%99 → +%36 (S1b; kısmi, veri gerektirir). S2: tek başına etkiye göre bölme, A −%39 → +%2, B 20.537 TL → 0 (hep birlikte görülenler ayrılamaz, uyarıyla gösterilir). S4: hacme göre yıllıklandırma, +%87 → +%40 (2 ay, uyarılı), +%3 (1 yıl), %0 (elle hacim). S3: karşılaştırmalı tahminle düzeltme, −%80 → −%4. |
 
 Bu deney değerlendirmedeki eleştirilerin üçünü (seçim yanlılığı, eşik, yıllıklandırma) **ölçerek** doğruluyor ve
 karşılaştırmalı kontrolün neyi yapıp neyi yapamadığını gösteriyor. AppPulse'un rakamları bir **karar destek

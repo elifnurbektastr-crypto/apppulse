@@ -33,8 +33,9 @@ bırakıp başka araca (Excel vb.) kaçtığını görünür yapar ve **hangi d�
 | Düzeltme — S1 | Beklenen süre iş büyüklüğüne göre; karşılaştırmalı kontrol büyüklük gruplarında | ✅ Tamam (kısmi) |
 | Düzeltme — S2 | Birlikte görülen sorunlarda kayıp tek başına etkiye göre; ayrılamayanlar "ayrıştırılamadı" uyarısıyla | ✅ Tamam |
 | Düzeltme — S4 | Yıllıklandırma iş hacmine göre (elle yıllık işlem sayısı > son 365 gün > geçmiş ortalaması), "dönem tipik olmayabilir" uyarısı | ✅ Tamam |
+| Düzeltme — S3 | Eşiğin altında kalan hafif yavaşlama, kontrol "atama düşük" dediğinde karşılaştırmalı tahminle eklenir | ✅ Tamam |
 
-396 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
+401 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
 
 **Demonun ana mesajları:**
 1. **En pahalı sorun en öncelikli olan değildir.** Demo verisinde "Stok kaydında zaman aşımı" yıllık kaybı en yüksek

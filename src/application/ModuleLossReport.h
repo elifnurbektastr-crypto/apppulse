@@ -38,6 +38,8 @@ struct LossTotals {
     // Tampon 15 (S3): Karşılaştırmalı kontrol "atama düşük" dediği için eklenen fark
     // (karşılaştırmalı tahmin − atanan ölçülmüş dk). estimatedMinutes'ın İÇİNDE (tahmindir, ölçüm değil).
     double comparativeAdjustmentMinutes = 0.0;
+    double comparativeAdjustmentWeightedTl = 0.0;     // bu dakikaların ağırlıklı TL'si (dönem)
+    double comparativeAdjustmentAnnualTl = 0.0;       // aynı, yıllık (panel uyarısındaki "+X TL/yıl")
 
     double totalMinutes() const { return measuredMinutes + estimatedMinutes; }
 
@@ -50,7 +52,8 @@ struct LossTotals {
 struct IssueLoss {
     std::int64_t issueId = 0;
     LossTotals totals;
-    // Tampon 9 (Bölüm 7.3): Atamanın karşılaştırmalı kontrolü. TL'yi ya da önceliği değiştirmez.
+    // Tampon 9 (Bölüm 7.3): Atamanın karşılaştırmalı kontrolü (düzeltme öncesi sonucu). "Atama düşük"
+    // ise fark totals'a tahmin olarak eklenmiştir (Tampon 15); diğer etiketler yalnızca gösterge.
     ComparativeCheck comparative;
 };
 

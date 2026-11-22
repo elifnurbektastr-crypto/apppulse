@@ -108,6 +108,16 @@
     ayıramaz.
   - **Sınır:** İki sorun hep birlikte görülüyorsa hiçbir yöntem veriden hangisinin suçlu olduğunu ayıramaz
     (`data/elle_test.sql` B bölümü). Sistem bunu gizlemez, uyarıyla gösterir.
+- **Karşılaştırmalı düzeltme (Tampon 15, S3):** Karşılaştırmalı kontrol (Bölüm 17) yeterli veriyle **"atama düşük
+  olabilir"** diyorsa, hatalı denemelerin çoğu yavaşlık eşiğinin altında kalmış demektir. Fark (karşılaştırmalı tahmin −
+  atanan ölçülmüş dk) soruna **tahmin** olarak eklenir; ölçülen kayıp silinmez. Güven katsayısı otomatik ölçümünküdür
+  (zaman damgalarından hesaplanır). Panelde ve CSV'de "Uyarı": "Karşılaştırmalı tahminle düzeltildi (+X TL/yıl)".
+  - Hatası dönemde görülen ama hiç pay almamış (bütün hatalı denemeleri eşiğin altında kalmış) sorunlar da kontrol
+    edilir; düzeltme olursa rapora girer.
+  - **Yapılmaz:** "Belirsiz (birlikte görülüyor)" sorunlarda ve hatasının görüldüğü denemelerin **yarıdan fazlasında
+    başka bir sorun** da olan sorunlarda (o zaman fark öteki sorunun etkisini ölçer; S2'nin B'si 749 dk alıyordu).
+  - **Neden eşik düşürülmedi?** Eşik normal dalgalanmayı süzer; düzeltme yalnızca bağımsız bir işaret kayıp
+    kaçtığını söylediğinde devreye girer. **Sınır:** Düzeltilen sorun için kontrol artık bağımsız bir doğrulama değildir.
 - **Olayı olmayan yavaş deneme:** Kaybın tamamı "sınıflandırılmamış"; kaynak `OTOMATIK` (zaman damgası ölçümü).
 - **Tahmini kayıp:** Her olay **kendi tahminini** kendi sorununa götürür (eşit bölünmez).
 - **Neden temkinli?** Belirsiz kaybı bilinen sorunlara yüklemek onları olduğundan pahalı gösterir ve yanlış önceliklendirmeye yol açar.
@@ -332,8 +342,10 @@ ve fareyle üzerine gelince çıkan ipucunda vardır.
   Gruplardan birinde **5'ten az** deneme varsa **"yetersiz veri"**. Eşikler değiştirilebilir sabitlerdir.
 - **"Belirsiz (birlikte görülüyor)" (Tampon 13):** Sorunun ölçülen kaybının yarıdan fazlası başka bir sorundan
   ayrıştırılamadıysa (Bölüm 5) hatalı grup öteki sorunun etkisini de taşır; kontrol yorumlanamaz, oran gösterilmez.
+- **"Atama düşük" artık yalnızca gösterge değil (Tampon 15):** Fark tahmin olarak kayba eklenir (Bölüm 5,
+  "Karşılaştırmalı düzeltme"). Diğer etiketler önceliği ve TL'yi değiştirmez. Etiket ve oran düzeltme öncesi gösterilir.
 - Sorun birden çok iş türünde görülüyorsa her iş türü kendi hatasızlarıyla ayrı karşılaştırılıp toplanır.
-- **Kontrol önceliği ve TL rakamlarını değiştirmez**; yalnızca göstergedir.
+- **Kontrol, "atama düşük" dışında önceliği ve TL rakamlarını değiştirmez**; o durumda fark tahmin olarak eklenir (aşağıda).
 - **Yorum sınırı:** Fark bir **korelasyondur, kesin neden değildir**: hatalı denemeler başka bir nedenle de (ör. zor bir
   kayıt) yavaş olabilir.
 - **Büyüklük grupları (Tampon 12b):** Hatalı denemelerin hepsinin büyüklüğü biliniyorsa ve hatalı deneme olan her

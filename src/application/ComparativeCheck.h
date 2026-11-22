@@ -19,7 +19,8 @@
 //     altında "atama düşük olabilir". Bir grupta 5'ten az deneme varsa "yetersiz veri".
 //   - Sorun birden çok iş türünde görülüyorsa her iş türü ayrı karşılaştırılır ve toplanır;
 //     yetersiz verili iş türleri toplama girmez (listede görünür).
-//   - Kontrol ÖNCELİĞİ ve TL'yi DEĞİŞTİRMEZ; yalnızca göstergedir. Fark bir korelasyondur,
+//   - Kontrolün kendisi TL'yi değiştirmez; ama "atama düşük" sonucunu AnalyticsService kayba
+//     tahmin olarak ekler (Tampon 15, S3). Diğer etiketler yalnızca göstergedir. Fark bir korelasyondur,
 //     kesin neden değildir: hatalı denemeler başka bir nedenle de yavaş olabilir.
 
 #include "application/SizeBands.h"

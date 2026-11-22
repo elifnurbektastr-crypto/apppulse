@@ -336,6 +336,8 @@ TEST(AnalyticsServiceTest, MissedMildSlowdownIsAddedAsAnEstimate)
     EXPECT_DOUBLE_EQ(12.0, issue.totals.estimatedMinutes);
     EXPECT_DOUBLE_EQ(12.0, issue.totals.comparativeAdjustmentMinutes);
     EXPECT_DOUBLE_EQ(54.0, issue.totals.weightedCostTl);
+    EXPECT_DOUBLE_EQ(54.0, issue.totals.comparativeAdjustmentWeightedTl);
+    EXPECT_NEAR(54.0 * report.volume.factor(), issue.totals.comparativeAdjustmentAnnualTl, 1e-9);
     EXPECT_DOUBLE_EQ(12.0, report.total.estimatedMinutes);   // toplama da girer
     // Kontrolün sonucu düzeltme öncesi hâliyle kalır.
     EXPECT_EQ(Consistency::AssignmentLow, issue.comparative.consistency);

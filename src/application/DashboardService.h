@@ -50,6 +50,9 @@ struct DashboardRow {
     // Tampon 13 (S2, karar 4): Kaybın yarıdan fazlası, birlikte görülen başka bir sorundan
     // ayrıştırılamadı (eşit bölündü). Rakam ve öneri bu yüzden güvenilmez olabilir.
     bool lossUnseparated = false;
+    // Tampon 15 (S3): Karşılaştırmalı kontrol "atama düşük" dediği için yıllık kayba eklenen
+    // tahmin (ağırlıklı TL/yıl). 0 = düzeltme yok.
+    double comparativeAdjustmentAnnualTl = 0.0;
 };
 
 // Bir öncelik satırının uyarıları (panelde ve CSV'de "Uyarı" sütunu; aynı metin iki yerde).
