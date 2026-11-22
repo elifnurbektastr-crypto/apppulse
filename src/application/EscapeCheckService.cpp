@@ -1,5 +1,6 @@
 #include "application/EscapeCheckService.h"
 
+#include "application/SizeBands.h"
 #include "application/Statistics.h"
 #include "domain/EscapeCheck.h"
 #include "domain/WorkaroundEvent.h"
@@ -101,6 +102,7 @@ int EscapeCheckService::detect(std::int64_t moduleId, const Assumptions& assumpt
 
     // Beklenen süre ve kaçış süresi iş türü başına BİR KEZ.
     std::map<std::string, std::optional<double>> expectedByType;
+    std::map<std::string, SizeBands> bandsByType;   // Tampon 12: "2 kat" kuralı da büyüklüğe göre
     std::map<std::string, double> escapeMinutesByType;
     int added = 0;
     for (const TaskAttempt& attempt : all) {
@@ -111,9 +113,11 @@ int EscapeCheckService::detect(std::int64_t moduleId, const Assumptions& assumpt
         const std::string& type = attempt.taskType();
         if (expectedByType.count(type) == 0) {
             expectedByType[type] = baseline_.expectedMinutes(moduleId, type, all, assumptions);
+            bandsByType[type] = buildSizeBands(all, moduleId, type, assumptions);
             escapeMinutesByType[type] = estimatedEscapeMinutes(type, all);
         }
-        if (!suspicionReason(attempt, expectedByType[type]).has_value()) {
+        if (!suspicionReason(attempt, expectedMinutesFor(attempt, expectedByType[type], bandsByType[type]))
+                 .has_value()) {
             continue;
         }
         WorkaroundEvent suspected(attempt.endedAt().value_or(attempt.startedAt()), DataSource::SupheliKacis,
@@ -130,6 +134,7 @@ std::vector<SuspectedEscape> EscapeCheckService::pending(std::int64_t moduleId, 
     const std::vector<TaskAttempt> all = attempts_.findByModule(moduleId);
     const std::set<std::int64_t> answered = answeredAttempts(checks_, moduleId);
     std::map<std::string, std::optional<double>> expectedByType;
+    std::map<std::string, SizeBands> bandsByType;
 
     std::vector<SuspectedEscape> result;
     for (const TaskAttempt& attempt : all) {
@@ -140,6 +145,7 @@ std::vector<SuspectedEscape> EscapeCheckService::pending(std::int64_t moduleId, 
         const std::string& type = attempt.taskType();
         if (expectedByType.count(type) == 0) {
             expectedByType[type] = baseline_.expectedMinutes(moduleId, type, all, assumptions);
+            bandsByType[type] = buildSizeBands(all, moduleId, type, assumptions);
         }
         SuspectedEscape item;
         item.attemptId = *attempt.id();
@@ -148,7 +154,7 @@ std::vector<SuspectedEscape> EscapeCheckService::pending(std::int64_t moduleId, 
         item.userCode = attempt.userCode();
         item.startedAt = attempt.startedAt();
         item.durationMinutes = attempt.durationMinutes();
-        item.expectedMinutes = expectedByType[type];
+        item.expectedMinutes = expectedMinutesFor(attempt, expectedByType[type], bandsByType[type]);
         item.reason = attempt.outcome() == TaskOutcome::Terk ? SuspicionReason::Abandoned : SuspicionReason::TooLong;
         item.issueId = suspected->issueId();
         item.estimatedMinutes = static_cast<const WorkaroundEvent&>(*suspected).minutesSpent();

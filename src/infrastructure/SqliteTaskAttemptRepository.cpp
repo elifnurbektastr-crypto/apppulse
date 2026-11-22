@@ -21,7 +21,7 @@ namespace {
 // "getText(3) neydi?" sorusunu ortadan kaldırır.
 namespace attemptCol {
 constexpr int kId = 0, kModuleId = 1, kTaskType = 2, kUserCode = 3,
-              kStartedAt = 4, kEndedAt = 5, kOutcome = 6;
+              kStartedAt = 4, kEndedAt = 5, kOutcome = 6, kWorkUnits = 7;
 }
 namespace eventCol {
 constexpr int kId = 0, kAttemptId = 1, kEventType = 2, kOccurredAt = 3, kDataSource = 4,
@@ -99,6 +99,7 @@ TaskAttempt readAttempt(const SqliteStatement& row)
                         endedAt,
                         parseTaskOutcome(row.getText(attemptCol::kOutcome)));
     attempt.setId(row.getInt64(attemptCol::kId));
+    attempt.setWorkUnits(toOptionalInt(row.getOptionalInt64(attemptCol::kWorkUnits)));   // Tampon 12
     return attempt;   // TaskAttempt taşınarak döner (kopya yok, zaten yasak)
 }
 
@@ -150,8 +151,8 @@ void SqliteTaskAttemptRepository::save(TaskAttempt& attempt)
     SqliteTransaction tx(database_);
 
     SqliteStatement insertAttempt(database_,
-        "INSERT INTO task_attempt (module_id, task_type, user_code, started_at, ended_at, outcome) "
-        "VALUES (?, ?, ?, ?, ?, ?)");
+        "INSERT INTO task_attempt (module_id, task_type, user_code, started_at, ended_at, outcome, work_units) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?)");
     insertAttempt.bind(1, attempt.moduleId());
     insertAttempt.bind(2, attempt.taskType());
     insertAttempt.bind(3, attempt.userCode());
@@ -162,6 +163,11 @@ void SqliteTaskAttemptRepository::save(TaskAttempt& attempt)
         insertAttempt.bindNull(5);
     }
     insertAttempt.bind(6, toString(attempt.outcome()));
+    if (attempt.workUnits().has_value()) {
+        insertAttempt.bind(7, static_cast<std::int64_t>(*attempt.workUnits()));
+    } else {
+        insertAttempt.bindNull(7);
+    }
     insertAttempt.step();
     const std::int64_t attemptId = database_.lastInsertRowId();
 
@@ -236,7 +242,8 @@ std::vector<TaskAttempt> SqliteTaskAttemptRepository::load(const std::string& fi
     std::unordered_map<std::int64_t, std::size_t> indexById;
     {
         SqliteStatement select(database_,
-            "SELECT ta.id, ta.module_id, ta.task_type, ta.user_code, ta.started_at, ta.ended_at, ta.outcome "
+            "SELECT ta.id, ta.module_id, ta.task_type, ta.user_code, ta.started_at, ta.ended_at, ta.outcome,"
+            "       ta.work_units "
             "FROM task_attempt ta WHERE " + filter + " ORDER BY ta.started_at, ta.id");
         select.bind(1, value);
         while (select.step()) {

@@ -53,7 +53,7 @@ inline const domain::DateTime kDemoAnalysisEnd = domain::DateTime(2026, 12, 1); 
 inline const domain::DateTime kDemoInterventionDate = domain::DateTime(2026, 11, 9);
 
 // data/schema.sql sonundaki "PRAGMA user_version" ile aynı olmalı (DemoScenarioTest denetler).
-inline constexpr std::int64_t kSchemaVersion = 2;
+inline constexpr std::int64_t kSchemaVersion = 3;
 
 // BOŞ bir veritabanına (şema yüklenmiş) demo verisini yazar.
 // Aynı veritabanına ikinci kez çağrılırsa kurum adı benzersiz olduğu için DatabaseError.

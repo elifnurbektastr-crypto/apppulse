@@ -2,6 +2,7 @@
 
 #include "application/LossAllocation.h"
 #include "application/LossCalculator.h"
+#include "application/SizeBands.h"
 #include "domain/DomainError.h"
 
 #include <algorithm>
@@ -74,9 +75,11 @@ ModuleLossReport AnalyticsService::analyzeModule(std::int64_t moduleId, const Da
 
     // 2) Beklenen süre: iş türü başına BİR KEZ (her deneme için değil).
     std::map<std::string, std::optional<double>> expectedByTaskType;
+    std::map<std::string, SizeBands> bandsByTaskType;   // Tampon 12: iş büyüklüğü grupları (varsa)
     for (const std::string& taskType : taskTypes) {
         const auto expected = baselineCalculator_.expectedMinutes(moduleId, taskType, all, assumptions);
         expectedByTaskType[taskType] = expected;
+        bandsByTaskType[taskType] = buildSizeBands(all, moduleId, taskType, assumptions);
         report.baselines.push_back({taskType, expected});
     }
 
@@ -84,8 +87,13 @@ ModuleLossReport AnalyticsService::analyzeModule(std::int64_t moduleId, const Da
     std::map<std::int64_t, LossTotals> byIssue;
     for (const TaskAttempt* attempt : inPeriod) {
         ++report.attemptCount;
+        // Beklenen süre DENEME başına: büyüklüğü biliniyorsa kendi grubunun medyanı (Tampon 12),
+        // değilse iş türünün genel beklenen süresi (eski davranış).
         const AttemptLoss loss = calculateAttemptLoss(
-            *attempt, expectedByTaskType.at(attempt->taskType()), assumptions);
+            *attempt,
+            expectedMinutesFor(*attempt, expectedByTaskType.at(attempt->taskType()),
+                               bandsByTaskType.at(attempt->taskType())),
+            assumptions);
 
         switch (loss.basis) {
         case LossBasis::Outlier:   ++report.outlierCount; break;

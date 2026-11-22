@@ -32,6 +32,14 @@ void TaskAttempt::setId(std::int64_t id)
     id_ = id;
 }
 
+void TaskAttempt::setWorkUnits(std::optional<int> units)
+{
+    if (units.has_value() && *units <= 0) {
+        throw DomainError("İş büyüklüğü 0'dan büyük olmalı (ör. kalem sayısı)");
+    }
+    workUnits_ = units;
+}
+
 std::optional<double> TaskAttempt::durationMinutes() const
 {
     if (!endedAt_.has_value()) {

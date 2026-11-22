@@ -59,4 +59,6 @@ target_sources(apppulse_core PRIVATE
     ComparativeCheck.cpp
     AssumptionChanges.h
     AssumptionChanges.cpp
+    SizeBands.h
+    SizeBands.cpp
 )

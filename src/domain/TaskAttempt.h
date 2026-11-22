@@ -70,6 +70,13 @@ public:
     const std::optional<DateTime>& endedAt() const { return endedAt_; }
     TaskOutcome outcome() const { return outcome_; }
 
+    // Tampon 12 (S1 düzeltmesi): İş büyüklüğü, ör. faturadaki kalem sayısı. İsteğe bağlı:
+    // ERP bu bilgiyi veriyorsa beklenen süre büyüklüğe göre gruplanır (büyük iş büyük
+    // işlerle karşılaştırılır). Yoksa boş; hesap eskisi gibi çalışır. 0'dan büyük olmalı.
+    // Neden kurucu parametresi değil? İsteğe bağlı bir bilgi; mevcut tüm çağrılar değişmesin.
+    const std::optional<int>& workUnits() const { return workUnits_; }
+    void setWorkUnits(std::optional<int> units);
+
     // Gerçek süre (dakika) = endedAt - startedAt. Bu bir ÖLÇÜMDÜR (otomatik zaman
     // damgaları), tahmin değil. Bitiş zamanı yoksa boş döner: süresi
     // bilinmeyen deneme için 0 dakika demek yanlış olurdu.
@@ -92,6 +99,7 @@ private:
     DateTime startedAt_;
     std::optional<DateTime> endedAt_;
     TaskOutcome outcome_;
+    std::optional<int> workUnits_;
     std::vector<std::unique_ptr<UsageEvent>> events_;
 };
 

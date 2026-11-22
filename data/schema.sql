@@ -39,6 +39,9 @@ CREATE TABLE task_attempt (
     ended_at   TEXT,
     outcome    TEXT NOT NULL CHECK (outcome IN
                    ('SISTEMDE_TAMAMLANDI', 'BASKA_YOLDA_TAMAMLANDI', 'TERK')),
+    -- Tampon 12: İş büyüklüğü (ör. kalem sayısı), isteğe bağlı. Doluysa beklenen süre
+    -- büyüklüğe göre gruplanır (docs/VARSAYIMLAR.md Bölüm 2).
+    work_units INTEGER CHECK (work_units IS NULL OR work_units > 0),
     CHECK (ended_at IS NULL OR ended_at >= started_at)
 );
 
@@ -162,4 +165,5 @@ CREATE INDEX idx_task_attempt_module  ON task_attempt (module_id, task_type, sta
 -- Şema sürümü (SQLite'ın dosya başlığındaki tamsayı). Uygulama açarken karşılaştırır:
 -- eski bir dosya sessizce yanlış çalışmasın, açık bir mesajla reddedilsin.
 -- 2: Tampon 8 (SUPHELI_KACIS kaynağı ve escape_check tablosu).
-PRAGMA user_version = 2;
+-- 3: Tampon 12 (task_attempt.work_units, iş büyüklüğü).
+PRAGMA user_version = 3;
