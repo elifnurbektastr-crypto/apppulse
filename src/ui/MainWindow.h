@@ -46,9 +46,7 @@ class QTableWidget;
 
 namespace apppulse::ui {
 
-class RankedBarChart;
-class DivergingRangeChart;
-class WeeklyTrendChart;
+class IDashboardView;
 
 // Panelin hangi veriyi gösterdiği (başlık şeridi ve hesap parametreleri).
 struct DataIdentity {
@@ -91,9 +89,7 @@ private:
     void saveAssumptions();
     void regenerateDemo();
     void changeRootCause(std::int64_t issueId, domain::RootCause cause);
-    void showImpactTrend(int row);   // önce/sonra tablosunda seçilen iyileştirmenin haftalık grafiği
     void exportPriorityCsv();        // Dosya menüsü: ekrandaki öncelik listesini CSV'ye yazar
-    void showEscapeSummary(const std::vector<std::int64_t>& moduleIds);   // kimliksiz toplu kaçış özeti
     void openEmployeeScreen();                                            // Dosya menüsü: çalışan ekranı (simülasyon)
 
     // Tampon 10: Geri bildirim. Formdaki değerler kayıtlı olanlardan farklı mı? (uyarıyı gösterir/gizler)
@@ -132,31 +128,17 @@ private:
     QComboBox* moduleFilter_ = nullptr;
     QComboBox* sortOrder_ = nullptr;
     QTableWidget* priorityTable_ = nullptr;
-    QTableWidget* expensiveTable_ = nullptr;
-    QTableWidget* rootCauseTable_ = nullptr;
-    QTableWidget* impactTable_ = nullptr;
-    RankedBarChart* rootCauseChart_ = nullptr;
-    DivergingRangeChart* netBenefitChart_ = nullptr;
-    WeeklyTrendChart* impactTrendChart_ = nullptr;
-    // Son hesaplanan önce/sonra sonuçları: tabloda satır seçilince grafik buradan çizilir
-    // (yeniden hesaplamaya gerek yok).
-    std::vector<application::InterventionImpact> interventions_;
+    // Tampon 16a: Veriyi gösteren ekran parçaları (sekmeler). Sahipleri Qt ebeveyn zinciri;
+    // bu liste yalnızca refresh()'te hepsine aynı veriyi vermek için (IDashboardView).
+    std::vector<IDashboardView*> views_;
     // Son hesaplanan panel verisi ve varsayımlar: CSV dışa aktarma ekrandakini yazar.
     std::optional<application::DashboardData> lastView_;
     std::optional<domain::Assumptions> lastAssumptions_;
 
-    // Tampon 8: "Kaçış teyitleri" sekmesi. Onaylı tasarım: yönetici KİMLİK GÖRMEZ; bu
-    // pencere yalnızca toplu özeti (EscapeSummary) alır. Kimlikli sorular yalnızca çalışan
-    // ekranında (EmployeeEscapeDialog) ve yalnızca o çalışan için gösterilir.
     // Tampon 10: Kaydedilmemiş değişiklik uyarısı (kaydet düğmesinin üstünde).
     QLabel* unsavedLabel_ = nullptr;
     QPushButton* saveButton_ = nullptr;
 
-    QTabWidget* insights_ = nullptr;
-    int escapeTabIndex_ = -1;
-    QTableWidget* escapeSummaryTable_ = nullptr;
-    std::vector<std::int64_t> shownModules_;   // son yenilemede seçili modüller (çalışan ekranı için)
-    QLabel* nonTechnicalLabel_ = nullptr;
     QDoubleSpinBox* hourlyCost_ = nullptr;
     QDoubleSpinBox* slownessThreshold_ = nullptr;
     QDoubleSpinBox* confidenceDelta_ = nullptr;

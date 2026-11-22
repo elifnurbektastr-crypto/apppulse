@@ -25,6 +25,19 @@ add_executable(apppulse_ui WIN32
     WeeklyTrendChart.cpp
     EmployeeEscapeDialog.h
     EmployeeEscapeDialog.cpp
+    IDashboardView.h
+    UiWidgets.h
+    UiWidgets.cpp
+    IssuesTab.h
+    IssuesTab.cpp
+    NetBenefitTab.h
+    NetBenefitTab.cpp
+    RootCauseTab.h
+    RootCauseTab.cpp
+    ImpactTab.h
+    ImpactTab.cpp
+    EscapeTab.h
+    EscapeTab.cpp
 )
 set_target_properties(apppulse_ui PROPERTIES AUTOMOC ON)
 

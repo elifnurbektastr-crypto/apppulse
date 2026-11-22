@@ -7,11 +7,14 @@
 #include "application/AnnualVolume.h"
 #include "application/InvestmentLeakage.h"
 #include "application/IssueClassification.h"
-#include "ui/DivergingRangeChart.h"
 #include "ui/EmployeeEscapeDialog.h"
-#include "ui/RankedBarChart.h"
-#include "ui/WeeklyTrendChart.h"
+#include "ui/EscapeTab.h"
+#include "ui/ImpactTab.h"
+#include "ui/IssuesTab.h"
+#include "ui/NetBenefitTab.h"
+#include "ui/RootCauseTab.h"
 #include "ui/UiText.h"
+#include "ui/UiWidgets.h"
 
 #include <QAction>
 #include <QApplication>
@@ -56,92 +59,12 @@ using namespace apppulse::domain;
 
 namespace {
 
-// Tampon 13 (S2): "Kayıp ayrıştırılamadı" açıklaması (öncelik ve sorunlar tablosunda aynı).
-const QString kUnseparatedTooltip = QStringLiteral(
-    "Bu sorun çoğunlukla başka bir sorunla AYNI denemede görülüyor. Tek başına görüldüğü deneme "
-    "sayısı (en az 5) yetmediği için hangisinin ne kadar yavaşlattığı ayrılamadı; kayıp eşit "
-    "bölündü. Yıllık kayıp ve öneri güvenilmez olabilir: Sorunlar ayrı ayrı gözlenene kadar "
-    "kararı rakama değil incelemeye dayandırın.");
-
-// Tampon 15 (S3): "Karşılaştırmalı tahminle düzeltildi" açıklaması.
-const QString kAdjustedTooltip = QStringLiteral(
-    "Hatalı denemelerin çoğu yavaşlık eşiğinin altında kaldığı için ölçülen kayıp eksikti: "
-    "Karşılaştırmalı kontrol \"atama düşük\" dedi. Fark (hatalı − hatasız medyan × hatalı deneme "
-    "sayısı, eksi ölçülen) TAHMİN olarak eklendi; ölçülen kayıp silinmedi. Kontrolün etiketi ve oranı "
-    "düzeltme öncesi hâliyle gösterilir. Bu sorun için kontrol artık bağımsız bir doğrulama değil.");
-
 // Öncelik tablosu sütunları (sıra = ekrandaki sıra)
 enum PriorityColumn {
     ColRank, ColStatus, ColModule, ColIssue, ColRootCause, ColAction, ColOwner, ColAnnualLoss,
     ColRatio, ColSavings, ColCost, ColNetBenefit, ColRange, ColRobustness, ColPayback, ColWarning,
     PriorityColumnCount
 };
-
-struct CardLabels {
-    QLabel* value;
-    QLabel* note;
-};
-
-// Gösterge kartı: başlık (küçük), değer (büyük), açıklama (küçük, gri).
-// Değer ve açıklama etiketlerini döndürür ki sonradan güncellenebilsinler.
-CardLabels addCard(QHBoxLayout* row, const QString& title, const QString& note)
-{
-    auto* card = new QFrame;   // ebeveyni, layout'a eklenince pencere olur
-    card->setFrameShape(QFrame::StyledPanel);
-    card->setStyleSheet("QFrame { background: #f7f7f9; border: 1px solid #d8d8e0; border-radius: 6px; }"
-                        "QLabel { border: none; }");
-    auto* layout = new QVBoxLayout(card);
-
-    auto* titleLabel = new QLabel(title);
-    titleLabel->setStyleSheet("color: #555; font-size: 11px;");
-    auto* value = new QLabel(QStringLiteral("—"));
-    value->setStyleSheet("font-size: 20px; font-weight: bold; color: #1d2b4f;");
-    auto* noteLabel = new QLabel(note);
-    noteLabel->setStyleSheet("color: #888; font-size: 10px;");
-    noteLabel->setWordWrap(true);
-
-    layout->addWidget(titleLabel);
-    layout->addWidget(value);
-    layout->addWidget(noteLabel);
-    row->addWidget(card);
-    return {value, noteLabel};
-}
-
-// Sağlamlık etiketinin rengi: sağlam yeşil, varsayıma bağlı turuncu, diğerleri gri.
-QColor robustnessColor(Robustness robustness)
-{
-    switch (robustness) {
-    case Robustness::Robust:              return QColor("#1e7b34");
-    case Robustness::AssumptionDependent: return QColor("#c87500");
-    case Robustness::OptimisticOnly:
-    case Robustness::NotProfitable:       return QColor("#999999");
-    }
-    return QColor("#999999");
-}
-
-QTableWidgetItem* textItem(const QString& text)
-{
-    return new QTableWidgetItem(text);   // sahipliği tabloya geçer (setItem ile)
-}
-
-QTableWidgetItem* numberItem(const QString& text)
-{
-    auto* item = new QTableWidgetItem(text);
-    item->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    return item;
-}
-
-QTableWidget* createTable(const QStringList& headers)
-{
-    auto* table = new QTableWidget;
-    table->setColumnCount(static_cast<int>(headers.size()));
-    table->setHorizontalHeaderLabels(headers);
-    table->setEditTriggers(QAbstractItemView::NoEditTriggers);   // salt okunur
-    table->setSelectionBehavior(QAbstractItemView::SelectRows);
-    table->verticalHeader()->setVisible(false);
-    table->setAlternatingRowColors(true);
-    return table;
-}
 
 } // namespace (anonim)
 
@@ -256,106 +179,25 @@ void MainWindow::buildUi()
     auto* bottom = new QHBoxLayout;
     auto* insights = new QTabWidget;
 
-    auto* expensivePage = new QWidget;
-    auto* expensiveLayout = new QVBoxLayout(expensivePage);
-    expensiveTable_ = createTable({QStringLiteral("#"), QStringLiteral("Modül"), QStringLiteral("Sorun"),
-                                   QStringLiteral("Kök neden"), QStringLiteral("Yıllık kayıp"),
-                                   QStringLiteral("Öncelik listesinde"), QStringLiteral("Karşılaştırmalı kontrol"),
-                                   QStringLiteral("Oran")});
-    expensiveTable_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
-    expensiveLayout->addWidget(expensiveTable_);
-    // Tampon 9 (Bölüm 7.3): Atamanın ikinci, bağımsız yoldan kontrolü. Önceliği ve TL'yi değiştirmez.
-    auto* comparativeNote = new QLabel(QStringLiteral(
-        "Karşılaştırmalı kontrol: Aynı iş türünde hatalı ve hatasız denemelerin medyan süre farkı × hatalı deneme "
-        "sayısı, soruna atanan ölçülmüş kayıpla karşılaştırılır (oran = atanan ÷ karşılaştırmalı; 0,67 – 1,5 arası "
-        "tutarlı). İki yöntem birbirine yakınsa atama güvenilirdir. Fark bir korelasyondur, kesin neden değildir: "
-        "hatalı denemeler başka bir nedenle de yavaş olabilir. \"Atama düşük\" çıkarsa fark kayba tahmin olarak "
-        "eklenir (Uyarı sütunu); diğer sonuçlar öncelik sırasını ve TL rakamlarını değiştirmez. "
-        "\"Belirsiz (birlikte görülüyor)\": Sorun çoğunlukla başka bir sorunla aynı denemede görüldüğü için "
-        "kaybı ondan ayrılamadı; kontrol yorumlanamaz."));
-    comparativeNote->setWordWrap(true);
-    comparativeNote->setStyleSheet("color: #666; font-size: 11px;");
-    expensiveLayout->addWidget(comparativeNote);
-    insights->addTab(expensivePage, QStringLiteral("Sorunlar (yıllık kayba göre)"));
+    // Tampon 16a: Her sekme kendi sınıfı (IDashboardView); MainWindow yalnızca yerleştirir.
+    auto* issuesTab = new IssuesTab;
+    auto* netBenefitTab = new NetBenefitTab;
+    auto* rootCauseTab = new RootCauseTab;
+    auto* impactTab = new ImpactTab;
+    auto* escapeTab = new EscapeTab(escapes_);
+    insights->addTab(issuesTab, QStringLiteral("Sorunlar (yıllık kayba göre)"));
+    insights->addTab(netBenefitTab, QStringLiteral("Net fayda"));
+    insights->addTab(rootCauseTab, QStringLiteral("Kök nedene göre kayıp"));
+    insights->addTab(impactTab, QStringLiteral("Önce / sonra"));
+    const int escapeTabIndex = insights->addTab(escapeTab, QStringLiteral("Kaçış teyitleri"));
+    views_ = {issuesTab, netBenefitTab, rootCauseTab, impactTab, escapeTab};
 
-    // Tampon 6c: Net fayda grafiği. Sıra öncelik listesiyle aynı (seçili sıralama).
-    netBenefitChart_ = new DivergingRangeChart;
-    netBenefitChart_->setTitle(QStringLiteral("İlk yıl net fayda, sorun başına (öncelik sırasıyla)"));
-    netBenefitChart_->setLegend(QStringLiteral("Kârlı (net fayda > 0)"), QStringLiteral("Zarar ettirir"),
-                                QStringLiteral("Kötümser – iyimser aralık"));
-    netBenefitChart_->setEmptyText(QStringLiteral("Öncelik listesinde sorun yok"));
-    insights->addTab(netBenefitChart_, QStringLiteral("Net fayda"));
-
-    // İş birimi 2: Kayıp hangi tür nedenden geliyor? Kimin işi?
-    // Grafik solda (tek bakışta "en çok nereden?"), tablo sağda (kesin rakamlar ve aksiyon).
-    auto* rootCausePage = new QWidget;
-    auto* rootCauseRow = new QHBoxLayout(rootCausePage);
-    rootCauseChart_ = new RankedBarChart;
-    rootCauseChart_->setTitle(QStringLiteral("Yıllık kayıp, kök nedene göre (güven ağırlıklı)"));
-    rootCauseChart_->setEmptyText(QStringLiteral("Sınıflandırılmış kayıp yok"));
-    rootCauseRow->addWidget(rootCauseChart_, 2);
-    auto* rootCauseLayout = new QVBoxLayout;
-    rootCauseRow->addLayout(rootCauseLayout, 3);
-    rootCauseTable_ = createTable({QStringLiteral("Kök neden"), QStringLiteral("Yıllık kayıp"),
-                                   QStringLiteral("Pay"), QStringLiteral("Sorun"),
-                                   QStringLiteral("Önerilen aksiyon")});
-    rootCauseTable_->horizontalHeader()->setSectionResizeMode(4, QHeaderView::Stretch);
-    rootCauseLayout->addWidget(rootCauseTable_);
-    nonTechnicalLabel_ = new QLabel;
-    nonTechnicalLabel_->setWordWrap(true);
-    nonTechnicalLabel_->setStyleSheet("font-weight: bold; color: #1d2b4f;");
-    rootCauseLayout->addWidget(nonTechnicalLabel_);
-    insights->addTab(rootCausePage, QStringLiteral("Kök nedene göre kayıp"));
-
-    // Tampon: Uygulanan iyileştirmeler önce/sonra. "Tahmini tasarruf ≠ gerçekleşen tasarruf."
-    // Grafik üstte (eğilim), tablo altta (rakamlar). Tabloda seçilen satırın grafiği çizilir.
-    auto* impactPage = new QWidget;
-    auto* impactLayout = new QVBoxLayout(impactPage);
-    impactTrendChart_ = new WeeklyTrendChart;
-    impactTrendChart_->setLegend(QStringLiteral("Düzeltmeden önce"), QStringLiteral("Düzeltmeden sonra"));
-    impactTrendChart_->setEmptyText(QStringLiteral("Seçili modüllerde uygulanmış iyileştirme yok"));
-    impactLayout->addWidget(impactTrendChart_, 3);
-    impactTable_ = createTable({QStringLiteral("Sorun"), QStringLiteral("Uygulama"),
-                                QStringLiteral("Önce (TL/yıl)"), QStringLiteral("Sonra (TL/yıl)"),
-                                QStringLiteral("Gerçekleşen tasarruf"), QStringLiteral("Tahmini tasarruf"),
-                                QStringLiteral("Gerçekleşme")});
-    impactTable_->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
-    impactTable_->setSelectionBehavior(QAbstractItemView::SelectRows);
-    impactTable_->setSelectionMode(QAbstractItemView::SingleSelection);
-    impactTable_->setMaximumHeight(80);    // genelde 1-2 satır (fazlası kaydırılır); yeri grafik alsın
-    connect(impactTable_, &QTableWidget::itemSelectionChanged, this,
-            [this] { showImpactTrend(impactTable_->currentRow()); });
-    impactLayout->addWidget(impactTable_, 1);
-    auto* impactNote = new QLabel(QStringLiteral(
-        "Pencereler: uygulama tarihinden önceki ve sonraki 30'ar gün (veri yetmezse kısalır). "
-        "Önce/sonra farkı bir korelasyondur, kesin neden değildir: aynı dönemde başka değişiklikler de olmuş olabilir."));
-    impactNote->setWordWrap(true);
-    impactNote->setStyleSheet("color: #666; font-size: 11px;");
-    impactLayout->addWidget(impactNote);
-    insights->addTab(impactPage, QStringLiteral("Önce / sonra"));
-
-    // Tampon 8: Kaçış teyitleri, YÖNETİCİ görünümü (onaylı tasarım). Kimlik YOK: kullanıcı
-    // kodu, tarih-saat ya da tek tek deneme gösterilmez; iş türü başına toplu parametreler.
-    // Soruyu çalışan kendi ekranında cevaplar (Dosya -> Çalışan ekranı, simülasyon).
-    auto* escapePage = new QWidget;
-    auto* escapeLayout = new QVBoxLayout(escapePage);
-    escapeSummaryTable_ = createTable({QStringLiteral("Modül"), QStringLiteral("İş türü"),
-                                       QStringLiteral("Cevap bekleyen"), QStringLiteral("Evet"),
-                                       QStringLiteral("Hayır"), QStringLiteral("Kullanılan araçlar"),
-                                       QStringLiteral("Sistem dışında ort. süre")});
-    escapeSummaryTable_->horizontalHeader()->setSectionResizeMode(5, QHeaderView::Stretch);
-    escapeLayout->addWidget(escapeSummaryTable_, 1);
-    auto* escapeNote = new QLabel(QStringLiteral(
-        "Sistem, çalışanın başka araca geçtiğini göremez; hata sonrası terk edilen ya da beklenenin 2 katından uzun "
-        "süren işleri işaretler ve çalışana kendi ekranında \"Bu işi başka yolla mı yaptın?\" diye sorar. "
-        "Teyit edilmemiş şüphe düşük güvenle (0,30) hesaba girer. Bu tablo kimlik içermez (KVKK); 3'ten az \"evet\" "
-        "olan iş türünde araç ve süre gizlenir ki tek kişinin cevabı geri çıkarılamasın. "
-        "Çalışan tarafını denemek için: Dosya → Çalışan ekranı (simülasyon)."));
-    escapeNote->setWordWrap(true);
-    escapeNote->setStyleSheet("color: #666; font-size: 11px;");
-    escapeLayout->addWidget(escapeNote);
-    escapeTabIndex_ = insights->addTab(escapePage, QStringLiteral("Kaçış teyitleri"));
-    insights_ = insights;
+    // Sekme adı sekme çubuğuna ait: Kaçış sekmesi yalnızca bekleyen SAYIYI bildirir (karar 3).
+    connect(escapeTab, &EscapeTab::pendingCountChanged, this, [insights, escapeTabIndex](int pending) {
+        insights->setTabText(escapeTabIndex, pending == 0
+                                                 ? QStringLiteral("Kaçış teyitleri")
+                                                 : QStringLiteral("Kaçış teyitleri (%1 bekliyor)").arg(pending));
+    });
 
     bottom->addWidget(insights, 2);
 
@@ -706,7 +548,7 @@ void MainWindow::refresh()
         }
         auto* status = textItem(statusText);
         if (r.lossUnseparated) {
-            status->setToolTip(kUnseparatedTooltip);
+            status->setToolTip(unseparatedTooltip());
         }
         priorityTable_->setItem(row, ColRank, numberItem(QString::number(row + 1)));
         priorityTable_->setItem(row, ColStatus, status);
@@ -766,10 +608,10 @@ void MainWindow::refresh()
                                           "ayırt edilemez. Bu satır yapay olarak üst sıralara çıkabilir.");
         }
         if (r.lossUnseparated) {
-            warningTips << kUnseparatedTooltip;
+            warningTips << unseparatedTooltip();
         }
         if (r.comparativeAdjustmentAnnualTl > 0.0) {
-            warningTips << kAdjustedTooltip;
+            warningTips << adjustedTooltip();
         }
         warning->setToolTip(warningTips.join(QStringLiteral("\n\n")));
         priorityTable_->setItem(row, ColWarning, warning);
@@ -794,174 +636,10 @@ void MainWindow::refresh()
     priorityTable_->resizeColumnsToContents();
     priorityTable_->horizontalHeader()->setStretchLastSection(true);
 
-    // --- Tüm sorunlar, yıllık kayba göre ----------------------------------------
-    // Son sütun, sorunun yukarıdaki öncelik listesindeki yeri: "en pahalı ≠ en öncelikli"
-    // yan yana görünsün. Öncelik listesi seçili sıralamaya (net fayda / geri ödeme) göredir.
-    expensiveTable_->setRowCount(static_cast<int>(view.issuesByLoss.size()));
-    for (int row = 0; row < static_cast<int>(view.issuesByLoss.size()); ++row) {
-        const DashboardRow& r = view.issuesByLoss[static_cast<std::size_t>(row)];
-        expensiveTable_->setItem(row, 0, numberItem(QString::number(row + 1)));
-        expensiveTable_->setItem(row, 1, textItem(toQString(r.moduleName)));
-        expensiveTable_->setItem(row, 2, textItem(toQString(r.item.title)));
-        expensiveTable_->setItem(row, 3, textItem(rootCauseLabel(r.item.rootCause)));
-        expensiveTable_->setItem(row, 4, numberItem(formatTl(r.item.annualizedWeightedLossTl)));
-
-        const auto inPlan = std::find_if(view.priorities.begin(), view.priorities.end(),
-            [&r](const DashboardRow& p) { return p.item.issueId == r.item.issueId; });
-        const int priorityRank = static_cast<int>(inPlan - view.priorities.begin()) + 1;
-        expensiveTable_->setItem(row, 5, numberItem(QString::number(priorityRank) + QStringLiteral(". sırada")));
-
-        // Karşılaştırmalı kontrol: etiket + oran; ipucunda medyanlar ve deneme sayıları.
-        const ComparativeCheck& check = r.comparative;
-        QString tooltip = QStringLiteral("Atanan ölçülmüş kayıp: %1 dk\nKarşılaştırmalı tahmin: %2 dk")
-                              .arg(formatNumber(check.assignedMinutes, 0), formatNumber(check.comparativeMinutes, 0));
-        for (const ComparisonPart& part : check.parts) {
-            tooltip += QStringLiteral("\n%1: hatasız %2 deneme (medyan %3 dk), hatalı %4 deneme (medyan %5 dk)%6")
-                           .arg(toQString(part.taskType), QString::number(part.cleanCount),
-                                part.cleanMedian ? formatNumber(*part.cleanMedian, 1) : QStringLiteral("—"),
-                                QString::number(part.errorCount),
-                                part.errorMedian ? formatNumber(*part.errorMedian, 1) : QStringLiteral("—"),
-                                part.sufficient ? QString() : QStringLiteral(" — yetersiz veri"));
-        }
-        if (check.consistency == Consistency::Inseparable) {
-            tooltip = kUnseparatedTooltip + QStringLiteral("\n\n") + tooltip;
-        }
-        if (r.comparativeAdjustmentAnnualTl > 0.0) {
-            tooltip = kAdjustedTooltip + QStringLiteral("\nEklenen: ") + formatTl(r.comparativeAdjustmentAnnualTl)
-                    + QStringLiteral("/yıl (tahmin).\n\n") + tooltip;
-        }
-        auto* label = textItem(toQString(consistencyName(check.consistency)));
-        label->setToolTip(tooltip);
-        if (check.consistency == Consistency::AssignmentHigh || check.consistency == Consistency::AssignmentLow
-            || check.consistency == Consistency::Inseparable) {
-            QFont bold = label->font();
-            bold.setBold(true);   // dikkat isteyen durum; renk değil kalınlık (renk tek başına anlam taşımasın)
-            label->setFont(bold);
-        }
-        expensiveTable_->setItem(row, 6, label);
-        auto* ratio = numberItem(check.ratio ? formatNumber(*check.ratio, 2) : QStringLiteral("—"));
-        ratio->setToolTip(tooltip);
-        expensiveTable_->setItem(row, 7, ratio);
+    // --- Sekmeler (Tampon 16a): hepsi aynı veriyi alır; hangisinin ne çizdiğini MainWindow bilmez.
+    for (IDashboardView* part : views_) {
+        part->showData(view);
     }
-    expensiveTable_->resizeColumnsToContents();
-    expensiveTable_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
-
-    // --- Net fayda grafiği (Tampon 6c) ------------------------------------------
-    std::vector<DivergingRangeChart::Row> benefitRows;
-    for (const DashboardRow& r : view.priorities) {
-        DivergingRangeChart::Row row;
-        row.label = toQString(r.moduleName) + QStringLiteral(" · ") + toQString(r.item.title);
-        row.value = r.netBenefitTl.expected;
-        row.low = r.netBenefitTl.pessimistic;
-        row.high = r.netBenefitTl.optimistic;
-        row.valueText = formatTl(r.netBenefitTl.expected);
-        row.tooltip = QStringLiteral("%1\nNet fayda (beklenen): %2\nKötümser: %3 · İyimser: %4\n"
-                                     "Sağlamlık: %5\nÇözüm maliyeti: %6 · Geri ödeme: %7")
-                          .arg(row.label, formatTl(r.netBenefitTl.expected), formatTl(r.netBenefitTl.pessimistic),
-                               formatTl(r.netBenefitTl.optimistic), toQString(robustnessLabel(r.robustness)),
-                               formatTl(r.item.solutionCostTl), formatPayback(r.item.payback));
-        benefitRows.push_back(std::move(row));
-    }
-    netBenefitChart_->setRows(std::move(benefitRows));
-
-    // --- Kök nedene göre kayıp (İş birimi 2) ------------------------------------
-    rootCauseTable_->setRowCount(static_cast<int>(view.lossByRootCause.size()));
-    for (int row = 0; row < static_cast<int>(view.lossByRootCause.size()); ++row) {
-        const RootCauseLoss& entry = view.lossByRootCause[static_cast<std::size_t>(row)];
-        rootCauseTable_->setItem(row, 0, textItem(rootCauseLabel(entry.rootCause)));
-        rootCauseTable_->setItem(row, 1, numberItem(formatTl(entry.annualizedWeightedLossTl)));
-        rootCauseTable_->setItem(row, 2, numberItem(formatPercent(entry.share)));
-        rootCauseTable_->setItem(row, 3, numberItem(QString::number(entry.issueCount)));
-        auto* action = textItem(toQString(entry.action.title) + QStringLiteral(" — ")
-                                + toQString(entry.action.owner));
-        action->setToolTip(toQString(entry.action.description));
-        rootCauseTable_->setItem(row, 4, action);
-    }
-    rootCauseTable_->resizeColumnsToContents();
-    rootCauseTable_->horizontalHeader()->setSectionResizeMode(4, QHeaderView::Stretch);
-
-    // Grafik: Kaybı 0 olan kök nedenler çubuksuz ama etiketli görünür ("bu nedenden kayıp yok"
-    // da bir bilgi). Hiç sınıflandırılmış kayıp yoksa grafik boş durum yazısını gösterir.
-    std::vector<RankedBarChart::Bar> bars;
-    bool anyLoss = false;
-    for (const RootCauseLoss& entry : view.lossByRootCause) {
-        anyLoss = anyLoss || entry.annualizedWeightedLossTl > 0.0;
-        RankedBarChart::Bar bar;
-        bar.label = rootCauseLabel(entry.rootCause);
-        bar.value = entry.annualizedWeightedLossTl;
-        bar.valueText = formatTl(entry.annualizedWeightedLossTl)
-                      + (entry.share ? QStringLiteral(" · ") + formatPercent(entry.share) : QString());
-        bar.tooltip = QStringLiteral("%1\nYıllık kayıp: %2\nPay: %3\nSorun sayısı: %4\nÖnerilen aksiyon: %5")
-                          .arg(bar.label, formatTl(entry.annualizedWeightedLossTl), formatPercent(entry.share),
-                               QString::number(entry.issueCount), toQString(entry.action.title));
-        bars.push_back(std::move(bar));
-    }
-    if (!anyLoss) {
-        bars.clear();
-    }
-    rootCauseChart_->setBars(std::move(bars));
-
-    // --- Önce / sonra (Tampon) ---------------------------------------------------
-    impactTable_->setRowCount(static_cast<int>(view.interventions.size()));
-    for (int row = 0; row < static_cast<int>(view.interventions.size()); ++row) {
-        const InterventionImpact& impact = view.interventions[static_cast<std::size_t>(row)];
-        auto* issue = textItem(toQString(impact.issueTitle));
-        if (impact.note) {
-            issue->setToolTip(toQString(*impact.note));
-        }
-        impactTable_->setItem(row, 0, issue);
-        impactTable_->setItem(row, 1, textItem(formatDate(impact.appliedAt)));
-
-        auto* before = numberItem(formatTl(impact.beforeAnnualLossTl));
-        before->setToolTip(formatNumber(impact.beforeDays, 0) + QStringLiteral(" gün, ")
-                           + QString::number(impact.beforeAttempts) + QStringLiteral(" deneme"));
-        auto* after = numberItem(formatTl(impact.afterAnnualLossTl));
-        after->setToolTip(formatNumber(impact.afterDays, 0) + QStringLiteral(" gün, ")
-                          + QString::number(impact.afterAttempts) + QStringLiteral(" deneme"));
-        impactTable_->setItem(row, 2, before);
-        impactTable_->setItem(row, 3, after);
-        impactTable_->setItem(row, 4, numberItem(formatTl(impact.realizedAnnualSavingsTl)));
-        impactTable_->setItem(row, 5, numberItem(formatTl(impact.estimatedAnnualSavingsTl)));
-
-        auto* rate = numberItem(impact.realizationRate ? formatPercent(impact.realizationRate)
-                                                       : QStringLiteral("yetersiz veri"));
-        rate->setToolTip(QStringLiteral("Gerçekleşen / tahmini tasarruf. Yetersiz veri: pencerelerden birinde "
-                                        "14 günden az veri ya da 20'den az deneme var."));
-        QFont rateFont = rate->font();
-        rateFont.setBold(true);
-        rate->setFont(rateFont);
-        impactTable_->setItem(row, 6, rate);
-    }
-    impactTable_->resizeColumnsToContents();
-    impactTable_->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
-
-    // Grafik: ilk satır seçili başlar (seçim değişince itemSelectionChanged grafiği çizer).
-    interventions_ = view.interventions;
-    if (interventions_.empty()) {
-        showImpactTrend(-1);
-    } else {
-        impactTable_->selectRow(0);
-        showImpactTrend(0);   // seçim zaten 0 idiyse sinyal gelmez; yine de çiz
-    }
-
-    // Pay, sorunlara atanmış kayba göredir; sorunu belirsiz kaybın nedeni bilinmez.
-    nonTechnicalLabel_->setText(
-        view.nonTechnicalShare
-            // Not: "%56'sı" gibi bir ek sayıya göre değiştiği için cümle eksiz kuruldu.
-            ? QStringLiteral("Sınıflandırılmış kayıpta teknik olmayan pay: ") + formatPercent(view.nonTechnicalShare)
-                  + QStringLiteral(". Her yavaşlık \"kodu düzeltin\" demek değildir.")
-            : QStringLiteral("Bu seçimde sorunlara atanmış kayıp yok."));
-
-    // Tampon 8: Seçili modüllerdeki cevap bekleyen şüpheli kaçışlar.
-    std::vector<std::int64_t> escapeModules;
-    if (moduleId.has_value()) {
-        escapeModules.push_back(*moduleId);
-    } else {
-        for (const Module& module : dashboard_.modules(identity_.applicationId)) {
-            escapeModules.push_back(*module.id());
-        }
-    }
-    showEscapeSummary(escapeModules);
 
     // CSV dışa aktarma "ekranda ne varsa o"yu yazsın diye son hesap saklanır (karar 2).
     lastView_ = view;
@@ -1155,69 +833,6 @@ void MainWindow::exportPriorityCsv()
                                  .arg(lastView_->priorities.size()));
 }
 
-void MainWindow::showEscapeSummary(const std::vector<std::int64_t>& moduleIds)
-{
-    shownModules_ = moduleIds;
-    std::map<std::int64_t, QString> moduleNames;
-    for (const Module& module : dashboard_.modules(identity_.applicationId)) {
-        moduleNames[*module.id()] = toQString(module.name());
-    }
-
-    // Yalnızca TOPLU özet alınır: Bu pencere kimlikli şüphe listesine hiç dokunmaz.
-    struct Row {
-        QString module;
-        EscapeSummary summary;
-    };
-    std::vector<Row> rows;
-    int totalPending = 0;
-    for (std::int64_t id : moduleIds) {
-        for (EscapeSummary& summary : escapes_.summarize(id)) {
-            totalPending += summary.pending;
-            rows.push_back({moduleNames[id], std::move(summary)});
-        }
-    }
-
-    escapeSummaryTable_->setRowCount(static_cast<int>(rows.size()));
-    for (int row = 0; row < static_cast<int>(rows.size()); ++row) {
-        const Row& r = rows[static_cast<std::size_t>(row)];
-        escapeSummaryTable_->setItem(row, 0, textItem(r.module));
-        escapeSummaryTable_->setItem(row, 1, textItem(toQString(r.summary.taskType)));
-        escapeSummaryTable_->setItem(row, 2, numberItem(QString::number(r.summary.pending)));
-        escapeSummaryTable_->setItem(row, 3, numberItem(QString::number(r.summary.confirmed)));
-        escapeSummaryTable_->setItem(row, 4, numberItem(QString::number(r.summary.denied)));
-
-        QString tools;
-        QString average;
-        if (r.summary.confirmed == 0) {
-            tools = QStringLiteral("—");   // kaçış teyit edilmedi: gizlenecek bir şey yok
-            average = QStringLiteral("—");
-        } else if (r.summary.detailsHidden) {
-            tools = QStringLiteral("az teyit (gizlendi)");
-            average = QStringLiteral("—");
-        } else {
-            for (const auto& [tool, count] : r.summary.tools) {
-                tools += (tools.isEmpty() ? QString() : QStringLiteral(", ")) + toQString(tool) + QLatin1Char(' ')
-                       + QString::number(count);
-            }
-            average = formatNumber(*r.summary.averageMinutes, 0) + QStringLiteral(" dk");
-        }
-        auto* toolItem = textItem(tools);
-        if (r.summary.detailsHidden && r.summary.confirmed > 0) {
-            toolItem->setToolTip(QStringLiteral("Küçük grup koruması: 3'ten az \"evet\" cevabı olan iş türünde araç ve "
-                                                "süre gösterilmez; tek kişinin cevabı toplu rakamdan geri çıkarılamasın."));
-        }
-        escapeSummaryTable_->setItem(row, 5, toolItem);
-        escapeSummaryTable_->setItem(row, 6, numberItem(average));
-    }
-    escapeSummaryTable_->resizeColumnsToContents();
-    escapeSummaryTable_->horizontalHeader()->setSectionResizeMode(5, QHeaderView::Stretch);
-
-    // Sekme adı bekleyen sayısını söyler (kimlik değil, yalnızca sayı).
-    insights_->setTabText(escapeTabIndex_, totalPending == 0
-                                               ? QStringLiteral("Kaçış teyitleri")
-                                               : QStringLiteral("Kaçış teyitleri (%1 bekliyor)").arg(totalPending));
-}
-
 void MainWindow::openEmployeeScreen()
 {
     const std::optional<Assumptions> assumptions = assumptions_.findByOrganization(identity_.organizationId);
@@ -1237,43 +852,6 @@ void MainWindow::openEmployeeScreen()
         statusBar()->showMessage(QStringLiteral("Çalışan ekranında %1 cevap verildi; rakamlar güncellendi.")
                                      .arg(dialog.answeredCount()));
     }
-}
-
-void MainWindow::showImpactTrend(int row)
-{
-    if (row < 0 || row >= static_cast<int>(interventions_.size())) {
-        impactTrendChart_->setTitle(QStringLiteral("Haftalık kayıp"));
-        impactTrendChart_->setSeries({}, 0.0, QString());
-        return;
-    }
-    const InterventionImpact& impact = interventions_[static_cast<std::size_t>(row)];
-    impactTrendChart_->setTitle(QStringLiteral("Haftalık kayıp: %1 (TL, güven ağırlıklı, tam haftalar)")
-                                    .arg(toQString(impact.issueTitle)));
-
-    constexpr double kMinutesPerWeek = 7.0 * 24.0 * 60.0;
-    std::vector<WeeklyTrendChart::Point> points;
-    for (const WeeklyLoss& week : impact.weekly) {
-        WeeklyTrendChart::Point point;
-        point.axisLabel = formatDate(week.weekStart).left(5);   // "09.11"
-        point.value = week.weightedLossTl;
-        point.afterEvent = !(week.weekStart < impact.appliedAt);
-        point.tooltip = QStringLiteral("Hafta %1 – %2\nKayıp: %3\nModüldeki deneme: %4\n%5")
-                            .arg(formatDate(week.weekStart),
-                                 formatDate(week.weekStart.plusMinutes(kMinutesPerWeek - 1.0)),
-                                 formatTl(week.weightedLossTl), QString::number(week.attempts),
-                                 point.afterEvent ? QStringLiteral("Düzeltmeden sonra")
-                                                  : QStringLiteral("Düzeltmeden önce"));
-        points.push_back(std::move(point));
-    }
-    // İşaretin yeri hafta cinsinden: ilk haftanın başından uygulama tarihine geçen süre / 7 gün.
-    const double eventPosition = impact.weekly.empty()
-        ? -1.0
-        : impact.weekly.front().weekStart.minutesUntil(impact.appliedAt) / kMinutesPerWeek;
-    QString eventLabel = QStringLiteral("Düzeltildi: ") + formatDate(impact.appliedAt);
-    if (impact.note) {
-        eventLabel += QStringLiteral(" — ") + toQString(*impact.note);
-    }
-    impactTrendChart_->setSeries(std::move(points), eventPosition, eventLabel);
 }
 
 void MainWindow::showError(const QString& title, const QString& message)
