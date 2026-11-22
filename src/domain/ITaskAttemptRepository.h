@@ -46,6 +46,12 @@ public:
     // Parametre const değil, çünkü kayıt sonrası id'ler nesneye yazılır.
     virtual void save(TaskAttempt& attempt) = 0;
 
+    // Tampon 8: KAYITLI bir denemeye sonradan olay ekler (ör. tespit edilen şüpheli kaçış).
+    // Başarılı olursa olaya id atanır. Deneme yoksa ya da olayın id'si zaten doluysa hata.
+    // Neden ayrı fonksiyon? save() denemeyi bir kez, olaylarıyla birlikte yazar; şüphe ise
+    // deneme kaydedildikten SONRA, diğer denemelere bakılarak tespit edilir.
+    virtual void addEvent(std::int64_t attemptId, UsageEvent& event) = 0;
+
     // id ile bulamazsa boş optional döner (hata değil: "yok" geçerli bir cevap).
     virtual std::optional<TaskAttempt> findById(std::int64_t id) const = 0;
 

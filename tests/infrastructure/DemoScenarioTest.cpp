@@ -289,6 +289,26 @@ TEST_F(DemoScenarioTest, OpenOrCreateSeedsOnceThenReusesExistingData)
     EXPECT_EQ(1, queryInt(fresh, "SELECT COUNT(*) FROM organization"));   // iki kez kurulmadı
 }
 
+TEST_F(DemoScenarioTest, SchemaFileVersionMatchesTheCode)
+{
+    // schema.sql sonundaki "PRAGMA user_version" ile kSchemaVersion aynı olmalı;
+    // biri değişip diğeri unutulursa panel her açılışta "şema eski" derdi.
+    EXPECT_EQ(kSchemaVersion, queryInt(*db_, "PRAGMA user_version"));
+}
+
+TEST_F(DemoScenarioTest, OutdatedDatabaseIsRejectedWithAClearMessage)
+{
+    // Tampon 8 öncesi bir dosyayı taklit et: şema var ama sürüm eski.
+    SqliteDatabase old = createSchemaDatabase();
+    old.execute("PRAGMA user_version = 1;");
+    try {
+        openOrCreateDemo(old, APPPULSE_SCHEMA_PATH);
+        FAIL() << "eski şema kabul edilmemeliydi";
+    } catch (const DatabaseError& e) {
+        EXPECT_NE(std::string::npos, std::string(e.what()).find("şeması eski"));
+    }
+}
+
 TEST_F(DemoScenarioTest, RecreateReplacesTheData)
 {
     SqliteDatabase fresh = createSchemaDatabase();

@@ -68,11 +68,12 @@ constexpr std::array<NameEntry<TaskOutcome>, 3> kTaskOutcomeNames{{
     {TaskOutcome::Terk,                 "TERK"},
 }};
 
-constexpr std::array<NameEntry<DataSource>, 4> kDataSourceNames{{
+constexpr std::array<NameEntry<DataSource>, 5> kDataSourceNames{{
     {DataSource::Otomatik,         "OTOMATIK"},
     {DataSource::CalisanBildirimi, "CALISAN_BILDIRIMI"},
     {DataSource::YoneticiTahmini,  "YONETICI_TAHMINI"},
     {DataSource::Dogrulanmis,      "DOGRULANMIS"},
+    {DataSource::SupheliKacis,     "SUPHELI_KACIS"},
 }};
 
 constexpr std::array<NameEntry<EventType>, 2> kEventTypeNames{{
@@ -105,6 +106,11 @@ constexpr std::array<NameEntry<IssueStatus>, 3> kIssueStatusNames{{
     {IssueStatus::Cozuldu,     "COZULDU"},
 }};
 
+constexpr std::array<NameEntry<EscapeAnswer>, 2> kEscapeAnswerNames{{
+    {EscapeAnswer::Evet,  "EVET"},
+    {EscapeAnswer::Hayir, "HAYIR"},
+}};
+
 } // namespace (anonim)
 
 // --- Dışa açık fonksiyonlar: her biri tek satır, işi tablo + şablon yapar ----
@@ -116,6 +122,7 @@ std::string_view toString(FrictionKind v)   { return nameOf(kFrictionKindNames, 
 std::string_view toString(BaselineMethod v) { return nameOf(kBaselineMethodNames, v, "BaselineMethod"); }
 std::string_view toString(RootCause v)      { return nameOf(kRootCauseNames, v, "RootCause"); }
 std::string_view toString(IssueStatus v)    { return nameOf(kIssueStatusNames, v, "IssueStatus"); }
+std::string_view toString(EscapeAnswer v)   { return nameOf(kEscapeAnswerNames, v, "EscapeAnswer"); }
 
 TaskOutcome    parseTaskOutcome(std::string_view t)    { return valueOf(kTaskOutcomeNames, t, "TaskOutcome"); }
 DataSource     parseDataSource(std::string_view t)     { return valueOf(kDataSourceNames, t, "DataSource"); }
@@ -124,5 +131,6 @@ FrictionKind   parseFrictionKind(std::string_view t)   { return valueOf(kFrictio
 BaselineMethod parseBaselineMethod(std::string_view t) { return valueOf(kBaselineMethodNames, t, "BaselineMethod"); }
 RootCause      parseRootCause(std::string_view t)      { return valueOf(kRootCauseNames, t, "RootCause"); }
 IssueStatus    parseIssueStatus(std::string_view t)    { return valueOf(kIssueStatusNames, t, "IssueStatus"); }
+EscapeAnswer   parseEscapeAnswer(std::string_view t)   { return valueOf(kEscapeAnswerNames, t, "EscapeAnswer"); }
 
 } // namespace apppulse::domain

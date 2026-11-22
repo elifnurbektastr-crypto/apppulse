@@ -65,7 +65,7 @@ TEST_F(SqliteAssumptionsRepositoryTest, SavingAgainUpdatesInsteadOfDuplicating)
     repository_.save(organizationId_, assumptions);   // UPSERT
 
     EXPECT_EQ(1, queryInt(db_, "SELECT COUNT(*) FROM assumption"));
-    EXPECT_EQ(4, queryInt(db_, "SELECT COUNT(*) FROM confidence_weight"));   // her kaynak bir satır
+    EXPECT_EQ(5, queryInt(db_, "SELECT COUNT(*) FROM confidence_weight"));   // her kaynak bir satır (+ şüpheli kaçış)
 
     const auto loaded = repository_.findByOrganization(organizationId_);
     ASSERT_TRUE(loaded.has_value());

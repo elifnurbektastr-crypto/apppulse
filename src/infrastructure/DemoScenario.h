@@ -52,6 +52,9 @@ inline const domain::DateTime kDemoAnalysisEnd = domain::DateTime(2026, 12, 1); 
 // Önce/sonra demosu: Sevkiyat modülündeki barkod hatası bu tarihte düzeltildi (Pazartesi).
 inline const domain::DateTime kDemoInterventionDate = domain::DateTime(2026, 11, 9);
 
+// data/schema.sql sonundaki "PRAGMA user_version" ile aynı olmalı (DemoScenarioTest denetler).
+inline constexpr std::int64_t kSchemaVersion = 2;
+
 // BOŞ bir veritabanına (şema yüklenmiş) demo verisini yazar.
 // Aynı veritabanına ikinci kez çağrılırsa kurum adı benzersiz olduğu için DatabaseError.
 DemoSummary seedDemoScenario(SqliteDatabase& database, unsigned seed = 42);

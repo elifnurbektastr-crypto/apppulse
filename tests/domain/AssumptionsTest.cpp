@@ -34,6 +34,7 @@ TEST(AssumptionsTest, DefaultConfidenceWeights)
     EXPECT_DOUBLE_EQ(0.6, a.confidenceWeight(DataSource::CalisanBildirimi));
     EXPECT_DOUBLE_EQ(0.5, a.confidenceWeight(DataSource::YoneticiTahmini));
     EXPECT_DOUBLE_EQ(1.0, a.confidenceWeight(DataSource::Dogrulanmis));
+    EXPECT_DOUBLE_EQ(0.3, a.confidenceWeight(DataSource::SupheliKacis));   // Tampon 8 (onaylı)
 }
 
 TEST(AssumptionsTest, MeasuredDataIsTrustedMoreThanReportedData)
@@ -44,6 +45,8 @@ TEST(AssumptionsTest, MeasuredDataIsTrustedMoreThanReportedData)
     EXPECT_GT(a.confidenceWeight(DataSource::Dogrulanmis), a.confidenceWeight(DataSource::Otomatik));
     EXPECT_GT(a.confidenceWeight(DataSource::Otomatik), a.confidenceWeight(DataSource::CalisanBildirimi));
     EXPECT_GT(a.confidenceWeight(DataSource::CalisanBildirimi), a.confidenceWeight(DataSource::YoneticiTahmini));
+    // Teyitsiz şüphe hepsinden az güvenilir: sistem yalnızca işaretten çıkarım yaptı.
+    EXPECT_GT(a.confidenceWeight(DataSource::YoneticiTahmini), a.confidenceWeight(DataSource::SupheliKacis));
 }
 
 // --- Geçerli değişiklikler -----------------------------------------------------

@@ -44,6 +44,9 @@ public:
     static constexpr double kDefaultWeightCalisanBildirimi = 0.6;
     static constexpr double kDefaultWeightYoneticiTahmini  = 0.5;
     static constexpr double kDefaultWeightDogrulanmis      = 1.0;
+    // Tampon 8 (onaylı): Teyitsiz şüpheli kaçış en düşük güvenle girer; çalışan bildiriminin
+    // (0,6) ve yönetici tahmininin (0,5) altında.
+    static constexpr double kDefaultWeightSupheliKacis     = 0.3;
 
     // Saatlik maliyet için varsayılan YOK: şirkete göre değişir ve uydurma bir
     // rakam bütün TL hesaplarını yanıltır. Bu yüzden oluştururken zorunlu.

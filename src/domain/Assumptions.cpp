@@ -21,6 +21,7 @@ Assumptions::Assumptions(double hourlyCost)
           {DataSource::CalisanBildirimi, kDefaultWeightCalisanBildirimi},
           {DataSource::YoneticiTahmini,  kDefaultWeightYoneticiTahmini},
           {DataSource::Dogrulanmis,      kDefaultWeightDogrulanmis},
+          {DataSource::SupheliKacis,     kDefaultWeightSupheliKacis},
       }
 {
     setHourlyCost(hourlyCost);   // Kural tek yerde: setter. Kurucu da ondan geçer.
@@ -30,7 +31,7 @@ double Assumptions::confidenceWeight(DataSource source) const
 {
     // .at(): Anahtar yoksa istisna fırlatır. [] operatörü ise const nesnede
     // kullanılamaz (eksik anahtarı ekleyerek haritayı değiştirirdi).
-    // Kurucu dört kaynağın hepsini doldurduğu için normalde hep bulunur.
+    // Kurucu beş kaynağın hepsini doldurduğu için normalde hep bulunur.
     return confidenceWeights_.at(source);
 }
 

@@ -50,6 +50,9 @@ add_library(apppulse_domain STATIC
     Intervention.h
     Intervention.cpp
     IInterventionRepository.h
+    EscapeCheck.h
+    EscapeCheck.cpp
+    IEscapeCheckRepository.h
 )
 
 # PUBLIC: Bu kütüphaneyi kullanan herkes (testler, ileride core ve ui) de

@@ -42,7 +42,13 @@ enum class DataSource {
     Otomatik,            // Sistem/simülatör kaydı (zaman damgası ölçümü).
     CalisanBildirimi,    // "Bu işi başka yolla mı yaptın?" sorusuna verilen cevap.
     YoneticiTahmini,     // Yöneticinin elle girdiği tahmin.
-    Dogrulanmis          // Teyit edilmiş veri.
+    Dogrulanmis,         // Teyit edilmiş veri.
+    // Tampon 8: Sistemin işaretlerden ÇIKARDIĞI, çalışana henüz sorulmamış kaçış
+    // (hata + terk ya da çok uzun süre). En düşük güvenle hesaba girer; çalışan
+    // "evet" derse CalisanBildirimi'ne dönüşür, "hayır" derse silinir.
+    // Neden ayrı bir kaynak? Mevcut ağırlık, senaryo (±delta) ve panel düzeneği
+    // kendiliğinden çalışır; "tahmin" ya da "bildirim" diye yanlış etiketlenmez.
+    SupheliKacis
 };
 
 // Tüm veri kaynakları; "her kaynak için ..." döngüleri için (örn. güven
@@ -50,9 +56,9 @@ enum class DataSource {
 // otomatik dolaşmanın standart yolu yok; listeyi elle tutuyoruz ve
 // EnumsTest bu listenin eksiksiz olduğunu denetliyor.
 // "inline constexpr": Başlıkta tanımlı sabit; her .cpp aynı tek nesneyi görür.
-inline constexpr std::array<DataSource, 4> kAllDataSources = {
+inline constexpr std::array<DataSource, 5> kAllDataSources = {
     DataSource::Otomatik, DataSource::CalisanBildirimi,
-    DataSource::YoneticiTahmini, DataSource::Dogrulanmis};
+    DataSource::YoneticiTahmini, DataSource::Dogrulanmis, DataSource::SupheliKacis};
 
 // Kullanım olayının alt türü (usage_event.event_type sütunu).
 // Her UsageEvent alt sınıfı kendi türünü type() ile bildirir; repository
@@ -96,6 +102,12 @@ enum class IssueStatus {
     Cozuldu
 };
 
+// Tampon 8: Çalışanın "Bu işi başka yolla mı yaptın?" sorusuna cevabı (escape_check.answer).
+enum class EscapeAnswer {
+    Evet,    // başka araçla yaptı -> kaçış teyit edildi
+    Hayir    // sistemde kaldı / bıraktı -> şüphe düştü
+};
+
 // --- Enum -> veritabanı metni ----------------------------------------------------
 // string_view döndürmek güvenli: gösterdiği metinler programın ömrü boyunca
 // yaşayan sabit literallerdir (kopya üretmez, bellek ayırmaz).
@@ -106,6 +118,7 @@ std::string_view toString(FrictionKind value);
 std::string_view toString(BaselineMethod value);
 std::string_view toString(RootCause value);
 std::string_view toString(IssueStatus value);
+std::string_view toString(EscapeAnswer value);
 
 // --- Veritabanı metni -> enum ----------------------------------------------------
 // Tanımsız metin gelirse DomainError fırlatır. Büyük/küçük harf duyarlıdır:
@@ -117,5 +130,6 @@ FrictionKind   parseFrictionKind(std::string_view text);
 BaselineMethod parseBaselineMethod(std::string_view text);
 RootCause      parseRootCause(std::string_view text);
 IssueStatus    parseIssueStatus(std::string_view text);
+EscapeAnswer   parseEscapeAnswer(std::string_view text);
 
 } // namespace apppulse::domain

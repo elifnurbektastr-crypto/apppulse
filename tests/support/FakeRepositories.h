@@ -10,6 +10,7 @@
 #include "domain/IIssueRepository.h"
 #include "domain/IStructureRepository.h"
 #include "domain/ITaskAttemptRepository.h"
+#include "domain/WorkaroundEvent.h"
 
 #include <algorithm>
 #include <functional>
@@ -32,6 +33,33 @@ public:
     {
     }
     void save(domain::TaskAttempt& /*attempt*/) override {}
+
+    // Tampon 8: Eklenen olaylar kaydedilir (testler neyin eklendiğine bakar); üretici
+    // fonksiyon değişmediği için sonraki findByModule bunları GÖSTERMEZ.
+    struct AddedEvent {
+        std::int64_t attemptId = 0;
+        domain::EventType type = domain::EventType::Workaround;
+        domain::DataSource source = domain::DataSource::Otomatik;
+        std::optional<std::int64_t> issueId;
+        domain::DateTime occurredAt = domain::DateTime(2000, 1, 1);
+        double minutes = 0.0;   // kaçışsa harcanan dakika
+    };
+    void addEvent(std::int64_t attemptId, domain::UsageEvent& event) override
+    {
+        AddedEvent added;
+        added.attemptId = attemptId;
+        added.type = event.type();
+        added.source = event.source();
+        added.issueId = event.issueId();
+        added.occurredAt = event.occurredAt();
+        if (event.type() == domain::EventType::Workaround) {
+            added.minutes = static_cast<const domain::WorkaroundEvent&>(event).minutesSpent();
+        }
+        added_.push_back(added);
+        event.setId(static_cast<std::int64_t>(1000 + added_.size()));
+    }
+    const std::vector<AddedEvent>& added() const { return added_; }
+
     std::optional<domain::TaskAttempt> findById(std::int64_t /*id*/) const override { return std::nullopt; }
     std::vector<domain::TaskAttempt> findByModule(std::int64_t moduleId) const override
     {
@@ -46,6 +74,7 @@ public:
 
 private:
     std::function<std::vector<domain::TaskAttempt>()> produce_;
+    std::vector<AddedEvent> added_;
 };
 
 // İş türü -> beklenen süre (test kontrolünde). Listede yoksa baseline yok.

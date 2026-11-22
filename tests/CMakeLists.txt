@@ -64,6 +64,7 @@ add_executable(apppulse_tests
     application/ImpactReportServiceTest.cpp
     application/ChartScaleTest.cpp
     application/CsvReportTest.cpp
+    infrastructure/SqliteEscapeCheckRepositoryTest.cpp
 )
 
 # Testlerin ortak yardımcıları için: #include "support/TestDatabase.h"

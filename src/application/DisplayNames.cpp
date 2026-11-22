@@ -22,6 +22,7 @@ std::string dataSourceName(DataSource source)
     case DataSource::CalisanBildirimi: return "Çalışan bildirimi";
     case DataSource::YoneticiTahmini:  return "Yönetici tahmini";
     case DataSource::Dogrulanmis:      return "Doğrulanmış";
+    case DataSource::SupheliKacis:     return "Şüpheli kaçış (teyitsiz)";
     }
     return "?";
 }

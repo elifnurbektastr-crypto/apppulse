@@ -29,6 +29,7 @@
 #include <QMainWindow>
 #include <QString>
 
+#include <array>
 #include <cstdint>
 #include <functional>
 #include <optional>
@@ -129,7 +130,8 @@ private:
     QDoubleSpinBox* hourlyCost_ = nullptr;
     QDoubleSpinBox* slownessThreshold_ = nullptr;
     QDoubleSpinBox* confidenceDelta_ = nullptr;
-    QDoubleSpinBox* weights_[4] = {nullptr, nullptr, nullptr, nullptr};   // kAllDataSources sırasında
+    // kAllDataSources sırasında; boyut listeden gelir (yeni kaynak eklenince kendiliğinden büyür).
+    std::array<QDoubleSpinBox*, domain::kAllDataSources.size()> weights_{};
 };
 
 } // namespace apppulse::ui

@@ -29,19 +29,31 @@ TEST(EnumsTest, DataSourceRoundTrip)
 {
     const std::vector<DataSource> all = {
         DataSource::Otomatik, DataSource::CalisanBildirimi,
-        DataSource::YoneticiTahmini, DataSource::Dogrulanmis};
+        DataSource::YoneticiTahmini, DataSource::Dogrulanmis, DataSource::SupheliKacis};
     for (DataSource value : all) {
         EXPECT_EQ(value, parseDataSource(toString(value)));
     }
+    EXPECT_EQ("SUPHELI_KACIS", toString(DataSource::SupheliKacis));   // şemadaki metin
 }
 
 TEST(EnumsTest, AllDataSourcesListIsComplete)
 {
     // Yeni bir kaynak enum'a eklenip bu listeye eklenmezse, güven katsayısı
     // hiç kaydedilmezdi. Liste, şemadaki CHECK listesiyle aynı sayıda olmalı.
-    EXPECT_EQ(4u, kAllDataSources.size());
+    EXPECT_EQ(5u, kAllDataSources.size());
     EXPECT_EQ(DataSource::Otomatik, kAllDataSources[0]);
     EXPECT_EQ(DataSource::Dogrulanmis, kAllDataSources[3]);
+    EXPECT_EQ(DataSource::SupheliKacis, kAllDataSources[4]);
+}
+
+TEST(EnumsTest, EscapeAnswerRoundTrip)
+{
+    for (EscapeAnswer value : {EscapeAnswer::Evet, EscapeAnswer::Hayir}) {
+        EXPECT_EQ(value, parseEscapeAnswer(toString(value)));
+    }
+    EXPECT_EQ("EVET", toString(EscapeAnswer::Evet));
+    EXPECT_EQ("HAYIR", toString(EscapeAnswer::Hayir));
+    EXPECT_THROW(parseEscapeAnswer("evet"), DomainError);
 }
 
 TEST(EnumsTest, AllRootCausesListIsComplete)

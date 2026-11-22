@@ -34,6 +34,7 @@ public:
     explicit SqliteTaskAttemptRepository(SqliteDatabase& database);
 
     void save(domain::TaskAttempt& attempt) override;
+    void addEvent(std::int64_t attemptId, domain::UsageEvent& event) override;
     std::optional<domain::TaskAttempt> findById(std::int64_t id) const override;
     std::vector<domain::TaskAttempt> findByModule(std::int64_t moduleId) const override;
 

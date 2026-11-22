@@ -87,7 +87,7 @@ CREATE TABLE usage_event (
     occurred_at     TEXT NOT NULL,
     data_source     TEXT NOT NULL CHECK (data_source IN
                         ('OTOMATIK', 'CALISAN_BILDIRIMI',
-                         'YONETICI_TAHMINI', 'DOGRULANMIS')),
+                         'YONETICI_TAHMINI', 'DOGRULANMIS', 'SUPHELI_KACIS')),
     -- FRICTION alanları
     friction_kind   TEXT CHECK (friction_kind IN
                         ('HATA', 'YAVASLIK', 'TEKRAR', 'TERK')),
@@ -139,12 +139,27 @@ CREATE TABLE confidence_weight (
     organization_id INTEGER NOT NULL REFERENCES organization(id),
     data_source     TEXT NOT NULL CHECK (data_source IN
                         ('OTOMATIK', 'CALISAN_BILDIRIMI',
-                         'YONETICI_TAHMINI', 'DOGRULANMIS')),
+                         'YONETICI_TAHMINI', 'DOGRULANMIS', 'SUPHELI_KACIS')),
     weight          REAL NOT NULL CHECK (weight BETWEEN 0 AND 1),
     PRIMARY KEY (organization_id, data_source)
+);
+
+-- Tampon 8: "Bu işi başka yolla mı yaptın?" sorusunun cevabı. Deneme başına en fazla
+-- bir cevap (PRIMARY KEY): aynı deneme tekrar sorulmaz. Cevabın etkisi usage_event'te
+-- (EVET: şüpheli olay CALISAN_BILDIRIMI olur; HAYIR: şüpheli olay silinir); bu tablo
+-- kimin ne zaman cevapladığının izini tutar.
+CREATE TABLE escape_check (
+    task_attempt_id INTEGER PRIMARY KEY REFERENCES task_attempt(id),
+    answer          TEXT NOT NULL CHECK (answer IN ('EVET', 'HAYIR')),
+    answered_at     TEXT NOT NULL
 );
 
 CREATE INDEX idx_usage_event_attempt  ON usage_event (task_attempt_id);
 CREATE INDEX idx_usage_event_time     ON usage_event (occurred_at);
 CREATE INDEX idx_usage_event_issue    ON usage_event (issue_id);
 CREATE INDEX idx_task_attempt_module  ON task_attempt (module_id, task_type, started_at);
+
+-- Şema sürümü (SQLite'ın dosya başlığındaki tamsayı). Uygulama açarken karşılaştırır:
+-- eski bir dosya sessizce yanlış çalışmasın, açık bir mesajla reddedilsin.
+-- 2: Tampon 8 (SUPHELI_KACIS kaynağı ve escape_check tablosu).
+PRAGMA user_version = 2;

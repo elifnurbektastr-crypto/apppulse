@@ -169,6 +169,21 @@ DemoSummary openOrCreateDemo(SqliteDatabase& database, const std::string& schema
         database.execute(sql.str());
     }
 
+    // Şema sürümü: Eski bir dosya (ör. Tampon 8 öncesi, escape_check tablosu yok) sessizce
+    // yanlış çalışmasın. Neden kendiliğinden güncellemiyoruz? Demo verisi için gereksiz
+    // karmaşıklık (migration); dosyayı silip yeniden oluşturmak her zaman güvenli.
+    const std::int64_t version = [&] {
+        SqliteStatement pragma(database, "PRAGMA user_version");
+        pragma.step();
+        return pragma.getInt64(0);
+    }();
+    if (version != kSchemaVersion) {
+        throw DatabaseError("Veritabanı şeması eski (sürüm " + std::to_string(version) + ", beklenen "
+                                + std::to_string(kSchemaVersion)
+                                + "). Demo veritabanı dosyasını silip programı yeniden açın.",
+                            -1);
+    }
+
     // Demo kurumu zaten var mı? Varsa yeniden kurmadan özetini çıkar.
     SqliteStructureRepository structure(database);
     for (const Organization& organization : structure.findAllOrganizations()) {
@@ -199,8 +214,9 @@ DemoSummary openOrCreateDemo(SqliteDatabase& database, const std::string& schema
 DemoSummary recreateDemo(SqliteDatabase& database, unsigned seed)
 {
     // Yabancı anahtarlar yüzünden sıra önemli: önce "çocuk" tablolar, sonra "ebeveynler".
-    // (intervention, issue'dan önce silinmeli: yabancı anahtar.)
+    // (intervention, issue'dan önce silinmeli: yabancı anahtar. escape_check de task_attempt'ten önce.)
     database.execute(
+        "DELETE FROM escape_check;"
         "DELETE FROM usage_event;"
         "DELETE FROM intervention;"
         "DELETE FROM task_attempt;"

@@ -70,8 +70,8 @@ TEST(SqliteDatabaseTest, ProjectSchemaLoads)
     ASSERT_NO_THROW(db.execute(readTextFile(APPPULSE_SCHEMA_PATH)));
 
     // organization, application, module, task_attempt, task_baseline, issue,
-    // usage_event, intervention, assumption, confidence_weight
-    EXPECT_EQ(10, queryInt(db, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table'"));
+    // usage_event, intervention, assumption, confidence_weight, escape_check (Tampon 8)
+    EXPECT_EQ(11, queryInt(db, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table'"));
 }
 
 TEST(SqliteDatabaseTest, SchemaCheckConstraintsMatchDomainRules)

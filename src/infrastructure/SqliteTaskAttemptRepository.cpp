@@ -189,6 +189,30 @@ void SqliteTaskAttemptRepository::save(TaskAttempt& attempt)
     }
 }
 
+void SqliteTaskAttemptRepository::addEvent(std::int64_t attemptId, UsageEvent& event)
+{
+    if (event.id().has_value()) {
+        throw DomainError("Olay zaten kaydedilmiş (id: " + std::to_string(*event.id()) + ")");
+    }
+    // Deneme yoksa yabancı anahtar (PRAGMA foreign_keys = ON) INSERT'i reddeder;
+    // DatabaseError yerine anlaşılır bir mesaj için önce kendimiz bakıyoruz.
+    {
+        SqliteStatement exists(database_, "SELECT COUNT(*) FROM task_attempt WHERE id = ?");
+        exists.bind(1, attemptId);
+        exists.step();
+        if (exists.getInt64(0) == 0) {
+            throw DomainError("Olay eklenecek deneme bulunamadı (id: " + std::to_string(attemptId) + ")");
+        }
+    }
+    SqliteStatement insert(database_,
+        "INSERT INTO usage_event (task_attempt_id, issue_id, event_type, occurred_at, data_source,"
+        "                         friction_kind, severity, retry_count, alt_tool, minutes_spent) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+    bindEvent(insert, attemptId, event);
+    insert.step();
+    event.setId(database_.lastInsertRowId());   // tek INSERT: transaction gerekmez
+}
+
 std::optional<TaskAttempt> SqliteTaskAttemptRepository::findById(std::int64_t id) const
 {
     std::vector<TaskAttempt> found = load("ta.id = ?", id);
