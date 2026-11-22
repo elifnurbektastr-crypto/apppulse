@@ -28,9 +28,10 @@ bırakıp başka araca (Excel vb.) kaçtığını görünür yapar ve **hangi d�
 | Tampon — CSV | Öncelik listesini Türkçe Excel uyumlu CSV'ye aktarma (bilgi bloğu, formül koruması) | ✅ Tamam |
 | Tampon — kaçış teyidi | Şüpheli kaçış tespiti, "Bu işi başka yolla mı yaptın?" cevabı, düşük güvenle hesaba katma | ✅ Tamam |
 | Tampon — karşılaştırmalı kontrol | Atanan kaybın hatalı/hatasız medyan farkıyla bağımsız kontrolü (Bölüm 7.3) | ✅ Tamam |
-| Tampon — kalanlar | Ekranda geri bildirim, sunum anlatısı ve provası | ⏳ Sırada |
+| Tampon — geri bildirim | Kaydetmede "önce → sonra" mesajı, kaydedilmemiş değişiklik uyarısı, sıralama oku, eylem mesajları | ✅ Tamam |
+| Tampon — kalanlar | Sunum anlatısı ve provası | ⏳ Sırada |
 
-339 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
+344 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
 
 **Demonun ana mesajları:**
 1. **En pahalı sorun en öncelikli olan değildir.** Demo verisinde "Stok kaydında zaman aşımı" yıllık kaybı en yüksek
@@ -92,7 +93,9 @@ ctest --test-dir build -C Debug --output-on-failure
 | **Konsol demosu** | `build\src\demo\Debug\apppulse_demo.exe [veritabani] [tohum]` | Demo verisini baştan kurar, modül raporlarını ve şirket geneli öncelik listesini yazdırır. Türkçe karakterler için önce `chcp 65001`. |
 
 Panelde denenebilecekler:
-- **Varsayımları değiştir:** Saatlik maliyeti 300'den 450'ye çıkar → "Kaydet ve yeniden hesapla" → tüm TL'ler 1,5 katına çıkar.
+- **Varsayımları değiştir:** Saatlik maliyeti 300'den 450'ye çıkar → kaydetmeden önce turuncu "Kaydedilmemiş
+  değişiklik var" uyarısı çıkar → "Kaydet ve yeniden hesapla" → tüm TL'ler 1,5 katına çıkar ve durum çubuğu ne
+  değiştiğini yazar ("saatlik maliyet 300 → 450 TL/saat. Yıllık kayıp … → …"). Değişiklik yoksa "Değişiklik yok" der.
 - **Senaryo aralığını genişlet:** "Güven payı (senaryo)" 0,10 → 0,20 → kaydet. Kayıp ve net fayda aralıkları genişler,
   beklenen değerler değişmez; bazı sorunların sağlamlık etiketi değişebilir.
 - **Kök nedeni değiştir:** "Stok kaydında zaman aşımı" satırında Teknik hata → Eğitim eksiği. Önerilen aksiyon

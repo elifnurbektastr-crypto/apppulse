@@ -96,6 +96,12 @@ private:
     void showEscapeSummary(const std::vector<std::int64_t>& moduleIds);   // kimliksiz toplu kaçış özeti
     void openEmployeeScreen();                                            // Dosya menüsü: çalışan ekranı (simülasyon)
 
+    // Tampon 10: Geri bildirim. Formdaki değerler kayıtlı olanlardan farklı mı? (uyarıyı gösterir/gizler)
+    void updateUnsavedState();
+    // Formdaki değerlerden kurulmuş varsayımlar (kayıtlı olanın üzerine). Varsayım yoksa boş.
+    std::optional<domain::Assumptions> formAssumptions() const;
+    void updateSortIndicator();   // öncelik tablosunda sıralanan sütunun başlığında ok
+
     void showError(const QString& title, const QString& message);
 
     const application::DashboardService& dashboard_;
@@ -137,6 +143,10 @@ private:
     // Tampon 8: "Kaçış teyitleri" sekmesi. Onaylı tasarım: yönetici KİMLİK GÖRMEZ; bu
     // pencere yalnızca toplu özeti (EscapeSummary) alır. Kimlikli sorular yalnızca çalışan
     // ekranında (EmployeeEscapeDialog) ve yalnızca o çalışan için gösterilir.
+    // Tampon 10: Kaydedilmemiş değişiklik uyarısı (kaydet düğmesinin üstünde).
+    QLabel* unsavedLabel_ = nullptr;
+    QPushButton* saveButton_ = nullptr;
+
     QTabWidget* insights_ = nullptr;
     int escapeTabIndex_ = -1;
     QTableWidget* escapeSummaryTable_ = nullptr;

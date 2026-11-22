@@ -1,7 +1,9 @@
 #include "ui/MainWindow.h"
 
+#include "application/AssumptionChanges.h"
 #include "application/CsvReport.h"
 #include "application/DisplayNames.h"
+#include "application/RootCauseAdvisor.h"
 #include "application/InvestmentLeakage.h"
 #include "application/IssueClassification.h"
 #include "ui/DivergingRangeChart.h"
@@ -16,6 +18,7 @@
 #include <QComboBox>
 #include <QFont>
 #include <QDateTime>
+#include <QTime>
 #include <QDir>
 #include <QDoubleSpinBox>
 #include <QFileDialog>
@@ -388,8 +391,15 @@ void MainWindow::buildUi()
     }
     form->addRow(new QLabel(QStringLiteral("<b>Güven katsayıları</b> (0–1)")));
     form->addRow(weightsGrid);
-    auto* saveButton = new QPushButton(QStringLiteral("Kaydet ve yeniden hesapla"));
-    form->addRow(saveButton);
+    // Tampon 10 (karar 2): Değer değişti ama kaydedilmedi -> rakamlar ESKİ varsayımlarla.
+    // Bunu söyleyen bir şey olmazsa kullanıcı "değiştirdim ama hiçbir şey olmadı" sanar.
+    unsavedLabel_ = new QLabel(QStringLiteral("● Kaydedilmemiş değişiklik var: rakamlar henüz eski varsayımlarla."));
+    unsavedLabel_->setWordWrap(true);
+    unsavedLabel_->setStyleSheet("color: #b45309; font-weight: bold;");   // koyu turuncu: dikkat (metin + simge)
+    unsavedLabel_->setVisible(false);
+    form->addRow(unsavedLabel_);
+    saveButton_ = new QPushButton(QStringLiteral("Kaydet ve yeniden hesapla"));
+    form->addRow(saveButton_);
     bottom->addWidget(assumptionsBox, 1);
 
     root->addLayout(bottom, 2);
@@ -398,9 +408,95 @@ void MainWindow::buildUi()
     // --- Sinyal/slot bağlantıları -------------------------------------------
     // connect(gönderen, sinyal, alıcı, işlev): "Bu olay olunca şunu çalıştır."
     // Lambda kullanıyoruz; this'i yakalıyor. Pencere yok olunca bağlantı da kopar.
-    connect(saveButton, &QPushButton::clicked, this, [this] { saveAssumptions(); });
-    connect(moduleFilter_, &QComboBox::currentIndexChanged, this, [this](int) { refresh(); });
-    connect(sortOrder_, &QComboBox::currentIndexChanged, this, [this](int) { refresh(); });
+    connect(saveButton_, &QPushButton::clicked, this, [this] { saveAssumptions(); });
+
+    // Tampon 10 (karar 4): Her eylemin kendi mesajı. Mesaj refresh'ten SONRA yazılır: refresh
+    // durum çubuğuna "Hesaplandı …" yazar; eylem mesajı onun üzerine gelir, ezilmez.
+    connect(moduleFilter_, &QComboBox::currentIndexChanged, this, [this](int) {
+        refresh();
+        const std::size_t count = lastView_ ? lastView_->priorities.size() : 0;
+        statusBar()->showMessage(QStringLiteral("Filtre: %1 (%2 sorun). Göstergeler ve sızıntı bu seçime göre.")
+                                     .arg(moduleFilter_->currentText())
+                                     .arg(count));
+    });
+    connect(sortOrder_, &QComboBox::currentIndexChanged, this, [this](int) {
+        refresh();
+        const auto order = static_cast<PriorityOrder>(sortOrder_->currentData().toInt());
+        statusBar()->showMessage(order == PriorityOrder::Payback
+            ? QStringLiteral("Sıralandı: geri ödeme süresine göre (en hızlı geri ödenen üstte). "
+                             "\"ÖNERİLİR\" etiketleri değişmez.")
+            : QStringLiteral("Sıralandı: ilk yıl net faydaya göre (en yüksek üstte). "
+                             "\"ÖNERİLİR\" etiketleri değişmez."));
+    });
+
+    // Kaydedilmemiş değişiklik: formdaki her alan değişince denetlenir.
+    for (QDoubleSpinBox* box : {hourlyCost_, slownessThreshold_, confidenceDelta_}) {
+        connect(box, &QDoubleSpinBox::valueChanged, this, [this](double) { updateUnsavedState(); });
+    }
+    for (QDoubleSpinBox* box : weights_) {
+        connect(box, &QDoubleSpinBox::valueChanged, this, [this](double) { updateUnsavedState(); });
+    }
+    connect(investment_, &QLineEdit::textChanged, this, [this](const QString&) { updateUnsavedState(); });
+
+    // Tampon 10 (karar 3): Sıralanan sütunun başlığında ok (updateSortIndicator). Başlığa
+    // tıklamak sıralamayı DEĞİŞTİRMEZ (sıralamayı "Sırala" kutusu yapar); tıklama kapalı.
+    priorityTable_->horizontalHeader()->setSectionsClickable(false);
+}
+
+void MainWindow::updateSortIndicator()
+{
+    // Neden Qt'nin kendi sıralama işareti (setSortIndicator) değil? O, ok için BÜTÜN sütun
+    // başlıklarında yer ayırıyor; tablo genişleyip sağdaki sütunlar ekrandan taşıyordu.
+    // Ok yalnızca sıralanan sütunun başlık metnine eklenir.
+    const auto order = static_cast<PriorityOrder>(sortOrder_->currentData().toInt());
+    const bool byPayback = order == PriorityOrder::Payback;
+    // Net fayda büyükten küçüğe (▼), geri ödeme kısadan uzuna (▲).
+    priorityTable_->horizontalHeaderItem(ColNetBenefit)
+        ->setText(byPayback ? QStringLiteral("Net fayda") : QStringLiteral("Net fayda ▼"));
+    priorityTable_->horizontalHeaderItem(ColPayback)
+        ->setText(byPayback ? QStringLiteral("Geri ödeme ▲") : QStringLiteral("Geri ödeme"));
+}
+
+std::optional<Assumptions> MainWindow::formAssumptions() const
+{
+    std::optional<Assumptions> stored = assumptions_.findByOrganization(identity_.organizationId);
+    if (!stored.has_value()) {
+        return std::nullopt;
+    }
+    try {
+        // Kutuların aralıkları Assumptions kurallarıyla aynı; yine de kural setter'da denetlenir.
+        stored->setHourlyCost(hourlyCost_->value());
+        stored->setSlownessThreshold(slownessThreshold_->value());
+        stored->setConfidenceDelta(confidenceDelta_->value());
+        for (std::size_t i = 0; i < kAllDataSources.size(); ++i) {
+            stored->setConfidenceWeight(kAllDataSources[i], weights_[i]->value());
+        }
+    } catch (const std::exception&) {
+        return std::nullopt;
+    }
+    return stored;
+}
+
+void MainWindow::updateUnsavedState()
+{
+    if (unsavedLabel_ == nullptr || saveButton_ == nullptr) {
+        return;   // kurulum sırasında (form henüz tamamlanmadı)
+    }
+    const std::optional<Assumptions> stored = assumptions_.findByOrganization(identity_.organizationId);
+    const std::optional<Assumptions> form = formAssumptions();
+    const std::optional<Application> application = structure_.findApplication(identity_.applicationId);
+    const std::optional<double> storedInvestment = application ? application->investmentCost() : std::nullopt;
+    bool investmentOk = false;
+    const std::optional<double> formInvestment = parseAmount(investment_->text(), investmentOk);
+
+    bool unsaved = !investmentOk;   // sayı olmayan metin de kaydedilmemiş (ve geçersiz) bir değişikliktir
+    if (stored && form && investmentOk) {
+        unsaved = !describeAssumptionChanges(*stored, *form, storedInvestment, formInvestment).empty();
+    }
+    unsavedLabel_->setVisible(unsaved);
+    QFont font = saveButton_->font();
+    font.setBold(unsaved);
+    saveButton_->setFont(font);
 }
 
 void MainWindow::buildMenu()
@@ -450,6 +546,7 @@ void MainWindow::loadAssumptionsForm()
     for (std::size_t i = 0; i < kAllDataSources.size(); ++i) {
         weights_[i]->setValue(stored->confidenceWeight(kAllDataSources[i]));
     }
+    updateUnsavedState();   // form kayıtlı değerlerle dolduruldu: uyarı yok
 }
 
 void MainWindow::refresh()
@@ -591,6 +688,7 @@ void MainWindow::refresh()
         robustness->setFont(robustnessFont);
     }
     // Tüm sütunlar içeriğine göre (sorun adı kesilmesin); kalan boşluğu son sütun alsın.
+    updateSortIndicator();   // Tampon 10: hangi sütuna göre sıralı olduğu görünsün (genişlikten önce)
     priorityTable_->resizeColumnsToContents();
     priorityTable_->horizontalHeader()->setStretchLastSection(true);
 
@@ -776,6 +874,14 @@ void MainWindow::saveAssumptions()
                   QStringLiteral("Bir tutar girin (örn. 2.500.000) ya da \"bilinmiyor\" için boş bırakın."));
         return;
     }
+    // Tampon 10 (karar 1): "önce → sonra" mesajı için kayıttan ÖNCEKİ durum.
+    const std::optional<Assumptions> previous = assumptions_.findByOrganization(identity_.organizationId);
+    const std::optional<Application> previousApplication = structure_.findApplication(identity_.applicationId);
+    const std::optional<double> previousInvestment =
+        previousApplication ? previousApplication->investmentCost() : std::nullopt;
+    const std::optional<double> previousLoss =
+        lastView_ ? std::optional<double>(lastView_->annualizedWeightedLossTl) : std::nullopt;
+    std::vector<std::string> changes;
     try {
         Assumptions updated = assumptions_.findByOrganization(identity_.organizationId)
                                   .value_or(Assumptions(hourlyCost_->value()));
@@ -785,6 +891,9 @@ void MainWindow::saveAssumptions()
         for (std::size_t i = 0; i < kAllDataSources.size(); ++i) {
             updated.setConfidenceWeight(kAllDataSources[i], weights_[i]->value());
         }
+        if (previous) {
+            changes = describeAssumptionChanges(*previous, updated, previousInvestment, investment);
+        }
         assumptions_.save(identity_.organizationId, updated);
         updateInvestmentCost(structure_, identity_.applicationId, investment);   // İş birimi 5
     } catch (const std::exception& e) {
@@ -792,6 +901,22 @@ void MainWindow::saveAssumptions()
         return;
     }
     refresh();
+    updateUnsavedState();   // kaydedildi: uyarı kalkar
+
+    const QString time = QTime::currentTime().toString(QStringLiteral("HH:mm"));
+    if (previous && changes.empty()) {
+        statusBar()->showMessage(QStringLiteral("Değişiklik yok (%1): varsayımlar zaten bu değerlerde.").arg(time));
+        return;
+    }
+    QString message = QStringLiteral("Kaydedildi (%1): ").arg(time);
+    for (std::size_t i = 0; i < changes.size(); ++i) {
+        message += (i > 0 ? QStringLiteral("; ") : QString()) + toQString(changes[i]);
+    }
+    if (previousLoss && lastView_) {
+        message += QStringLiteral(". Yıllık kayıp %1 → %2.")
+                       .arg(formatTl(*previousLoss), formatTl(lastView_->annualizedWeightedLossTl));
+    }
+    statusBar()->showMessage(message);
 }
 
 void MainWindow::regenerateDemo()
@@ -819,17 +944,36 @@ void MainWindow::regenerateDemo()
 
 void MainWindow::changeRootCause(std::int64_t issueId, RootCause cause)
 {
+    // Tampon 10 (karar 4): Mesaj için değişiklikten ÖNCEKİ ad ve kök neden.
+    const std::optional<Issue> before = issues_.findById(issueId);
+    bool changed = false;
     try {
         reclassifyIssue(issues_, issueId, cause);   // iş işlemi application katmanında
+        changed = before.has_value() && before->rootCause() != cause;
     } catch (const std::exception& e) {
         showError(QStringLiteral("Kök neden kaydedilemedi"), QString::fromUtf8(e.what()));
+    }
+    QString message;
+    if (changed) {
+        message = QStringLiteral("%1: %2 → %3. Önerilen aksiyon artık \"%4\"; öncelik değişmedi "
+                                 "(kök neden aksiyonu belirler, sırayı değil).")
+                      .arg(toQString(before->title()), rootCauseLabel(before->rootCause()), rootCauseLabel(cause),
+                           toQString(recommendActionFor(cause).title));
     }
     // DİKKAT: refresh() burada DOĞRUDAN çağrılmaz. Bu fonksiyon, tablodaki seçim
     // kutusunun "değişti" sinyalinin içinden çalışıyor; refresh() tabloyu yeniden
     // kurarken o kutuyu SİLER. Sinyali işlenmekte olan bir nesneyi silmek
     // tanımsız davranıştır (çökme). QueuedConnection: "Bu işi olay kuyruğuna koy,
     // mevcut sinyal tamamen bittikten sonra çalıştır."
-    QMetaObject::invokeMethod(this, [this] { refresh(); }, Qt::QueuedConnection);
+    QMetaObject::invokeMethod(
+        this,
+        [this, message] {
+            refresh();
+            if (!message.isEmpty()) {
+                statusBar()->showMessage(message);   // refresh'ten SONRA: ezilmesin
+            }
+        },
+        Qt::QueuedConnection);
 }
 
 void MainWindow::exportPriorityCsv()
