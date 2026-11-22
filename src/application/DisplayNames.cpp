@@ -45,6 +45,7 @@ std::string consistencyName(Consistency consistency)
     case Consistency::AssignmentHigh:   return "Atama yüksek olabilir";
     case Consistency::AssignmentLow:    return "Atama düşük olabilir";
     case Consistency::InsufficientData: return "Yetersiz veri";
+    case Consistency::Inseparable:      return "Belirsiz (birlikte görülüyor)";
     }
     return "?";
 }

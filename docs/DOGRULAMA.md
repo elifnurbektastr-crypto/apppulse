@@ -24,8 +24,10 @@
 | **S0** Temel | Kod doğru mu? | 64.153 / 38.926 TL/yıl | 65.276 / 38.787 TL/yıl | **+%2 / %0** | Tutarlı (1,00 / 1,02) | — (hata yok) |
 | **S1** Zor iş yanlılığı | Hata ile işin zorluğu karışıyor mu? | 33.425 TL/yıl | 66.096 TL/yıl | **+%98** | **Tutarlı** (0,88) | **Hayır** |
 | **S1b** Aynısı + iş büyüklüğü (düzeltme) | Büyüklük toplanırsa şişme azalır mı? | 36.892 TL/yıl | 49.748 TL/yıl | **+%35** | Tutarlı (1,06) | Kalan yanlılığı görmez |
-| **S2** A sorunu | Eşit bölme | 50.639 TL/yıl | 30.953 TL/yıl | **−%39** | Atama düşük olabilir (0,60) | Sorunu sezer |
-| **S2** B sorunu (etkisiz) | Eşit bölme | **0 TL** | **20.537 TL/yıl** | hiç olmayan kayıp | Atama düşük olabilir (0,45) | **Yanıltıcı** (yön yanlış) |
+| **S2** A sorunu — önce | Eşit bölme | 50.639 TL/yıl | 30.953 TL/yıl | **−%39** | Atama düşük olabilir (0,60) | Sorunu sezer |
+| **S2** B sorunu (etkisiz) — önce | Eşit bölme | **0 TL** | **20.537 TL/yıl** | hiç olmayan kayıp | Atama düşük olabilir (0,45) | **Yanıltıcı** (yön yanlış) |
+| **S2** A sorunu — düzeltme sonrası | Tek başına etkiye göre bölme | 50.639 TL/yıl | 51.489 TL/yıl | **+%2** | Tutarlı (1,01) | — |
+| **S2** B sorunu — düzeltme sonrası | Tek başına etkiye göre bölme | **0 TL** | **0 TL** | — | (kaybı yok, raporda yer almaz) | — |
 | **S3** Hafif yavaşlatma | Yavaşlık eşiği (1,33) | 33.169 TL/yıl | 6.530 TL/yıl | **−%80** | **Atama düşük olabilir** (0,21) | **Evet** |
 | **S4** Mevsimsellik | Bir aydan yıllıklandırma | 61.693 TL/yıl | 115.126 TL/yıl | **+%87** | Tutarlı (1,00) | Hayır (atama hatası değil) |
 
@@ -69,6 +71,13 @@ yanlıştır: B'nin gerçek kaybı 0, atanan değil. Sebep, B'nin hatalı deneme
 **Ne yapılabilir?** Yalnızca B'nin görüldüğü (A'sız) denemelerle ayrı bir karşılaştırma yapılabilir; ya da kayıp,
 olay sayısına göre değil, her sorunun tek başına görüldüğü denemelerdeki etkisine göre bölünebilir (regresyon benzeri).
 
+**Düzeltildi (Tampon 13):** Kayıp artık her sorunun **tek başına** görüldüğü denemelerdeki ortalama kayba göre
+paylaştırılıyor (`docs/VARSAYIMLAR.md` Bölüm 5). B tek başına görüldüğü denemelerde (%5) yavaşlatmadığı için pay
+almıyor: **A −%39 → +%2, B 20.537 TL → 0 TL**; kayıp sırası gerçekle aynı. Bu, S2 verisinde A ve B'nin bazen **ayrı**
+görülmesi sayesinde mümkün. İkisi **hep** birlikte görülseydi (ör. `data/elle_test.sql` B bölümü) hiçbir yöntem
+ayıramazdı; o zaman sistem kaybı eşit böler ama satırı **"Kayıp ayrıştırılamadı (birlikte görülüyor)"** diye işaretler,
+karşılaştırmalı kontrol de "Belirsiz" der. Yani düzeltme her durumu çözmez, çözemediği durumu **görünür** yapar.
+
 ### S3 — Hafif yavaşlatma: kontrolün asıl değeri
 Hata işi yalnızca %20 uzatır (20 dk → 24 dk). Yavaşlık eşiği 1,33 olduğu için çoğu hatalı deneme "yavaş değil"
 sayılır ve ölçülen kaybı 0 olur. AppPulse kaybın **%80'ini kaçırır**.
@@ -96,9 +105,9 @@ beklenen deneme sayısı).
 |---|---|
 | **Doğru çalışıyor** | Hesap zinciri, varsayımları sağlandığında gerçeği buluyor (S0). |
 | **Kontrolün yakaladığı** | Eşiğin altında kalan hafif, yaygın yavaşlama (S3). |
-| **Kontrolün sezdiği ama yanlış yorumladığı** | Birlikte görülen sorunlar (S2). |
+| **Kontrolün sezdiği ama yanlış yorumladığı** | Birlikte görülen sorunlar (S2, düzeltmeden önce). |
 | **Kontrolün göremediği** | Gizli zorluk / seçim yanlılığı (S1); mevsimsellik (S4). |
-| **Düzeltilen** | S1: iş büyüklüğü toplanınca şişme +%98 → +%35 (S1b; kısmi, veri gerektirir). |
+| **Düzeltilen** | S1: iş büyüklüğü toplanınca şişme +%98 → +%35 (S1b; kısmi, veri gerektirir). S2: tek başına etkiye göre bölme, A −%39 → +%2, B 20.537 TL → 0 (hep birlikte görülenler ayrılamaz, uyarıyla gösterilir). |
 
 Bu deney değerlendirmedeki eleştirilerin üçünü (seçim yanlılığı, eşik, yıllıklandırma) **ölçerek** doğruluyor ve
 karşılaştırmalı kontrolün neyi yapıp neyi yapamadığını gösteriyor. AppPulse'un rakamları bir **karar destek

@@ -61,10 +61,14 @@ INSERT INTO usage_event (task_attempt_id, issue_id, event_type, occurred_at, dat
 -- A'yı çalıştırıp sonucu not ettikten sonra aşağıdaki yorum işaretlerini (--)
 -- kaldırıp yalnızca bu bölümü çalıştır. Etkisiz bir "Uyarı penceresi" sorunu,
 -- aynı 4 hatalı denemede birer olay daha üretiyor; süreler DEĞİŞMİYOR.
--- Gerçek: B'nin kaybı 0. Eşit bölme kuralı ise 60 dk'yı ikiye böler:
---   A: 30 dk -> 1.642,50 TL/yıl,  B: 30 dk -> 1.642,50 TL/yıl  (B'ye haksız kayıp)
--- Daha da kötüsü: B'nin çözümü ucuz (500 TL) olduğu için etkisiz B "ÖNERİLİR"
--- (net +321,25 TL) olur, gerçek sorun A ise "önerilmez" (net -178,75 TL) düşer.
+-- Gerçek: B'nin kaybı 0. Ama bu veride A ile B HEP birlikte görülüyor: Hiçbirinin
+-- tek başına etkisi ölçülemez, hangisinin suçlu olduğunu hiçbir yöntem ayıramaz.
+-- AppPulse (S2 düzeltmesinden sonra) bu durumda 60 dk'yı ikiye böler:
+--   A: 30 dk -> 1.642,50 TL/yıl,  B: 30 dk -> 1.642,50 TL/yıl
+-- B'nin çözümü ucuz (500 TL) olduğu için B "ÖNERİLİR (?)" (net +321,25 TL), A
+-- "önerilmez (?)" (net -178,75 TL) görünür; iki satırda da "Kayıp ayrıştırılamadı
+-- (birlikte görülüyor)" uyarısı ve karşılaştırmalı kontrolde "Belirsiz" çıkar.
+-- B'nin tek başına görüldüğü en az 5 deneme eklenseydi kayıp A'ya giderdi.
 -- Not: 10 denemede karşılaştırmalı kontrol "Yetersiz veri" der; bu beklenen davranış.
 --
 -- INSERT INTO issue (id, module_id, title, category, root_cause, solution_cost,

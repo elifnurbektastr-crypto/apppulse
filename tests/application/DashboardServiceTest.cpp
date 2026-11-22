@@ -341,3 +341,19 @@ TEST(DashboardServiceTest, ListsModulesOfTheApplication)
     EXPECT_EQ("Stok", modules[0].name());
     EXPECT_TRUE(f.dashboard.modules(99).empty());
 }
+
+// --- Tampon 13b: satır uyarıları (panel ve CSV aynı metni kullanır) -----------------------------
+
+TEST(DashboardServiceTest, RowWarningsCombineMissingCostAndUnseparatedLoss)
+{
+    DashboardRow row;
+    EXPECT_TRUE(rowWarnings(row).empty());
+    EXPECT_EQ("", rowWarningText(row));
+
+    row.lossUnseparated = true;
+    EXPECT_EQ("Kayıp ayrıştırılamadı (birlikte görülüyor)", rowWarningText(row));
+
+    row.item.solutionCostMissing = true;
+    ASSERT_EQ(2u, rowWarnings(row).size());
+    EXPECT_EQ("Maliyet girilmemiş olabilir; Kayıp ayrıştırılamadı (birlikte görülüyor)", rowWarningText(row));
+}

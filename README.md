@@ -30,8 +30,10 @@ bırakıp başka araca (Excel vb.) kaçtığını görünür yapar ve **hangi d�
 | Tampon — karşılaştırmalı kontrol | Atanan kaybın hatalı/hatasız medyan farkıyla bağımsız kontrolü (Bölüm 7.3) | ✅ Tamam |
 | Tampon — geri bildirim | Kaydetmede "önce → sonra" mesajı, kaydedilmemiş değişiklik uyarısı, sıralama oku, eylem mesajları | ✅ Tamam |
 | Tampon — doğrulama | Gerçek kaybı bilinen 5 senaryoyla yöntemin sınanması (`docs/DOGRULAMA.md`) | ✅ Tamam |
+| Düzeltme — S1 | Beklenen süre iş büyüklüğüne göre; karşılaştırmalı kontrol büyüklük gruplarında | ✅ Tamam (kısmi) |
+| Düzeltme — S2 | Birlikte görülen sorunlarda kayıp tek başına etkiye göre; ayrılamayanlar "ayrıştırılamadı" uyarısıyla | ✅ Tamam |
 
-361 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
+376 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
 
 **Demonun ana mesajları:**
 1. **En pahalı sorun en öncelikli olan değildir.** Demo verisinde "Stok kaydında zaman aşımı" yıllık kaybı en yüksek
@@ -105,6 +107,10 @@ Panelde denenebilecekler:
   yerini gösterir (en pahalı sorun 3. sırada). "Karşılaştırmalı kontrol" sütunu atamanın bağımsız kontrolüdür: hatalı ve
   hatasız denemelerin medyan farkı atanan kayıpla tutarlı mı? Üzerine gelince medyanlar ve deneme sayıları görünür.
   Demoda dördü de "tutarlı" (oran 0,98 – 1,09). Kurallar: `docs/VARSAYIMLAR.md` Bölüm 17.
+- **Birlikte görülen sorunlar (S2 düzeltmesi):** Bir denemede iki sorun varsa kayıp, her sorunun tek başına görüldüğü
+  denemelerdeki etkisine göre paylaştırılır. Yeterli tek başına deneme yoksa satır "Uyarı" sütununda **"Kayıp
+  ayrıştırılamadı (birlikte görülüyor)"**, durumda **"(?)"** taşır. Demoda bu durum yok; görmek için
+  `data/elle_test.sql` B bölümünü çalıştır. Kurallar: `docs/VARSAYIMLAR.md` Bölüm 5.
 - **Grafikler:** "Net fayda" sekmesinde hangi düzeltmenin her senaryoda kârlı olduğunu, "Önce / sonra" sekmesinde
   barkod hatasının haftalık kaybının 9 Kasım'dan sonra düştüğünü gör. Çubuk ya da noktanın üzerine gelince kesin
   değerler çıkar. Grafik kuralları: [`docs/VARSAYIMLAR.md`](docs/VARSAYIMLAR.md) Bölüm 14.

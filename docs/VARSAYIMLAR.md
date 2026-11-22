@@ -74,12 +74,28 @@
 
 ## 5. Kaybı sorunlara dağıtma
 
-- **Ölçülen kayıp:** Denemenin **tüm** olayları arasında eşit bölünür. Her pay olayın sorununa gider;
-  sorunu belirlenmemiş olayın payı **"sınıflandırılmamış"** kalemine yazılır. Güven katsayısı o olayın kaynağından gelir.
+- **Ölçülen kayıp (Tampon 13, S2 düzeltmesi):** Denemenin olaylarının **sorunları** arasında paylaştırılır
+  (sorunu belirlenmemiş olaylar "sınıflandırılmamış" grubudur):
+  - **Tek sorun varsa** kaybın tamamı ona.
+  - **Birden çok sorun varsa** her sorunun **tek başına etkisine** göre orantılı: Sorunun tek başına görüldüğü
+    (bölmeye katılan olaylarının hepsi o soruna ait) ölçülmüş denemelerdeki **ortalama** kayıp. Yavaş sayılmayan
+    denemeler 0 olarak girer. Etki sorun bazında, aynı analiz döneminden hesaplanır (iş türüne bölünmez: daha çok veri).
+    Örnek: A tek başına 15 dk, B 0 dk etkili → birlikte görüldükleri denemenin kaybı tamamen A'ya.
+  - Etkilerin **hepsi 0** ise kaybı açıklayan bilinen bir sorun yoktur → "sınıflandırılmamış".
+  - Sorunlardan birinin tek başına deneme sayısı **5'ten azsa** etkisi bilinmez → o denemede sorunlar arasında
+    **eşit** bölünür ve pay **"ayrıştırılamadı"** diye işaretlenir. Bir sorunun ölçülen kaybının **yarıdan fazlası**
+    böyle bulunduysa panelde "Kayıp ayrıştırılamadı (birlikte görülüyor)" uyarısı, durumda "(?)" ve karşılaştırmalı
+    kontrolde "Belirsiz" görünür (Bölüm 17).
+  - **Bölme birimi sorundur, olay değil:** Aynı hatanın 3 tekrarı 3 pay almaz. Sorunun payı kendi olayları arasında
+    eşit bölünür; güven katsayısı olayın kaynağından gelir.
+  - **Neden ortalama, medyan değil?** Tek başına denemelerin çoğu "yavaş değil" (0) olabilir; medyan gerçek bir sorunu
+    da sıfırlardı. **Alternatif:** regresyon; daha güçlü ama anlatması zor ve iki sorun hiç ayrı görülmüyorsa o da
+    ayıramaz.
+  - **Sınır:** İki sorun hep birlikte görülüyorsa hiçbir yöntem veriden hangisinin suçlu olduğunu ayıramaz
+    (`data/elle_test.sql` B bölümü). Sistem bunu gizlemez, uyarıyla gösterir.
 - **Olayı olmayan yavaş deneme:** Kaybın tamamı "sınıflandırılmamış"; kaynak `OTOMATIK` (zaman damgası ölçümü).
 - **Tahmini kayıp:** Her olay **kendi tahminini** kendi sorununa götürür (eşit bölünmez).
 - **Neden temkinli?** Belirsiz kaybı bilinen sorunlara yüklemek onları olduğundan pahalı gösterir ve yanlış önceliklendirmeye yol açar.
-- Eşit bölme basit bir kuraldır; ileride olay şiddetine göre ağırlıklandırılabilir.
 - **İstisna (Tampon 8, onaylı):**
   - **Şüpheli kaçış olayları eşit bölmeye katılmaz.** Bunlar bir varsayımdır; ölçülen süre gözlenen olaylara ait kalır.
     (Katılsalardı düşük katsayıları yüzünden şüphe eklemek kaybı **azaltırdı**: 30 dk × 0,9 = 27 yerine
@@ -299,6 +315,8 @@ ve fareyle üzerine gelince çıkan ipucunda vardır.
   nedenden olabilir); altında **"atama düşük olabilir"** (hafif yavaşlamalar yavaşlık eşiğinin altında kalıyor olabilir).
   Hatalı denemeler hatasızlardan yavaş değilse oran tanımsızdır; atanan kayıp varsa "atama yüksek olabilir".
   Gruplardan birinde **5'ten az** deneme varsa **"yetersiz veri"**. Eşikler değiştirilebilir sabitlerdir.
+- **"Belirsiz (birlikte görülüyor)" (Tampon 13):** Sorunun ölçülen kaybının yarıdan fazlası başka bir sorundan
+  ayrıştırılamadıysa (Bölüm 5) hatalı grup öteki sorunun etkisini de taşır; kontrol yorumlanamaz, oran gösterilmez.
 - Sorun birden çok iş türünde görülüyorsa her iş türü kendi hatasızlarıyla ayrı karşılaştırılıp toplanır.
 - **Kontrol önceliği ve TL rakamlarını değiştirmez**; yalnızca göstergedir.
 - **Yorum sınırı:** Fark bir **korelasyondur, kesin neden değildir**: hatalı denemeler başka bir nedenle de (ör. zor bir

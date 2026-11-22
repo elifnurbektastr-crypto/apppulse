@@ -41,7 +41,11 @@ enum class Consistency {
     Consistent,         // iki yöntem birbirinin en fazla 1,5 katı
     AssignmentHigh,     // atanan > 1,5 × karşılaştırmalı: kaybın bir kısmı başka nedenden olabilir
     AssignmentLow,      // atanan < karşılaştırmalı / 1,5: hafif yavaşlamalar eşiğin altında kalıyor olabilir
-    InsufficientData    // gruplardan birinde 5'ten az deneme
+    InsufficientData,   // gruplardan birinde 5'ten az deneme
+    // Tampon 13 (S2): Sorunun kaybının çoğu, birlikte görüldüğü başka bir sorundan
+    // AYRIŞTIRILAMADI (eşit bölmeyle bulundu). Bu durumda "hatalı grup" öteki sorunun etkisini
+    // de taşır; karşılaştırma yorumlanamaz. AnalyticsService atar (compareIssueLoss değil).
+    Inseparable
 };
 
 // Bir iş türündeki karşılaştırma.

@@ -130,8 +130,15 @@ ModuleLossReport AnalyticsService::analyzeModule(std::int64_t moduleId, const Da
     for (auto& [issueId, totals] : byIssue) {   // yapılandırılmış bağlama (C++17)
         annualize(totals, report.periodDays);
         // Tampon 9: aynı dönem denemeleriyle bağımsız kontrol (atanan ölçülmüş dakikaya karşı).
-        report.issues.push_back(
-            {issueId, totals, compareIssueLoss(inPeriod, issueId, totals.measuredMinutes, assumptions, bandsByTaskType)});
+        ComparativeCheck check =
+            compareIssueLoss(inPeriod, issueId, totals.measuredMinutes, assumptions, bandsByTaskType);
+        if (totals.mostlyUnseparated()) {
+            // Tampon 13, karar 4: Hatalı denemelerin çoğunda başka bir sorun da var; kontrol
+            // iki sorunun ortak etkisini ölçer, bu sorununkini değil. Oran yanıltıcı olur.
+            check.consistency = Consistency::Inseparable;
+            check.ratio.reset();
+        }
+        report.issues.push_back({issueId, totals, std::move(check)});
     }
     std::sort(report.issues.begin(), report.issues.end(),
               [](const IssueLoss& a, const IssueLoss& b) {

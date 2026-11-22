@@ -47,7 +47,15 @@ struct DashboardRow {
     Robustness robustness = Robustness::NotProfitable;
     ScenarioPayback payback;   // İş birimi 4 (payback.expected == item.payback)
     ComparativeCheck comparative;   // Tampon 9: atamanın karşılaştırmalı kontrolü (gösterge)
+    // Tampon 13 (S2, karar 4): Kaybın yarıdan fazlası, birlikte görülen başka bir sorundan
+    // ayrıştırılamadı (eşit bölündü). Rakam ve öneri bu yüzden güvenilmez olabilir.
+    bool lossUnseparated = false;
 };
+
+// Bir öncelik satırının uyarıları (panelde ve CSV'de "Uyarı" sütunu; aynı metin iki yerde).
+// Boş liste = uyarı yok. Qt'siz olduğu için test edilebilir.
+std::vector<std::string> rowWarnings(const DashboardRow& row);
+std::string rowWarningText(const DashboardRow& row);   // uyarılar "; " ile birleşik
 
 // Öncelik listesinin sıralama ölçütü (İş birimi 4, karar 4). "Önerilir" etiketinin
 // anlamı ölçütten bağımsızdır (her zaman ilk yıl net fayda > 0).

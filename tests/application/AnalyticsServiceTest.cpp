@@ -263,6 +263,7 @@ TEST(AnalyticsServiceTest, CoOccurringLossFollowsTheSoloEffects)
     EXPECT_DOUBLE_EQ(60.0, a.totals.measuredMinutes);   // 5 × 10 tek başına + 10 birlikte
     EXPECT_DOUBLE_EQ(0.0, a.totals.unseparatedMinutes);
     EXPECT_FALSE(a.totals.mostlyUnseparated());
+    EXPECT_NE(Consistency::Inseparable, a.comparative.consistency);
     EXPECT_TRUE(std::none_of(report.issues.begin(), report.issues.end(),
                              [](const IssueLoss& i) { return i.issueId == 2; }));   // B pay almaz
 }
@@ -289,5 +290,8 @@ TEST(AnalyticsServiceTest, AlwaysCoOccurringIssuesAreMarkedUnseparated)
     for (const IssueLoss& issue : report.issues) {
         EXPECT_DOUBLE_EQ(20.0, issue.totals.measuredMinutes);   // 4 × 10 / 2
         EXPECT_TRUE(issue.totals.mostlyUnseparated());
+        // 13b: Kontrol iki sorunun ORTAK etkisini ölçer; yorumlanamaz -> "Belirsiz", oran yok.
+        EXPECT_EQ(Consistency::Inseparable, issue.comparative.consistency);
+        EXPECT_FALSE(issue.comparative.ratio.has_value());
     }
 }

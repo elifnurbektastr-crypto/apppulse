@@ -76,6 +76,7 @@ DashboardData DashboardService::build(std::int64_t applicationId, std::optional<
                 [&](const IssueLoss& l) { return l.issueId == item.issueId; });
             if (loss != report.issues.end()) {
                 row.comparative = loss->comparative;
+                row.lossUnseparated = loss->totals.mostlyUnseparated();
             }
             data.priorities.push_back(std::move(row));
         }
@@ -165,6 +166,30 @@ DashboardData DashboardService::build(std::int64_t applicationId, std::optional<
                      });
 
     return data;
+}
+
+std::vector<std::string> rowWarnings(const DashboardRow& row)
+{
+    std::vector<std::string> warnings;
+    if (row.item.solutionCostMissing) {
+        warnings.push_back("Maliyet girilmemiş olabilir");
+    }
+    if (row.lossUnseparated) {
+        warnings.push_back("Kayıp ayrıştırılamadı (birlikte görülüyor)");
+    }
+    return warnings;
+}
+
+std::string rowWarningText(const DashboardRow& row)
+{
+    std::string text;
+    for (const std::string& warning : rowWarnings(row)) {
+        if (!text.empty()) {
+            text += "; ";
+        }
+        text += warning;
+    }
+    return text;
 }
 
 } // namespace apppulse::application

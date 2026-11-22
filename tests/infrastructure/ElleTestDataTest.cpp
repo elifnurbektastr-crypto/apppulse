@@ -183,6 +183,10 @@ TEST(ElleTestDataTest, SectionBCannotBeSeparatedBecauseTheIssuesAlwaysCoOccur)
     EXPECT_NEAR(321.25, b.item.score, 1e-6);
     EXPECT_FALSE(a.item.recommended);
     EXPECT_TRUE(b.item.recommended);
-    // 10 denemede karşılaştırmalı kontrol karar veremez (dosyadaki not).
-    EXPECT_EQ(Consistency::InsufficientData, a.comparative.consistency);
+    // Tampon 13b: İkisi de "ayrıştırılamadı" uyarısı taşır; kontrol "Belirsiz" der.
+    for (const DashboardRow* row : {&a, &b}) {
+        EXPECT_TRUE(row->lossUnseparated) << row->item.title;
+        EXPECT_EQ(Consistency::Inseparable, row->comparative.consistency) << row->item.title;
+        EXPECT_EQ("Kayıp ayrıştırılamadı (birlikte görülüyor)", rowWarningText(*row));
+    }
 }

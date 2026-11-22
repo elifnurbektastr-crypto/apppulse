@@ -55,6 +55,13 @@ using namespace apppulse::domain;
 
 namespace {
 
+// Tampon 13 (S2): "Kayıp ayrıştırılamadı" açıklaması (öncelik ve sorunlar tablosunda aynı).
+const QString kUnseparatedTooltip = QStringLiteral(
+    "Bu sorun çoğunlukla başka bir sorunla AYNI denemede görülüyor. Tek başına görüldüğü deneme "
+    "sayısı (en az 5) yetmediği için hangisinin ne kadar yavaşlattığı ayrılamadı; kayıp eşit "
+    "bölündü. Yıllık kayıp ve öneri güvenilmez olabilir: Sorunlar ayrı ayrı gözlenene kadar "
+    "kararı rakama değil incelemeye dayandırın.");
+
 // Öncelik tablosu sütunları (sıra = ekrandaki sıra)
 enum PriorityColumn {
     ColRank, ColStatus, ColModule, ColIssue, ColRootCause, ColAction, ColOwner, ColAnnualLoss,
@@ -254,7 +261,9 @@ void MainWindow::buildUi()
         "Karşılaştırmalı kontrol: Aynı iş türünde hatalı ve hatasız denemelerin medyan süre farkı × hatalı deneme "
         "sayısı, soruna atanan ölçülmüş kayıpla karşılaştırılır (oran = atanan ÷ karşılaştırmalı; 0,67 – 1,5 arası "
         "tutarlı). İki yöntem birbirine yakınsa atama güvenilirdir. Fark bir korelasyondur, kesin neden değildir: "
-        "hatalı denemeler başka bir nedenle de yavaş olabilir. Öncelik sırasını ve TL rakamlarını değiştirmez."));
+        "hatalı denemeler başka bir nedenle de yavaş olabilir. Öncelik sırasını ve TL rakamlarını değiştirmez. "
+        "\"Belirsiz (birlikte görülüyor)\": Sorun çoğunlukla başka bir sorunla aynı denemede görüldüğü için "
+        "kaybı ondan ayrılamadı; kontrol yorumlanamaz."));
     comparativeNote->setWordWrap(true);
     comparativeNote->setStyleSheet("color: #666; font-size: 11px;");
     expensiveLayout->addWidget(comparativeNote);
@@ -613,7 +622,15 @@ void MainWindow::refresh()
         const DashboardRow& r = view.priorities[static_cast<std::size_t>(row)];
         const ImprovementRecommendation& item = r.item;
 
-        auto* status = textItem(item.recommended ? QStringLiteral("ÖNERİLİR") : QStringLiteral("önerilmez"));
+        // Tampon 13 (S2): Kayıp ayrıştırılamadıysa öneri bu rakama dayandığı için "(?)" ile işaretlenir.
+        QString statusText = item.recommended ? QStringLiteral("ÖNERİLİR") : QStringLiteral("önerilmez");
+        if (r.lossUnseparated) {
+            statusText += QStringLiteral(" (?)");
+        }
+        auto* status = textItem(statusText);
+        if (r.lossUnseparated) {
+            status->setToolTip(kUnseparatedTooltip);
+        }
         priorityTable_->setItem(row, ColRank, numberItem(QString::number(row + 1)));
         priorityTable_->setItem(row, ColStatus, status);
         priorityTable_->setItem(row, ColModule, textItem(toQString(r.moduleName)));
@@ -664,12 +681,17 @@ void MainWindow::refresh()
                             + QStringLiteral("\nİyimser: ") + formatPayback(r.payback.optimistic));
         priorityTable_->setItem(row, ColPayback, payback);
 
-        auto* warning = textItem(item.solutionCostMissing ? QStringLiteral("Maliyet girilmemiş olabilir")
-                                                          : QString());
+        // Uyarı metni Qt'siz tek yerden (rowWarningText): CSV ile aynı.
+        auto* warning = textItem(toQString(rowWarningText(r)));
+        QStringList warningTips;
         if (item.solutionCostMissing) {
-            warning->setToolTip(QStringLiteral("Çözüm maliyeti 0: 'ücretsiz' mi yoksa 'henüz girilmedi' mi "
-                                               "ayırt edilemez. Bu satır yapay olarak üst sıralara çıkabilir."));
+            warningTips << QStringLiteral("Çözüm maliyeti 0: 'ücretsiz' mi yoksa 'henüz girilmedi' mi "
+                                          "ayırt edilemez. Bu satır yapay olarak üst sıralara çıkabilir.");
         }
+        if (r.lossUnseparated) {
+            warningTips << kUnseparatedTooltip;
+        }
+        warning->setToolTip(warningTips.join(QStringLiteral("\n\n")));
         priorityTable_->setItem(row, ColWarning, warning);
 
         // Görsel ayrım: öneriler yeşil-kalın, önerilmeyenler gri.
@@ -721,9 +743,13 @@ void MainWindow::refresh()
                                 part.errorMedian ? formatNumber(*part.errorMedian, 1) : QStringLiteral("—"),
                                 part.sufficient ? QString() : QStringLiteral(" — yetersiz veri"));
         }
+        if (check.consistency == Consistency::Inseparable) {
+            tooltip = kUnseparatedTooltip + QStringLiteral("\n\n") + tooltip;
+        }
         auto* label = textItem(toQString(consistencyName(check.consistency)));
         label->setToolTip(tooltip);
-        if (check.consistency == Consistency::AssignmentHigh || check.consistency == Consistency::AssignmentLow) {
+        if (check.consistency == Consistency::AssignmentHigh || check.consistency == Consistency::AssignmentLow
+            || check.consistency == Consistency::Inseparable) {
             QFont bold = label->font();
             bold.setBold(true);   // dikkat isteyen durum; renk değil kalınlık (renk tek başına anlam taşımasın)
             label->setFont(bold);

@@ -157,7 +157,7 @@ std::string buildPriorityCsv(const DashboardData& data, const CsvReportContext& 
             csvText(robustnessLabel(row.robustness)),
             paybackMonths,
             csvText(paybackKindName(item.payback.kind)),
-            csvText(item.solutionCostMissing ? "Maliyet girilmemiş olabilir" : ""),
+            csvText(rowWarningText(row)),
         });
     }
     return out;

@@ -7,6 +7,7 @@
 //   karşılaştırmalı tahmin = (24 − 12) × 5 = 60 dk
 
 #include "application/ComparativeCheck.h"
+#include "application/DisplayNames.h"
 
 #include "application/AnalyticsService.h"
 #include "application/TimeBasedCostCalculator.h"
@@ -186,4 +187,11 @@ TEST(ComparativeCheckTest, AnalyticsReportCarriesTheCheckWithTheMeasuredMinutes)
     // terk edilen deneme yavaş değil, aykırı deneme hesaba girmez -> oran 1, tutarlı.
     EXPECT_DOUBLE_EQ(60.0, issue->comparative.assignedMinutes);
     EXPECT_EQ(Consistency::Consistent, issue->comparative.consistency);
+}
+
+TEST(ComparativeCheckTest, InseparableHasItsOwnLabel)
+{
+    // Tampon 13b: Ayrıştırılamayan sorunun kontrolü "yetersiz veri" ile karışmasın.
+    EXPECT_EQ("Belirsiz (birlikte görülüyor)", consistencyName(Consistency::Inseparable));
+    EXPECT_NE(consistencyName(Consistency::InsufficientData), consistencyName(Consistency::Inseparable));
 }
