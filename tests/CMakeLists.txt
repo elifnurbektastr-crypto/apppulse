@@ -52,6 +52,7 @@ add_executable(apppulse_tests
     application/CostAndAllocationTest.cpp
     application/IssueEffectsTest.cpp
     application/AnnualVolumeTest.cpp
+    application/AnalysisPeriodTest.cpp
     application/AnalyticsServiceTest.cpp
     application/ImprovementPlannerTest.cpp
     infrastructure/SimulatorAdapterTest.cpp
@@ -74,6 +75,7 @@ add_executable(apppulse_tests
     application/SizeBandsTest.cpp
     infrastructure/ElleTestDataTest.cpp
     infrastructure/CsvImportTest.cpp
+    infrastructure/CsvImporterTest.cpp
 )
 
 # Testlerin ortak yardımcıları için: #include "support/TestDatabase.h"

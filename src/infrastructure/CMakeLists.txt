@@ -40,6 +40,8 @@ target_sources(apppulse_core PRIVATE
     SqliteQueryHelpers.h
     CsvImport.h
     CsvImport.cpp
+    CsvImporter.h
+    CsvImporter.cpp
     SqliteStructureRepository.h
     SqliteStructureRepository.cpp
     SqliteIssueRepository.h

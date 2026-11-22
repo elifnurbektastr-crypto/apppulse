@@ -14,9 +14,14 @@
 // işlemin açık kalması demekti. Burada geri alma OTOMATİK: commit() çağrılmadan
 // kapsamdan çıkılırsa (istisna ya da erken return) işlem geri alınır.
 //
-// Sınırlama: SQLite iç içe BEGIN desteklemez. Bir transaction açıkken ikincisini
-// açmak DatabaseError verir. Repository'lerde her kayıt işlemi tek bir
-// transaction olduğundan şimdilik yeterli.
+// İç içe kullanım (Tampon 17b): SQLite iç içe BEGIN desteklemez. Bir transaction açıkken
+// yeni bir SqliteTransaction oluşturulursa BEGIN yerine SAVEPOINT (kayıt noktası) açılır:
+// commit -> RELEASE (değişiklikler DIŞ işleme katılır), commit'siz çıkış -> ROLLBACK TO
+// (yalnızca iç kısım geri alınır). Dış işlem geri alınırsa içindekiler de geri alınır.
+// Gerekçe: CSV içe aktarma binlerce kaydı TEK işlemde yazar (ya hepsi ya hiçbiri), ama
+// depoların save() metotları kendi işlemlerini açar; iç içe açılış böylece güvenli olur.
+
+#include <string>
 
 namespace apppulse::infrastructure {
 
@@ -47,6 +52,7 @@ private:
     // kısa ömürlü bir yerel değişkendir).
     SqliteDatabase& database_;
     bool finished_ = false;
+    std::string savepoint_;   // boş = en dıştaki işlem (BEGIN); dolu = iç içe (SAVEPOINT adı)
 };
 
 } // namespace apppulse::infrastructure

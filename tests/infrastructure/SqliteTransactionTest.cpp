@@ -79,3 +79,49 @@ TEST_F(SqliteTransactionTest, DatabaseIsUsableAfterRollback)
     tx.commit();
     EXPECT_EQ(1, rowCount());
 }
+
+// --- Tampon 17b: iç içe kullanım (SAVEPOINT) ---------------------------------------------
+
+TEST_F(SqliteTransactionTest, NestedCommitJoinsTheOuterTransaction)
+{
+    {
+        SqliteTransaction outer(db_);
+        db_.execute("INSERT INTO t VALUES (1);");
+        {
+            SqliteTransaction inner(db_);   // BEGIN değil SAVEPOINT (iç içe BEGIN hata verirdi)
+            db_.execute("INSERT INTO t VALUES (2);");
+            inner.commit();
+        }
+        outer.commit();
+    }
+    EXPECT_EQ(2, rowCount());
+}
+
+TEST_F(SqliteTransactionTest, OuterRollbackAlsoUndoesCommittedInnerWork)
+{
+    // CSV içe aktarmanın "ya hepsi ya hiçbiri" güvencesi: Depoların kendi işlemleri commit
+    // edilmiş olsa bile dış işlem geri alınırsa hiçbir şey kalmaz.
+    {
+        SqliteTransaction outer(db_);
+        {
+            SqliteTransaction inner(db_);
+            db_.execute("INSERT INTO t VALUES (1);");
+            inner.commit();
+        }
+    }
+    EXPECT_EQ(0, rowCount());
+}
+
+TEST_F(SqliteTransactionTest, InnerRollbackKeepsTheOuterWork)
+{
+    {
+        SqliteTransaction outer(db_);
+        db_.execute("INSERT INTO t VALUES (1);");
+        {
+            SqliteTransaction inner(db_);
+            db_.execute("INSERT INTO t VALUES (2);");
+        }   // iç kısım geri alındı
+        outer.commit();
+    }
+    EXPECT_EQ(1, rowCount());
+}
