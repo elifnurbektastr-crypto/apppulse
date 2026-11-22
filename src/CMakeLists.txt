@@ -31,6 +31,9 @@ add_subdirectory(infrastructure)
 # Konsol demo programı (Qt'den önce uçtan uca çalıştırma ve rakam doğrulama).
 add_subdirectory(demo)
 
+# Doğrulama deneyi (Tampon 11): gerçek kaybı bilinen senaryolarla yöntemi sınar.
+add_subdirectory(validation)
+
 # --- Qt paneli (İSTEĞE BAĞLI) -----------------------------------------------------
 # Qt bulunamazsa panel atlanır; çekirdek ve testler yine derlenir (onaylanan karar 5).
 # Qt'nin yeri: -DAPPPULSE_QT_DIR=... ile değiştirilebilir. Varsayılan, aqtinstall ile
