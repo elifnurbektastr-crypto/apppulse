@@ -27,9 +27,10 @@ bırakıp başka araca (Excel vb.) kaçtığını görünür yapar ve **hangi d�
 | Tampon — grafikler | Kök neden çubukları, net fayda (aralıklı), haftalık önce/sonra çizgisi; fareyle ipucu | ✅ Tamam |
 | Tampon — CSV | Öncelik listesini Türkçe Excel uyumlu CSV'ye aktarma (bilgi bloğu, formül koruması) | ✅ Tamam |
 | Tampon — kaçış teyidi | Şüpheli kaçış tespiti, "Bu işi başka yolla mı yaptın?" cevabı, düşük güvenle hesaba katma | ✅ Tamam |
-| Tampon — kalanlar | Karşılaştırmalı kontrol, ekranda geri bildirim, sunum provası | ⏳ Sırada |
+| Tampon — karşılaştırmalı kontrol | Atanan kaybın hatalı/hatasız medyan farkıyla bağımsız kontrolü (Bölüm 7.3) | ✅ Tamam |
+| Tampon — kalanlar | Ekranda geri bildirim, sunum anlatısı ve provası | ⏳ Sırada |
 
-329 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
+339 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
 
 **Demonun ana mesajları:**
 1. **En pahalı sorun en öncelikli olan değildir.** Demo verisinde "Stok kaydında zaman aşımı" yıllık kaybı en yüksek
@@ -96,8 +97,10 @@ Panelde denenebilecekler:
   beklenen değerler değişmez; bazı sorunların sağlamlık etiketi değişebilir.
 - **Kök nedeni değiştir:** "Stok kaydında zaman aşımı" satırında Teknik hata → Eğitim eksiği. Önerilen aksiyon
   "Eğitim ver" olur, net fayda (öncelik) değişmez, kök neden dağılımı güncellenir.
-- **Sorunlar sekmesi:** Tüm açık sorunlar yıllık kayba göre sıralı; son sütun öncelik listesindeki yerini gösterir
-  (en pahalı sorun 3. sırada).
+- **Sorunlar sekmesi:** Tüm açık sorunlar yıllık kayba göre sıralı; "Öncelik listesinde" sütunu öncelik listesindeki
+  yerini gösterir (en pahalı sorun 3. sırada). "Karşılaştırmalı kontrol" sütunu atamanın bağımsız kontrolüdür: hatalı ve
+  hatasız denemelerin medyan farkı atanan kayıpla tutarlı mı? Üzerine gelince medyanlar ve deneme sayıları görünür.
+  Demoda dördü de "tutarlı" (oran 0,98 – 1,09). Kurallar: `docs/VARSAYIMLAR.md` Bölüm 17.
 - **Grafikler:** "Net fayda" sekmesinde hangi düzeltmenin her senaryoda kârlı olduğunu, "Önce / sonra" sekmesinde
   barkod hatasının haftalık kaybının 9 Kasım'dan sonra düştüğünü gör. Çubuk ya da noktanın üzerine gelince kesin
   değerler çıkar. Grafik kuralları: [`docs/VARSAYIMLAR.md`](docs/VARSAYIMLAR.md) Bölüm 14.

@@ -1,6 +1,7 @@
 #include "ui/MainWindow.h"
 
 #include "application/CsvReport.h"
+#include "application/DisplayNames.h"
 #include "application/InvestmentLeakage.h"
 #include "application/IssueClassification.h"
 #include "ui/DivergingRangeChart.h"
@@ -241,9 +242,19 @@ void MainWindow::buildUi()
     auto* expensiveLayout = new QVBoxLayout(expensivePage);
     expensiveTable_ = createTable({QStringLiteral("#"), QStringLiteral("Modül"), QStringLiteral("Sorun"),
                                    QStringLiteral("Kök neden"), QStringLiteral("Yıllık kayıp"),
-                                   QStringLiteral("Öncelik listesinde")});
+                                   QStringLiteral("Öncelik listesinde"), QStringLiteral("Karşılaştırmalı kontrol"),
+                                   QStringLiteral("Oran")});
     expensiveTable_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
     expensiveLayout->addWidget(expensiveTable_);
+    // Tampon 9 (Bölüm 7.3): Atamanın ikinci, bağımsız yoldan kontrolü. Önceliği ve TL'yi değiştirmez.
+    auto* comparativeNote = new QLabel(QStringLiteral(
+        "Karşılaştırmalı kontrol: Aynı iş türünde hatalı ve hatasız denemelerin medyan süre farkı × hatalı deneme "
+        "sayısı, soruna atanan ölçülmüş kayıpla karşılaştırılır (oran = atanan ÷ karşılaştırmalı; 0,67 – 1,5 arası "
+        "tutarlı). İki yöntem birbirine yakınsa atama güvenilirdir. Fark bir korelasyondur, kesin neden değildir: "
+        "hatalı denemeler başka bir nedenle de yavaş olabilir. Öncelik sırasını ve TL rakamlarını değiştirmez."));
+    comparativeNote->setWordWrap(true);
+    comparativeNote->setStyleSheet("color: #666; font-size: 11px;");
+    expensiveLayout->addWidget(comparativeNote);
     insights->addTab(expensivePage, QStringLiteral("Sorunlar (yıllık kayba göre)"));
 
     // Tampon 6c: Net fayda grafiği. Sıra öncelik listesiyle aynı (seçili sıralama).
@@ -599,6 +610,30 @@ void MainWindow::refresh()
             [&r](const DashboardRow& p) { return p.item.issueId == r.item.issueId; });
         const int priorityRank = static_cast<int>(inPlan - view.priorities.begin()) + 1;
         expensiveTable_->setItem(row, 5, numberItem(QString::number(priorityRank) + QStringLiteral(". sırada")));
+
+        // Karşılaştırmalı kontrol: etiket + oran; ipucunda medyanlar ve deneme sayıları.
+        const ComparativeCheck& check = r.comparative;
+        QString tooltip = QStringLiteral("Atanan ölçülmüş kayıp: %1 dk\nKarşılaştırmalı tahmin: %2 dk")
+                              .arg(formatNumber(check.assignedMinutes, 0), formatNumber(check.comparativeMinutes, 0));
+        for (const ComparisonPart& part : check.parts) {
+            tooltip += QStringLiteral("\n%1: hatasız %2 deneme (medyan %3 dk), hatalı %4 deneme (medyan %5 dk)%6")
+                           .arg(toQString(part.taskType), QString::number(part.cleanCount),
+                                part.cleanMedian ? formatNumber(*part.cleanMedian, 1) : QStringLiteral("—"),
+                                QString::number(part.errorCount),
+                                part.errorMedian ? formatNumber(*part.errorMedian, 1) : QStringLiteral("—"),
+                                part.sufficient ? QString() : QStringLiteral(" — yetersiz veri"));
+        }
+        auto* label = textItem(toQString(consistencyName(check.consistency)));
+        label->setToolTip(tooltip);
+        if (check.consistency == Consistency::AssignmentHigh || check.consistency == Consistency::AssignmentLow) {
+            QFont bold = label->font();
+            bold.setBold(true);   // dikkat isteyen durum; renk değil kalınlık (renk tek başına anlam taşımasın)
+            label->setFont(bold);
+        }
+        expensiveTable_->setItem(row, 6, label);
+        auto* ratio = numberItem(check.ratio ? formatNumber(*check.ratio, 2) : QStringLiteral("—"));
+        ratio->setToolTip(tooltip);
+        expensiveTable_->setItem(row, 7, ratio);
     }
     expensiveTable_->resizeColumnsToContents();
     expensiveTable_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
