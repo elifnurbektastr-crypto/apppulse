@@ -29,9 +29,9 @@ bırakıp başka araca (Excel vb.) kaçtığını görünür yapar ve **hangi d�
 | Tampon — kaçış teyidi | Şüpheli kaçış tespiti, "Bu işi başka yolla mı yaptın?" cevabı, düşük güvenle hesaba katma | ✅ Tamam |
 | Tampon — karşılaştırmalı kontrol | Atanan kaybın hatalı/hatasız medyan farkıyla bağımsız kontrolü (Bölüm 7.3) | ✅ Tamam |
 | Tampon — geri bildirim | Kaydetmede "önce → sonra" mesajı, kaydedilmemiş değişiklik uyarısı, sıralama oku, eylem mesajları | ✅ Tamam |
-| Tampon — kalanlar | Sunum anlatısı ve provası | ⏳ Sırada |
+| Tampon — doğrulama | Gerçek kaybı bilinen 5 senaryoyla yöntemin sınanması (`docs/DOGRULAMA.md`) | ✅ Tamam |
 
-344 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
+350 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
 
 **Demonun ana mesajları:**
 1. **En pahalı sorun en öncelikli olan değildir.** Demo verisinde "Stok kaydında zaman aşımı" yıllık kaybı en yüksek
@@ -91,6 +91,7 @@ ctest --test-dir build -C Debug --output-on-failure
 |---|---|---|
 | **Panel** | `build\src\ui\Debug\apppulse_ui.exe` | İlk açılışta demo verisini oluşturur (birkaç saniye), sonra mevcut veriyi kullanır. |
 | **Konsol demosu** | `build\src\demo\Debug\apppulse_demo.exe [veritabani] [tohum]` | Demo verisini baştan kurar, modül raporlarını ve şirket geneli öncelik listesini yazdırır. Türkçe karakterler için önce `chcp 65001`. |
+| **Doğrulama deneyi** | `build\src\validation\Debug\apppulse_validation.exe [tohum]` | Gerçek kaybı bilinen 5 senaryoyu üretip AppPulse'un bulduğuyla karşılaştırır. Sonuçlar ve yorumlar: [`docs/DOGRULAMA.md`](docs/DOGRULAMA.md). |
 
 Panelde denenebilecekler:
 - **Varsayımları değiştir:** Saatlik maliyeti 300'den 450'ye çıkar → kaydetmeden önce turuncu "Kaydedilmemiş
@@ -179,5 +180,7 @@ Her sınıfın başında "bu neden böyle? / alternatif" notları vardır.
 
 - [`PROJE_OZETI.md`](PROJE_OZETI.md) — amaç, ürün tanımı, hesaplama modeli, onaylanan tasarım kararları
 - [`docs/VARSAYIMLAR.md`](docs/VARSAYIMLAR.md) — rakamların dayandığı tüm varsayımlar ve bilinen sınırlar
+- [`docs/DOGRULAMA.md`](docs/DOGRULAMA.md) — yöntemin gerçek kaybı bilinen senaryolarla sınanması: nerede doğru,
+  nerede yanılıyor, karşılaştırmalı kontrol neyi yakalıyor
 - [`docs/SINIF_DIYAGRAMI.md`](docs/SINIF_DIYAGRAMI.md) — koddaki güncel sınıf diyagramı ve özetteki diyagramdan farklar
 - [`data/schema.sql`](data/schema.sql) — veritabanı şeması

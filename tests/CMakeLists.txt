@@ -68,6 +68,7 @@ add_executable(apppulse_tests
     application/EscapeCheckServiceTest.cpp
     application/ComparativeCheckTest.cpp
     application/AssumptionChangesTest.cpp
+    validation/ValidationScenariosTest.cpp
 )
 
 # Testlerin ortak yardımcıları için: #include "support/TestDatabase.h"
@@ -78,6 +79,7 @@ target_include_directories(apppulse_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 # apppulse_compile_options: /utf-8 dahil; olmazsa testlerdeki Türkçe metinler bozulur.
 target_link_libraries(apppulse_tests PRIVATE
     apppulse_core
+    apppulse_validation_lib   # Tampon 11: doğrulama deneyinin bulguları testlerle sabitlenir
     apppulse_compile_options
     GTest::gtest_main
 )

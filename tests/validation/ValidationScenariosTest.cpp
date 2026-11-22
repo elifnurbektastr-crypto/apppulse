@@ -1,0 +1,109 @@
+// Tampon 11b: Doğrulama deneyinin BULGULARINI sabitler (docs/DOGRULAMA.md).
+// Test grubu "MethodValidationTest": domain'deki girdi doğrulama testleri ("ValidationTest")
+// ile karışmasın; bu testler YÖNTEMİN doğruluğunu sınar.
+//
+// Bu testler sistemin hem güçlü hem ZAYIF yanlarını belgeler. Örneğin S1 testi "kontrol
+// yanlılığı yakalayamıyor" der: Bu bir hata değil, bilinen bir sınırdır. Bir gün yöntem
+// iyileşip sınır kalkarsa ilgili test kırılır ve belgenin güncellenmesi gerektiğini söyler.
+// Sınırlar tam rakama değil bulgunun özüne (yön ve büyüklük) göre konmuştur.
+
+#include "validation/ValidationScenarios.h"
+
+#include <gtest/gtest.h>
+
+#include <algorithm>
+
+using namespace apppulse::application;
+using namespace apppulse::validation;
+
+namespace {
+
+// Deney bir kez çalıştırılır (beş senaryo, birkaç bin deneme); tüm testler aynı sonucu kullanır.
+const std::vector<ScenarioResult>& results()
+{
+    static const std::vector<ScenarioResult> cached = runValidation(APPPULSE_SCHEMA_PATH);
+    return cached;
+}
+
+const ScenarioResult& scenario(const std::string& code)
+{
+    const auto& all = results();
+    const auto found = std::find_if(all.begin(), all.end(), [&](const ScenarioResult& s) { return s.code == code; });
+    if (found == all.end()) {
+        throw std::runtime_error("senaryo yok: " + code);
+    }
+    return *found;
+}
+
+} // namespace
+
+TEST(MethodValidationTest,S0BaselineMechanismIsRecoveredWithinFivePercent)
+{
+    // Kod doğru mu? Veri kuralın varsaydığı mekanizmayla üretilince gerçek bulunmalı.
+    const ScenarioResult& s = scenario("S0");
+    ASSERT_EQ(2u, s.issues.size());
+    for (const IssueComparison& c : s.issues) {
+        EXPECT_LT(std::abs(c.relativeError), 0.05) << c.issueTitle;
+        EXPECT_EQ(Consistency::Consistent, c.consistency) << c.issueTitle;
+    }
+    EXPECT_TRUE(s.rankingPreserved);
+}
+
+TEST(MethodValidationTest,S1HardTaskBiasInflatesLossAndTheCheckDoesNotNotice)
+{
+    // BİLİNEN SINIR: Gizli zorluk hatayla birlikte görülünce kayıp neredeyse 2 kat çıkar.
+    // Karşılaştırmalı kontrol aynı "hatalı ↔ hatasız" mantığına dayandığı için "tutarlı" der.
+    const IssueComparison& c = scenario("S1").issues.at(0);
+    EXPECT_GT(c.relativeError, 0.5);
+    EXPECT_EQ(Consistency::Consistent, c.consistency);
+}
+
+TEST(MethodValidationTest,S2EqualSplitChargesAnIssueWithoutEffect)
+{
+    // BİLİNEN SINIR: B hiç yavaşlatmaz ama A ile birlikte görüldüğü için kaybın bir kısmı ona
+    // yazılır; A eksik kalır. Kontrol ikisine de "atama düşük" der: bir şeylerin yanlış
+    // olduğunu sezer ama B için yönü yanlıştır (gerçekte B'nin kaybı 0).
+    const ScenarioResult& s = scenario("S2");
+    ASSERT_EQ(2u, s.issues.size());
+    const IssueComparison& a = s.issues[0];
+    const IssueComparison& b = s.issues[1];
+    EXPECT_LT(a.relativeError, -0.2);
+    EXPECT_DOUBLE_EQ(0.0, b.trueMinutes);
+    EXPECT_GT(b.measuredMinutes, 100.0);
+    EXPECT_EQ(Consistency::AssignmentLow, a.consistency);
+    EXPECT_EQ(Consistency::AssignmentLow, b.consistency);
+}
+
+TEST(MethodValidationTest,S3MildSlowdownIsMissedButTheCheckCatchesIt)
+{
+    // Eşik (1,33) altındaki %20'lik yavaşlama ölçülmez; kontrolün asıl değeri burada.
+    const IssueComparison& c = scenario("S3").issues.at(0);
+    EXPECT_LT(c.relativeError, -0.5);
+    EXPECT_EQ(Consistency::AssignmentLow, c.consistency);
+    ASSERT_TRUE(c.comparativeRatio.has_value());
+    EXPECT_LT(*c.comparativeRatio, 0.4);
+}
+
+TEST(MethodValidationTest,S4SeasonalityInflatesTheAnnualFigure)
+{
+    // Yoğun bir aydan yıllıklandırma: × 365 / 30 (≈ 12,2) gerçek yıl çarpanı 6,5'e karşı
+    // ≈ %87 fazla. Atama doğru olduğu için kontrol "tutarlı" der (bu bir atama hatası değil).
+    const IssueComparison& c = scenario("S4").issues.at(0);
+    EXPECT_GT(c.relativeError, 0.6);
+    EXPECT_LT(c.relativeError, 1.1);
+    EXPECT_EQ(Consistency::Consistent, c.consistency);
+}
+
+TEST(MethodValidationTest,ExperimentIsReproducible)
+{
+    // Sabit tohum: Aynı tohumla ikinci çalıştırma birebir aynı sonucu verir.
+    const std::vector<ScenarioResult> again = runValidation(APPPULSE_SCHEMA_PATH);
+    ASSERT_EQ(results().size(), again.size());
+    for (std::size_t i = 0; i < again.size(); ++i) {
+        ASSERT_EQ(results()[i].issues.size(), again[i].issues.size());
+        for (std::size_t j = 0; j < again[i].issues.size(); ++j) {
+            EXPECT_DOUBLE_EQ(results()[i].issues[j].trueMinutes, again[i].issues[j].trueMinutes);
+            EXPECT_DOUBLE_EQ(results()[i].issues[j].measuredMinutes, again[i].issues[j].measuredMinutes);
+        }
+    }
+}
