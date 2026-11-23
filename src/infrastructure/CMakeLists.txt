@@ -46,6 +46,8 @@ target_sources(apppulse_core PRIVATE
     ActivityRules.cpp
     ActivityLog.h
     ActivityLog.cpp
+    ActivityRecorder.h
+    ActivityRecorder.cpp
     SqliteStructureRepository.h
     SqliteStructureRepository.cpp
     SqliteIssueRepository.h

@@ -78,6 +78,7 @@ add_executable(apppulse_tests
     infrastructure/CsvImporterTest.cpp
     infrastructure/AcceptanceDataTest.cpp
     infrastructure/ActivityTest.cpp
+    infrastructure/ActivityRecorderTest.cpp
 )
 
 # Testlerin ortak yardımcıları için: #include "support/TestDatabase.h"
