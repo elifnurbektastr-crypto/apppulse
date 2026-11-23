@@ -37,7 +37,7 @@ bırakıp başka araca (Excel vb.) kaçtığını görünür yapar ve **hangi d�
 | Düzeltme — S3 | Eşiğin altında kalan hafif yavaşlama, kontrol "atama düşük" dediğinde karşılaştırmalı tahminle eklenir | ✅ Tamam |
 | CSV içe aktarma | Kendi verini `denemeler.csv` (+ isteğe bağlı `sorunlar.csv`) ile yükle; yeni kurum, son tam ay, ya hepsi ya hiçbiri (`docs/ICE_AKTARMA.md`) | ✅ Tamam |
 
-434 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
+435 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
 
 **Demonun ana mesajları:**
 1. **En pahalı sorun en öncelikli olan değildir.** Demo verisinde "Stok kaydında zaman aşımı" yıllık kaybı en yüksek
@@ -90,6 +90,21 @@ cmake -S . -B build -G "Visual Studio 17 2022" -A x64
 cmake --build build --config Debug
 ctest --test-dir build -C Debug --output-on-failure
 ```
+
+## Başka bilgisayara taşıma (dağıtım paketi)
+
+Kurulum gerektirmeyen bir zip üretilir; Visual Studio ya da Qt kurulu olmayan bir Windows bilgisayarda çalışır:
+
+```
+cmake --build build --config Release --target apppulse_ui
+cpack --config build/CPackConfig.cmake -C Release      -> build/AppPulse-0.1.0-win64.zip
+```
+
+Zip'te: Release program, Qt DLL'leri, Visual C++ çalışma zamanı DLL'leri (programın yanında), `data/schema.sql`,
+`data/import/ornek`, `data/import/kabul_testi` ve `BENIOKU.txt`. Zip **yazılabilir** bir klasöre açılır (Belgeler,
+Masaüstü; "Program Files" değil): veritabanı programın yanında oluşur. Program şemayı önce kendi yanındaki `data/`
+klasöründe arar; Türkçe karakterli klasörlerde de çalışır. **Doğrulama:** Paketteki `kabul_testi` yüklenir, rakamlar
+`BEKLENEN_SONUCLAR.md` ile aynı olmalı.
 
 ## Çalıştırma
 

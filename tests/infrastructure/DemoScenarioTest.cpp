@@ -33,6 +33,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <filesystem>
 #include <memory>
 #include <stdexcept>
 
@@ -388,4 +389,20 @@ TEST_F(DemoScenarioTest, SeedingTheSameDatabaseTwiceIsRejected)
     SqliteDatabase fresh = createSchemaDatabase();
     seedDemoScenario(fresh);
     EXPECT_THROW(seedDemoScenario(fresh), DatabaseError);
+}
+
+// Tampon 18a: Paket kullanıcının klasörüne açılır (ör. "C:\Users\Öğrenci Çalışan\İndirilenler").
+// Şema dosyası Türkçe karakterli bir yoldan da okunabilmeli (yol UTF-8 verilir).
+TEST(DemoScenarioPathTest, SchemaIsReadFromAFolderWithTurkishCharacters)
+{
+    const std::filesystem::path folder = std::filesystem::current_path() / std::filesystem::u8path("şema_İĞÜ_test");
+    std::filesystem::remove_all(folder);
+    std::filesystem::create_directories(folder);
+    std::filesystem::copy_file(std::filesystem::u8path(APPPULSE_SCHEMA_PATH), folder / "schema.sql");
+
+    SqliteDatabase db(":memory:");
+    const std::string schemaPath = (folder / "schema.sql").u8string();   // UTF-8, panelin verdiği gibi
+    const DemoSummary demo = openOrCreateDemo(db, schemaPath);
+    EXPECT_GT(demo.attemptCount, 0u);
+    std::filesystem::remove_all(folder);
 }

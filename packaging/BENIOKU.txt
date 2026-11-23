@@ -1,0 +1,25 @@
+﻿AppPulse - Yazılım yatırımı karar destek paneli
+================================================
+
+ÇALIŞTIRMA
+  apppulse_ui.exe dosyasına çift tıklayın. Kurulum gerekmez.
+  İlk açılışta demo verisi oluşturulur (birkaç saniye) ve programın yanındaki
+  apppulse_demo.db dosyasına kaydedilir. Bu yüzden klasör YAZILABİLİR bir yerde olmalı
+  (ör. Belgeler ya da Masaüstü; "Program Files" altına KOYMAYIN).
+
+KENDİ VERİNİ YÜKLEME
+  Dosya -> CSV'den veri yükle... (Ctrl+O). Biçim: data\import\ornek klasöründeki iki dosya.
+  Demo verisine dönmek için: Dosya -> Demo verisine dön.
+
+KURULUMU DOĞRULAMA (kabul testi)
+  Dosya -> CSV'den veri yükle... -> data\import\kabul_testi klasörü.
+  Ekrandaki rakamlar data\import\kabul_testi\BEKLENEN_SONUCLAR.md ile birebir aynı olmalı
+  (ör. yıllık kayıp 146.183 TL, dönem 01.11.2026 - 30.11.2026).
+
+KİŞİSEL VERİ (KVKK)
+  Panel kişi bazında hiçbir şey göstermez. "kullanici_kodu" kişi adı değil, anonim bir kod
+  olmalıdır.
+
+SORUN ÇIKARSA
+  "Şema dosyası okunamadı": data\schema.sql programın yanında olmalı (klasörü bütün olarak kopyalayın).
+  Program açılmıyorsa: Klasördeki tüm dosyalar (DLL'ler, platforms\ klasörü) birlikte durmalı.

@@ -53,3 +53,16 @@ if(APPPULSE_BUILD_TESTS)
     enable_testing()          # 'ctest' komutunun testleri bulmasını sağlar.
     add_subdirectory(tests)
 endif()
+
+# --- Tampon 18a: Dağıtım paketi (CPack, ZIP) ------------------------------------------------
+# VC++ çalışma zamanı DLL'leri (msvcp140.dll, vcruntime140.dll ...) programın yanına konur
+# ("app-local" dağıtım, Microsoft'un izin verdiği yol): Visual Studio kurulu olmayan bilgisayarda
+# da program açılır. Ayrı bir "vc_redist" kurulumu gerekmez.
+set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION .)
+include(InstallRequiredSystemLibraries)
+set(CPACK_GENERATOR ZIP)
+set(CPACK_PACKAGE_NAME "AppPulse")
+set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
+set(CPACK_PACKAGE_FILE_NAME "AppPulse-${PROJECT_VERSION}-win64")
+set(CPACK_INCLUDE_TOPLEVEL_DIRECTORY ON)   # zip açılınca tek bir "AppPulse-..." klasörü çıksın
+include(CPack)

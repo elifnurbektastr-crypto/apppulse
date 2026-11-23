@@ -22,6 +22,7 @@
 #include "infrastructure/SqliteTaskBaselineRepository.h"
 
 #include <algorithm>
+#include <filesystem>
 #include <fstream>
 #include <memory>
 #include <optional>
@@ -280,7 +281,10 @@ DemoSummary openOrCreateDemo(SqliteDatabase& database, const std::string& schema
     }();   // anında çağrılan lambda: başlatması birkaç adım süren bir const değişken için
 
     if (!hasSchema) {
-        std::ifstream in(schemaPath, std::ios::binary);
+        // Tampon 18a: schemaPath UTF-8. Windows'ta std::string yol yerel kod sayfasıyla okunur;
+        // Türkçe karakterli klasörde (ör. kullanıcı klasörü "ÖĞRENCİ…") dosya açılamazdı. u8path yolu
+        // UTF-8 olarak yorumlar; böylece paket kullanıcının istediği klasöre açılabilir.
+        std::ifstream in(std::filesystem::u8path(schemaPath), std::ios::binary);
         if (!in) {
             throw DatabaseError("Şema dosyası okunamadı: " + schemaPath, -1);
         }

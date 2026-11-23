@@ -47,6 +47,18 @@ using namespace apppulse::infrastructure;
 
 namespace {
 
+// Tampon 18a: Veri klasörü (schema.sql, import/). Önce programın YANINDAKİ data/ klasörü (dağıtılan
+// paket: başka bilgisayarda yalnızca bu vardır), yoksa derlemenin yapıldığı kaynak klasörü
+// (geliştirme). Derleme yolu yalnızca son çare: başka bilgisayarda o yol yoktur.
+QString dataFolder()
+{
+    const QString packaged = QCoreApplication::applicationDirPath() + QStringLiteral("/data");
+    if (QFileInfo::exists(packaged + QStringLiteral("/schema.sql"))) {
+        return packaged;
+    }
+    return QFileInfo(QString::fromUtf8(APPPULSE_SCHEMA_PATH)).absolutePath();
+}
+
 ui::DataIdentity toIdentity(const DemoSummary& demo)
 {
     ui::DataIdentity identity;
@@ -122,7 +134,9 @@ int main(int argc, char* argv[])
         SqliteDatabase database(databasePath);
 
         QApplication::setOverrideCursor(Qt::WaitCursor);   // ilk açılışta demo kurulumu birkaç saniye sürer
-        DemoSummary demo = openOrCreateDemo(database, APPPULSE_SCHEMA_PATH);   // demo yenilenince güncellenir
+        const QString data = dataFolder();
+        // toStdString UTF-8 üretir; şema okuyucu yolu UTF-8 olarak açar (Türkçe karakterli klasör).
+        DemoSummary demo = openOrCreateDemo(database, (data + QStringLiteral("/schema.sql")).toStdString());   // demo yenilenince güncellenir
         QApplication::restoreOverrideCursor();
 
         // --- Kompozisyon kökü -------------------------------------------------------
@@ -156,9 +170,8 @@ int main(int argc, char* argv[])
             return importCsvFolder(database, folder, copyFrom);
         };
         // Klasör seçimi data/import'ta açılsın (yoksa data/): kendi verin burada, depoya girmez.
-        const QString dataFolder = QFileInfo(QStringLiteral(APPPULSE_SCHEMA_PATH)).absolutePath();
         actions.importStartFolder =
-            QDir(dataFolder + QStringLiteral("/import")).exists() ? dataFolder + QStringLiteral("/import") : dataFolder;
+            QDir(data + QStringLiteral("/import")).exists() ? data + QStringLiteral("/import") : data;
 
         ui::MainWindow window(dashboard, assumptions, issues, structure, escapes, toIdentity(demo), std::move(actions));
         window.show();

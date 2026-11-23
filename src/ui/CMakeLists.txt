@@ -73,3 +73,23 @@ if(APPPULSE_WINDEPLOYQT)
 else()
     message(WARNING "windeployqt bulunamadı; panel çalışırken Qt DLL'lerini bulamayabilir")
 endif()
+
+# --- Tampon 18a: Dağıtım paketi (başka bilgisayarda kurulumsuz çalışan klasör / zip) -------
+# Kullanım (Release!):  cmake --build build --config Release
+#                       cpack --config build/CPackConfig.cmake -C Release   -> AppPulse-<sürüm>-win64.zip
+# Neden Release? Debug derleme Visual Studio'nun hata ayıklama DLL'lerine bağlıdır; onlar başka
+# bilgisayara dağıtılamaz (yalnızca Visual Studio kuruluysa vardır).
+# Klasör düzeni:  apppulse_ui.exe, Qt DLL'leri, VC++ çalışma zamanı DLL'leri, data/schema.sql,
+#                 data/import/ornek, data/import/kabul_testi, BENIOKU.txt
+install(TARGETS apppulse_ui RUNTIME DESTINATION .)
+install(FILES "${PROJECT_SOURCE_DIR}/data/schema.sql" DESTINATION data)
+install(DIRECTORY "${PROJECT_SOURCE_DIR}/data/import/ornek" "${PROJECT_SOURCE_DIR}/data/import/kabul_testi"
+        DESTINATION data/import)
+install(FILES "${PROJECT_SOURCE_DIR}/packaging/BENIOKU.txt" DESTINATION .)
+if(APPPULSE_WINDEPLOYQT)
+    # Kurulum (paketleme) anında, PAKETTEKİ exe'nin yanına Qt DLL'lerini koy. \${...}: değişken
+    # yapılandırmada değil kurulum anında çözülsün (CPack geçici bir klasöre kurar).
+    install(CODE "execute_process(COMMAND \"${APPPULSE_WINDEPLOYQT}\" --release --no-translations
+                  --no-system-d3d-compiler --no-opengl-sw --no-compiler-runtime
+                  \"\${CMAKE_INSTALL_PREFIX}/apppulse_ui.exe\" COMMAND_ERROR_IS_FATAL ANY)")
+endif()
