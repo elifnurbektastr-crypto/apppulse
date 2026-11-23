@@ -7,6 +7,9 @@ Panelde **Dosya → CSV'den veri yükle…** (Ctrl+O) ile bir klasör seçilir. 
 | `denemeler.csv` | Evet | Her satır bir iş denemesi |
 | `sorunlar.csv` | Hayır | Her satır bir sorun (kök neden, çözüm maliyeti, giderilebilir oran) |
 
+Denemeleri elle hazırlamak yerine **ölçüm ajanıyla** toplamak için: [`AJAN.md`](AJAN.md) (Dosya → Ajan günlüklerini
+yükle…). Sonrası (sorunlar.csv, dönem, ya hepsi ya hiçbiri) aynıdır.
+
 Hazır bir örnek: [`data/import/ornek/`](../data/import/ornek/) (900 deneme, 14 Eylül – 20 Kasım 2026, iki modül).
 Kendi klasörünü `data/import/` altına koyabilirsin: Bu klasör depoya **girmez** (`.gitignore`), yalnızca `ornek/` girer.
 

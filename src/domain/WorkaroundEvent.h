@@ -5,7 +5,8 @@
 // Örnek (Bölüm 3): 3 hatadan sonra çalışan Excel'e geçer ve işi 20 dakikada bitirir.
 //   WorkaroundEvent(zaman, CALISAN_BILDIRIMI, "Excel", 20.0)
 //
-// Dürüst sınır (Bölüm 3): Sistem kaçışı kendiliğinden göremez. Şüpheli
+// Kaynaklar: Ajan kullanılıyorsa kurallarda tanımlı kaçış aracına geçiş ölçülür (Tampon 18,
+// docs/AJAN.md). Ajan yoksa sistem kaçışı kendiliğinden göremez (Bölüm 3): Şüpheli
 // denemelerde çalışana "Bu işi başka yolla mı yaptın?" diye sorulur; cevap bu
 // olay olarak CALISAN_BILDIRIMI kaynağıyla kaydedilir (güven katsayısı 0,6).
 //

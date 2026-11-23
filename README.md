@@ -36,8 +36,11 @@ bırakıp başka araca (Excel vb.) kaçtığını görünür yapar ve **hangi d�
 | Yeniden düzenleme — MainWindow | 1.284 satırlık pencere, ekran bölümü başına bir sınıfa bölündü (IDashboardView, Qt sinyalleri); görünüm piksel piksel aynı | ✅ Tamam |
 | Düzeltme — S3 | Eşiğin altında kalan hafif yavaşlama, kontrol "atama düşük" dediğinde karşılaştırmalı tahminle eklenir | ✅ Tamam |
 | CSV içe aktarma | Kendi verini `denemeler.csv` (+ isteğe bağlı `sorunlar.csv`) ile yükle; yeni kurum, son tam ay, ya hepsi ya hiçbiri (`docs/ICE_AKTARMA.md`) | ✅ Tamam |
+| Dağıtım paketi | Kurulumsuz zip (Release, Qt ve VC++ DLL'leri, şema, örnekler); Türkçe karakterli klasörlerde de çalışır | ✅ Tamam |
+| Ölçüm ajanı | Herhangi bir sisteme bağlanır: kurallarla ekranları tanır, süreyi ölçer, ortak klasöre anonim günlük yazar; KVKK korumaları (`docs/AJAN.md`) | ✅ Tamam |
+| Nerede kaybediliyor? | Kayıp modül × ekran / iş türü başına; yerlerin toplamı = yıllık kayıp; kişi bazında bilgi yok | ✅ Tamam |
 
-435 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
+466 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
 
 **Demonun ana mesajları:**
 1. **En pahalı sorun en öncelikli olan değildir.** Demo verisinde "Stok kaydında zaman aşımı" yıllık kaybı en yüksek
@@ -118,6 +121,9 @@ Panelde denenebilecekler:
 - **Kendi verini yükle:** Dosya → CSV'den veri yükle… (Ctrl+O) → `data/import/ornek` klasörünü seç. 900 deneme
   "CSV: ornek" adlı yeni bir kurum olarak eklenir, dönem otomatik Ekim 2026 olur; demo verisine dokunulmaz. Dosya →
   Demo verisine dön ile geri dönülür. Biçim ve kurallar: [`docs/ICE_AKTARMA.md`](docs/ICE_AKTARMA.md).
+- **Ajan verisini yükle:** Dosya → Ajan günlüklerini yükle… (Ctrl+L) → `data/import/ajan_ornek` (3 anonim çalışanın
+  günlükleri, 1.437 iş). "Nerede kaybediliyor?" sekmesi kaybın yerini gösterir (Satış · teklif_hazırlama %65).
+  Ajanın kurulumu, kuralları ve KVKK: [`docs/AJAN.md`](docs/AJAN.md).
 - **Kabul testi:** Aynı yolla `data/import/kabul_testi` yüklenir. Veri gürültüsüzdür; panelde görünen her rakam
   [`BEKLENEN_SONUCLAR.md`](data/import/kabul_testi/BEKLENEN_SONUCLAR.md) ile kuruşu kuruşuna karşılaştırılır (aynı
   kontrol otomatik: `AcceptanceDataTest`).
@@ -172,6 +178,7 @@ apppulse/
 │  ├─ application/          Hesaplar: beklenen süre, kayıp, TL, öncelik, panel verisi
 │  ├─ infrastructure/       SQLite (RAII), repository uygulamaları, simülatör, demo senaryosu
 │  ├─ ui/                   Qt Widgets paneli: MainWindow + ekran parçaları (IDashboardView)
+│  ├─ agent/                Ölçüm ajanı (Windows): tepsi uygulaması + pencere okuma
 │  └─ demo/                 Konsol demo programı
 └─ tests/                   domain, application, infrastructure testleri (GoogleTest)
 ```
@@ -223,6 +230,7 @@ Her sınıfın başında "bu neden böyle? / alternatif" notları vardır.
 - [`docs/VARSAYIMLAR.md`](docs/VARSAYIMLAR.md) — rakamların dayandığı tüm varsayımlar ve bilinen sınırlar
 - [`docs/DOGRULAMA.md`](docs/DOGRULAMA.md) — yöntemin gerçek kaybı bilinen senaryolarla sınanması: nerede doğru,
   nerede yanılıyor, karşılaştırmalı kontrol neyi yakalıyor
+- [`docs/AJAN.md`](docs/AJAN.md) — ölçüm ajanı: KVKK (ne kaydedilir / kaydedilmez), kurulum, kural yazma, sınırlar
 - [`docs/ICE_AKTARMA.md`](docs/ICE_AKTARMA.md) — kendi verini CSV ile yükleme: dosya biçimi, denetim, dönem, sınırlar
 - [`docs/SINIF_DIYAGRAMI.md`](docs/SINIF_DIYAGRAMI.md) — koddaki güncel sınıf diyagramı ve özetteki diyagramdan farklar
 - [`data/schema.sql`](data/schema.sql) — veritabanı şeması

@@ -393,12 +393,18 @@ void MainWindow::importFolder(ImportKind kind)
         QStringLiteral("%1\n\nKurum: %2\nAnaliz dönemi: %3 – %4%5\n\n"
                        "Varsayımlar (saatlik maliyet, katsayılar) önceki kurumdan kopyalandı; yatırım tutarı boş. "
                        "Varsayımlar bölümünden değiştirebilirsiniz.\n\n"
-                       "KVKK: \"kullanici_kodu\" kişi adı değil, anonim bir kod olmalı; AppPulse adları maskelemez.\n"
+                       "KVKK: %6\n"
                        "Demo verisine dönmek için: Dosya → Demo verisine dön.")
             .arg(outcome.summary, identity_.organizationName, formatDate(identity_.periodStart),
                  formatDate(identity_.periodEnd.plusMinutes(-1)),
                  identity_.fullMonthPeriod ? QString()
-                                           : QStringLiteral(" (veride tam ay yok: verinin tamamı kullanıldı)")));
+                                           : QStringLiteral(" (veride tam ay yok: verinin tamamı kullanıldı)"),
+                 // Neden ayrı metin: Ajan kodu kendisi rastgele üretir; CSV'de kodu kullanıcı yazar ve
+                 // AppPulse adları maskeleyemez (uyarı orada gerekli, ajanda yanlış olurdu).
+                 agent ? QStringLiteral("Ajan günlüklerinde kişi adı yok, yalnızca rastgele kodlar var. Panel kişi "
+                                        "bazında bilgi göstermez.")
+                       : QStringLiteral("\"kullanici_kodu\" kişi adı değil, anonim bir kod olmalı; AppPulse adları "
+                                        "maskelemez.")));
 }
 
 void MainWindow::returnToDemo()

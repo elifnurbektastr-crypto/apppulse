@@ -259,8 +259,9 @@
 - **Terk edilen işler (`TERK`):** Bitiş zamanı varsa diğer denemelerle aynı kural uygulanır
   (süre − beklenen). Aslında iş yapılmadığı için harcanan sürenin tamamı kayıp sayılabilir;
   bu sürümde muhafazakâr kural seçildi.
-- **Kaçış tespiti:** Sistem çalışanın başka araca geçtiğini kendiliğinden göremez; yalnızca
-  işaretlerini yakalar ve çalışana sorar. Çalışanın bilgisayarındaki uygulamalar izlenmez (KVKK).
+- **Kaçış tespiti:** Ajan kullanılmıyorsa sistem çalışanın başka araca geçtiğini kendiliğinden göremez;
+  yalnızca işaretlerini yakalar ve çalışana sorar (Bölüm 16). Ajan kullanılıyorsa kurallarda tanımlı kaçış
+  araçlarına geçiş ölçülür (Bölüm 19); kurallarda olmayan uygulamalar yine kaydedilmez.
 - **Korelasyon nedensellik değildir:** Hatalı denemelerin daha uzun sürmesi, sürenin tamamen
   o hatadan kaynaklandığını kanıtlamaz.
 - **Demo verileri simüle edilmiştir** ve öyle etiketlenir.
@@ -300,8 +301,9 @@ ve fareyle üzerine gelince çıkan ipucunda vardır.
 
 ## 16. Şüpheli kaçış teyidi
 
-- **Dürüst sınır:** Sistem çalışanın başka araca geçtiğini **göremez**; yalnızca işaretlerini yakalar ve sorar.
-  Çalışanın bilgisayarındaki uygulamalar izlenmez (KVKK, çalışan güveni). Listede kişi adı değil anonim kod görünür.
+- **Dürüst sınır:** Ajan yoksa sistem çalışanın başka araca geçtiğini **göremez**; yalnızca işaretlerini yakalar ve
+  sorar. (Ajanla ölçüm ayrı bir veri kaynağıdır ve kendi korumalarıyla gelir: Bölüm 19.) Listede kişi adı değil anonim
+  kod görünür.
 - **Şüpheli deneme:** Denemede bir hata (sürtünme) olayı var **ve** iş terk edilmiş ya da süre beklenenin **2 katından**
   uzun **ve** kaçış kaydı yok **ve** daha önce sorulmamış. (Neden 2 kat, yavaşlık eşiği 1,33 değil? Soru yalnızca güçlü
   işarette sorulmalı; aksi hâlde çalışan soruya boğulur. Değiştirilebilir bir sabittir.)
@@ -369,3 +371,24 @@ Ayrıntılı biçim ve örnekler: [`ICE_AKTARMA.md`](ICE_AKTARMA.md). Hesaplara 
   Önceki veri beklenen süre ve yıllık hacim için geçmiş olarak kullanılır.
 - **Ya hepsi ya hiçbiri:** Tek satır hatalıysa hiçbir şey eklenmez; yazma tek işlemdedir (iç içe işlemler SAVEPOINT).
 - **KVKK:** Kullanıcı kodu anonim olmalıdır; AppPulse kişi adlarını maskelemez.
+
+## 19. Ajanla ölçüm ve "Nerede kaybediliyor?" (Tampon 18)
+
+Ayrıntılı rehber: [`AJAN.md`](AJAN.md).
+
+- **Karar değişikliği (23.11.2026):** İlk sürümdeki "çalışanın bilgisayarındaki uygulamalar izlenmez" kuralı, AppPulse'un
+  herhangi bir sisteme bağlanıp orada geçen süreyi ölçebilmesi için değiştirildi. Korumalar: yalnızca kurallardaki
+  programlar; ham pencere başlığı saklanmaz (ekran adına çevrilir); kurala uymayan pencere "DIGER" (adı yazılmaz);
+  rastgele anonim kod (kişi adından türetilmez; **yönetici kişilerin isimlerini görmez**); ilk açılışta aydınlatma ve
+  onay; görünür tepsi simgesi, duraklatma.
+- **Ölçümden işe:** Bir ekranda geçen süre bir iştir; başka ekrana geçmek işi bitirir; 5 dk'dan uzun ayrılmak işi
+  ayrıldığı anda bitirir; 2 dk'dan uzun boşta kalma düşülür; kaçış aracındaki süre (≤ 60 dk) eklenir, dönülmezse iş
+  başka yolda bitmiş sayılır; 30 sn'den kısa iş gürültüdür. Sonrası CSV içe aktarmayla **aynıdır** (Bölüm 18):
+  beklenen süre, kayıp, dağıtma, düzeltmeler, yıllıklandırma değişmez.
+- **Güven:** Ajanın ölçtüğü süreler ve hata pencereleri OTOMATİK (0,90) kaynaklıdır; kaçışlar çalışan bildirimi (0,60)
+  sayılır (kuralla tanınan araç geçişi, çalışanın teyidi değil; temkinli seçim).
+- **Nerede kaybediliyor?** Kayıp modül × iş türü (ekran / süreç) başına da toplanır. Sınıflandırılmamış kayıp da yerine
+  yazılır; karşılaştırmalı düzeltme (Bölüm 5) sorunun hatalı denemelerinin iş türlerine hatalı deneme sayısıyla orantılı
+  dağıtılır. Bu yüzden **yerlerin toplamı = yıllık kayıp**. Kişi bazında hiçbir şey gösterilmez.
+- **Sınırlar:** Yalnızca Windows; ekran ayrımı pencere başlığına bağlı; hata penceresi olmadan yavaşlayan işin nedeni
+  bilinmez (sınıflandırılmamış); terk ayırt edilemez; işin başı ve sonu tahmindir.

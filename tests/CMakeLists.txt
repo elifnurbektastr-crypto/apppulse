@@ -77,6 +77,7 @@ add_executable(apppulse_tests
     infrastructure/CsvImportTest.cpp
     infrastructure/CsvImporterTest.cpp
     infrastructure/AcceptanceDataTest.cpp
+    infrastructure/AgentEndToEndTest.cpp
     infrastructure/ActivityTest.cpp
     infrastructure/ActivityRecorderTest.cpp
 )

@@ -11,6 +11,13 @@ KENDİ VERİNİ YÜKLEME
   Dosya -> CSV'den veri yükle... (Ctrl+O). Biçim: data\import\ornek klasöründeki iki dosya.
   Demo verisine dönmek için: Dosya -> Demo verisine dön.
 
+ÖLÇÜM AJANI (çalışan bilgisayarı)
+  apppulse_agent.exe: Şirket yazılımında hangi ekranda ne kadar süre geçtiğini ölçer.
+  İlk açılışta ne kaydedildiğini gösterir ve onay ister. Kişi adı yerine rastgele bir kod kullanır;
+  pencere başlıklarını ve kurallarda olmayan programları kaydetmez. Ayrıntı: docs\AJAN.md (depoda).
+  Ortak klasör ve kurallar için: apppulse_agent.exe --ayar sirket.ini
+  Panelde yükleme: Dosya -> Ajan günlüklerini yükle... (örnek: data\import\ajan_ornek)
+
 KURULUMU DOĞRULAMA (kabul testi)
   Dosya -> CSV'den veri yükle... -> data\import\kabul_testi klasörü.
   Ekrandaki rakamlar data\import\kabul_testi\BEKLENEN_SONUCLAR.md ile birebir aynı olmalı

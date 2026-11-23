@@ -257,6 +257,30 @@ classDiagram
     }
     note for CsvImporter "Tek dis transaction; ic depolar SAVEPOINT acar"
     CsvImporter ..> CsvImport
+    class ActivityRules {
+        +matchWindow() kural
+    }
+    class ActivityRecorder {
+        +observe(WindowSample) olaylar
+        +stop()
+    }
+    class ActivityLog {
+        +parseActivityLog()
+        +convertActivityLog() ImportData
+        +readActivityFolder() ImportData
+    }
+    note for ActivityRecorder "Ham baslik yalnizca eslemede; kurala uymayan DIGER"
+    ActivityRecorder ..> ActivityRules
+    ActivityLog ..> CsvImport : ayni ImportData
+    class AgentTray {
+        <<Qt tepsi uygulamasi>>
+    }
+    class WindowsProbe {
+        <<Windows API>>
+        +sampleForegroundWindow()
+    }
+    AgentTray *-- ActivityRecorder
+    AgentTray ..> WindowsProbe
     CsvImporter ..> SqliteTransaction
     CsvImporter ..> SqliteStructureRepository
     CsvImporter ..> SqliteTaskAttemptRepository
@@ -282,6 +306,8 @@ classDiagram
     IDashboardView <|.. RootCauseTab
     IDashboardView <|.. ImpactTab
     IDashboardView <|.. EscapeTab
+    IDashboardView <|.. PlacesTab
+    note for PlacesTab "Nerede kaybediliyor: modul x ekran; kisi yok"
     class PriorityTable {
         <<Qt QGroupBox>>
         +rootCauseChanged(issueId, cause) sinyal
@@ -340,5 +366,6 @@ altyapının application'a bağlandığı tek, bilinçli yer (DemoScenario bir k
 | `ScenarioAnalyzer ..> AnalyticsService` | Aynı; ayrıca `DashboardService` onu kullanır | Beklenen senaryonun raporu dışarıdan verilir, yalnızca kötümser ve iyimser yeniden hesaplanır. |
 | `ImpactReportService ..> IRepository` | Aynı amaç; `AnalyticsService` + `IInterventionRepository` kullanır | Önce/sonra pencerelerini aynı kayıp kurallarıyla hesaplamak için analiz servisini yeniden kullanır. |
 | `AlertService` | Henüz yok | Kullanılmayan sınıf önceden yazılmadı. |
-| `CsvAdapter` | Henüz yok | Arayüz (`IEventSourceAdapter`) hazır; bu sürümde tek kaynak simülatör. |
+| `CsvAdapter` | `CsvImport` + `CsvImporter` (Tampon 17) ve ajan zinciri (Tampon 18) | Dış veri, okunan kayıtların doğrudan yeni bir kuruma yazılmasıyla gelir (ya hepsi ya hiçbiri); `IEventSourceAdapter` simülatör için kaldı. |
+| Kapsam dışı: "çalışanın bilgisayarındaki uygulama kullanımını izleme" | **Ölçüm ajanı** (`ActivityRules`, `ActivityRecorder`, `ActivityLog`, `agent/AgentTray`, `agent/WindowsProbe`) | Kullanıcının kararıyla (23.11.2026) eklendi: AppPulse'un her sisteme bağlanıp süreyi ölçebilmesi için. KVKK korumaları: yalnızca kurallardaki programlar, başlık saklanmaz, rastgele anonim kod, aydınlatma ve onay, yönetici kişi göremez (`docs/AJAN.md`). |
 | `Intervention` | Var (Tampon) | Uygulanan iyileştirme kaydı; önce/sonra karşılaştırmasının dayanağı. |

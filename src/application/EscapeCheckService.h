@@ -2,8 +2,9 @@
 // -----------------------------------------------------------------------------
 // EscapeCheckService - şüpheli kaçış tespiti ve "Bu işi başka yolla mı yaptın?" (Tampon 8)
 // -----------------------------------------------------------------------------
-// Dürüst sınır (PROJE_OZETI Bölüm 3): Sistem çalışanın Excel'e geçtiğini GÖREMEZ;
-// yalnızca işaretlerini yakalar ve çalışana sorar. Çalışanın bilgisayarı izlenmez (KVKK).
+// Dürüst sınır (PROJE_OZETI Bölüm 3): Ajan yoksa sistem çalışanın Excel'e geçtiğini GÖREMEZ;
+// yalnızca işaretlerini yakalar ve çalışana sorar. (Tampon 18: Ajan, kurallardaki kaçış araçlarına
+// geçişi ölçebilir; o ayrı bir veri kaynağıdır, bkz. docs/AJAN.md.)
 //
 // Onaylanan kurallar (docs/VARSAYIMLAR.md, Bölüm 16):
 //   Şüpheli = denemede bir hata (sürtünme) olayı var

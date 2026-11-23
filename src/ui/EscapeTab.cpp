@@ -25,7 +25,7 @@ EscapeTab::EscapeTab(const EscapeCheckService& escapes, QWidget* parent)
     table_->horizontalHeader()->setSectionResizeMode(5, QHeaderView::Stretch);
     layout->addWidget(table_, 1);
     layout->addWidget(createNote(QStringLiteral(
-        "Sistem, çalışanın başka araca geçtiğini göremez; hata sonrası terk edilen ya da beklenenin 2 katından uzun "
+        "Ajan kullanılmıyorsa sistem, çalışanın başka araca geçtiğini göremez; hata sonrası terk edilen ya da beklenenin 2 katından uzun "
         "süren işleri işaretler ve çalışana kendi ekranında \"Bu işi başka yolla mı yaptın?\" diye sorar. "
         "Teyit edilmemiş şüphe düşük güvenle (0,30) hesaba girer. Bu tablo kimlik içermez (KVKK); 3'ten az \"evet\" "
         "olan iş türünde araç ve süre gizlenir ki tek kişinin cevabı geri çıkarılamasın. "
