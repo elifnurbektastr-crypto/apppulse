@@ -23,6 +23,7 @@
 #include "domain/Enums.h"
 
 #include <filesystem>
+#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -89,6 +90,13 @@ struct CsvRow {
     std::vector<std::string> cells;
 };
 std::vector<CsvRow> splitCsv(std::string_view text);
+
+// Tampon 18b: Diğer CSV okuyucuları (olay günlüğü, eşleme kuralları) için ortak yardımcılar.
+std::string trimCell(std::string_view text);   // baştaki/sondaki boşluk ve sekme
+// Başlık satırındaki sütun adları (küçük harf, kırpılmış) -> sütun sırası. Boş adlar atlanır.
+std::map<std::string, std::size_t> columnIndex(const CsvRow& header);
+// Satırın verilen sütunu (kırpılmış); sütun yoksa ya da satır kısaysa boş.
+std::string cellAt(const CsvRow& row, const std::map<std::string, std::size_t>& index, const std::string& name);
 
 // "0,6" / "40.000" / "1.250,5" / "2.5" -> sayı; sayı değilse boş.
 std::optional<double> parseTurkishNumber(std::string_view text);

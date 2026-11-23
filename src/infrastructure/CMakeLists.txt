@@ -42,6 +42,10 @@ target_sources(apppulse_core PRIVATE
     CsvImport.cpp
     CsvImporter.h
     CsvImporter.cpp
+    ActivityRules.h
+    ActivityRules.cpp
+    ActivityLog.h
+    ActivityLog.cpp
     SqliteStructureRepository.h
     SqliteStructureRepository.cpp
     SqliteIssueRepository.h

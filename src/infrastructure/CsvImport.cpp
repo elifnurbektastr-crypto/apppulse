@@ -337,6 +337,32 @@ std::optional<std::string> readFile(const std::filesystem::path& path)
 
 } // namespace (anonim)
 
+std::string trimCell(std::string_view text)
+{
+    return trim(text);
+}
+
+std::map<std::string, std::size_t> columnIndex(const CsvRow& header)
+{
+    std::map<std::string, std::size_t> index;
+    for (std::size_t i = 0; i < header.cells.size(); ++i) {
+        const std::string name = lowerAscii(trim(header.cells[i]));
+        if (!name.empty() && index.count(name) == 0) {
+            index[name] = i;
+        }
+    }
+    return index;
+}
+
+std::string cellAt(const CsvRow& row, const std::map<std::string, std::size_t>& index, const std::string& name)
+{
+    const auto found = index.find(name);
+    if (found == index.end() || found->second >= row.cells.size()) {
+        return {};
+    }
+    return trim(row.cells[found->second]);
+}
+
 std::string ImportError::toString() const
 {
     return line > 0 ? file + ", satır " + std::to_string(line) + ": " + message : file + ": " + message;
