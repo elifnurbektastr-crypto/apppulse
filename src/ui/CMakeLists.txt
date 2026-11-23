@@ -44,6 +44,8 @@ add_executable(apppulse_ui WIN32
     PriorityTable.cpp
     AssumptionsPanel.h
     AssumptionsPanel.cpp
+    PlacesTab.h
+    PlacesTab.cpp
 )
 set_target_properties(apppulse_ui PROPERTIES AUTOMOC ON)
 
@@ -84,6 +86,7 @@ endif()
 install(TARGETS apppulse_ui RUNTIME DESTINATION .)
 install(FILES "${PROJECT_SOURCE_DIR}/data/schema.sql" DESTINATION data)
 install(DIRECTORY "${PROJECT_SOURCE_DIR}/data/import/ornek" "${PROJECT_SOURCE_DIR}/data/import/kabul_testi"
+                  "${PROJECT_SOURCE_DIR}/data/import/ajan_ornek"
         DESTINATION data/import)
 install(FILES "${PROJECT_SOURCE_DIR}/packaging/BENIOKU.txt" DESTINATION .)
 if(APPPULSE_WINDEPLOYQT)

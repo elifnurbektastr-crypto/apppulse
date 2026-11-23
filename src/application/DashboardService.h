@@ -76,6 +76,18 @@ struct RootCauseLoss {
     RecommendedAction action;
 };
 
+// Tampon 18d: "Nerede kaybediliyor?" - modül + iş türü (ekran / süreç) başına kayıp. Kişi yok.
+struct PlaceLoss {
+    std::int64_t moduleId = 0;
+    std::string moduleName;
+    std::string taskType;
+    int attemptCount = 0;                 // dönemde
+    double periodLostMinutes = 0.0;       // ölçülen + tahmini (dönem)
+    double annualizedWeightedLossTl = 0.0;
+    std::optional<double> share;          // toplam yıllık kayıp içindeki payı
+    std::vector<std::string> issueTitles; // bu yerde kayıp payı alan sorunlar
+};
+
 struct ModuleVolume {
     std::int64_t moduleId = 0;
     std::string moduleName;
@@ -115,6 +127,9 @@ struct DashboardData {
 
     // Tampon 14 (S4): Her seçili modülün yıla çevirmede kullandığı iş hacmi.
     std::vector<ModuleVolume> volumes;
+
+    // Tampon 18d: Yerler (modül × iş türü), yıllık kayba göre büyükten küçüğe. Toplamları = yıllık kayıp.
+    std::vector<PlaceLoss> lossByPlace;
 };
 
 // Yıllık kayıp kartının hacim notu (Qt'siz, test edilebilir). Tek modül: hacim ve kaynağı;

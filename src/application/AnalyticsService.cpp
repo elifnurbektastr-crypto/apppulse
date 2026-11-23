@@ -133,14 +133,22 @@ ModuleLossReport AnalyticsService::analyzeModule(std::int64_t moduleId, const Da
     // Dağıtmadan ÖNCE bütün dönem gerekir; bu yüzden kayıp ve dağıtma iki ayrı tur.
     const IssueEffects effects = estimateIssueEffects(measured);
 
-    // 3c) Dağıtma -> TL
+    // 3c) Dağıtma -> TL. Her pay hem sorununa hem de denemenin İŞ TÜRÜNE yazılır (Tampon 18d:
+    //     "nerede kaybediliyor?" - kaybın gerçekleştiği ekran / süreç).
     std::map<std::int64_t, LossTotals> byIssue;
+    std::map<std::string, TaskTypeLoss> byTaskType;
     for (const MeasuredAttempt& item : measured) {
+        TaskTypeLoss& place = byTaskType[item.attempt->taskType()];
+        ++place.attemptCount;
         for (const LossShare& share : allocateLoss(*item.attempt, item.loss, assumptions, effects)) {
             LossTotals& target = share.issueId.has_value() ? byIssue[*share.issueId]
                                                            : report.unclassified;
             addShare(target, share, costCalculator_, assumptions);
             addShare(report.total, share, costCalculator_, assumptions);
+            addShare(place.totals, share, costCalculator_, assumptions);
+            if (share.issueId.has_value()) {
+                place.issueIds.insert(*share.issueId);
+            }
         }
     }
 
@@ -195,6 +203,21 @@ ModuleLossReport AnalyticsService::analyzeModule(std::int64_t moduleId, const Da
                 const LossShare adjustment{issueId, extra, DataSource::Otomatik, LossBasis::Estimated};
                 addShare(totals, adjustment, costCalculator_, assumptions);
                 addShare(report.total, adjustment, costCalculator_, assumptions);
+                // Tampon 18d: Düzeltme, sorunun hatalı denemelerinin iş türlerine hatalı deneme
+                // sayısıyla orantılı dağıtılır (karşılaştırma da iş türü başına yapılıyor).
+                int errorAttempts = 0;
+                for (const ComparisonPart& part : check.parts) {
+                    errorAttempts += part.sufficient ? part.errorCount : 0;
+                }
+                for (const ComparisonPart& part : check.parts) {
+                    if (part.sufficient && errorAttempts > 0) {
+                        LossShare piece = adjustment;
+                        piece.minutes = extra * part.errorCount / errorAttempts;
+                        TaskTypeLoss& place = byTaskType[part.taskType];
+                        addShare(place.totals, piece, costCalculator_, assumptions);
+                        place.issueIds.insert(issueId);
+                    }
+                }
                 totals.comparativeAdjustmentMinutes = extra;
                 totals.comparativeAdjustmentWeightedTl =
                     costCalculator_.weightedCostTl(extra, DataSource::Otomatik, assumptions);
@@ -205,6 +228,15 @@ ModuleLossReport AnalyticsService::analyzeModule(std::int64_t moduleId, const Da
     }
     annualize(report.total, factor);
     annualize(report.unclassified, factor);
+    for (auto& [taskType, place] : byTaskType) {
+        place.taskType = taskType;
+        annualize(place.totals, factor);
+        report.byTaskType.push_back(std::move(place));
+    }
+    std::stable_sort(report.byTaskType.begin(), report.byTaskType.end(),
+                     [](const TaskTypeLoss& a, const TaskTypeLoss& b) {
+                         return a.totals.annualizedWeightedCostTl > b.totals.annualizedWeightedCostTl;
+                     });
     std::sort(report.issues.begin(), report.issues.end(),
               [](const IssueLoss& a, const IssueLoss& b) {
                   return a.totals.weightedCostTl > b.totals.weightedCostTl;

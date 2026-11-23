@@ -87,6 +87,8 @@ struct DataSourceActions {
     std::function<DataIdentity()> showDemo;         // "Demo verisine dön"
     // "CSV'den veri yükle": klasör + varsayımları kopyalanacak kurum (panelde o an gösterilen).
     std::function<ImportOutcome(const QString& folder, std::int64_t copyAssumptionsFrom)> importFolder;
+    // Tampon 18d: "Ajan günlüklerini yükle": ortak klasördeki <kod>.csv günlükleri (+ isteğe bağlı sorunlar.csv).
+    std::function<ImportOutcome(const QString& folder, std::int64_t copyAssumptionsFrom)> importAgentFolder;
     QString importStartFolder;   // klasör seçim penceresinin açılacağı yer (data/import)
 };
 
@@ -116,7 +118,9 @@ private:
 
     // Kullanıcı eylemleri
     void regenerateDemo();
-    void importCsv();            // Tampon 17c: Dosya -> CSV'den veri yükle
+    // Tampon 17c / 18d: Dosya -> CSV'den veri yükle / Ajan günlüklerini yükle (aynı akış, farklı okuyucu).
+    enum class ImportKind { Csv, Agent };
+    void importFolder(ImportKind kind);
     void returnToDemo();         // Tampon 17c: Dosya -> Demo verisine dön
     void applyIdentity(DataIdentity identity);   // veri kaynağı değişti: formu, filtreyi ve rakamları yenile
     void changeRootCause(std::int64_t issueId, domain::RootCause cause);

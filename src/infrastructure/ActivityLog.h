@@ -29,6 +29,7 @@
 
 #include "infrastructure/CsvImport.h"
 
+#include <filesystem>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -66,5 +67,11 @@ ActivityLog parseActivityLog(std::string_view csv);
 // Sonuç, CSV içe aktarmanın kullandığı ImportData'dır: importIntoDatabase ile yazılır.
 // sorunlar alanı boştur (sorun bilgileri isteğe bağlı sorunlar.csv'den gelir).
 ImportData convertActivityLog(const std::vector<ActivityEvent>& events);
+
+// Tampon 18d: Ajanların ortak klasörü (karar A): klasördeki her .csv bir kişinin günlüğüdür
+// (<kod>.csv); "sorunlar.csv" isteğe bağlı sorun listesi, "kurallar.csv" ajanın kuralıdır (atlanır).
+// Hepsi okunur, olaylar birleştirilip dönüştürülür. Hata mesajlarında gerçek dosya adı ve satır var.
+// Tek hata bile varsa çağıran hiçbir şey eklememeli (ya hepsi ya hiçbiri).
+ImportData readActivityFolder(const std::filesystem::path& folder);
 
 } // namespace apppulse::infrastructure

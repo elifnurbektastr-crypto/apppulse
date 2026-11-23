@@ -21,6 +21,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -57,6 +58,15 @@ struct IssueLoss {
     ComparativeCheck comparative;
 };
 
+// Tampon 18d ("Nerede kaybediliyor?"): Kaybın gerçekleştiği iş türü (ekran / süreç). Sınıflandırılmamış
+// kayıp da dahildir (nedeni bilinmese de YERİ bellidir). Tüm iş türlerinin toplamı = report.total.
+struct TaskTypeLoss {
+    std::string taskType;
+    int attemptCount = 0;               // dönemde bu iş türünde başlayan denemeler
+    LossTotals totals;
+    std::set<std::int64_t> issueIds;    // bu iş türünde kayıp payı alan sorunlar
+};
+
 // Raporda kullanılan beklenen süre; boşsa o iş türü için baseline yok (tahmin kullanıldı).
 struct BaselineUsed {
     std::string taskType;
@@ -89,6 +99,7 @@ struct ModuleLossReport {
     LossTotals unclassified;         // sorunu belli olmayan kayıp
     std::vector<IssueLoss> issues;   // ağırlıklı TL'ye göre BÜYÜKTEN küçüğe ("en pahalı" önce)
     std::vector<BaselineUsed> baselines;
+    std::vector<TaskTypeLoss> byTaskType;   // Tampon 18d: yıllık ağırlıklı kayba göre büyükten küçüğe
 
     // Tampon 14 (S4): Yıla çevirmede kullanılan hacim ve kaynağı; girdi de saklanır ki aynı
     // dönemin başka senaryoları (kötümser/iyimser) AYNI hacimle hesaplansın.

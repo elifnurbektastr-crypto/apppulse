@@ -511,6 +511,11 @@ std::optional<DateTime> parseImportDate(std::string_view input)
     }
 }
 
+void parseIssueList(std::string_view issuesCsv, ImportData& data)
+{
+    parseIssues(issuesCsv, data);
+}
+
 ImportData parseImport(std::string_view attemptsCsv, std::optional<std::string_view> issuesCsv)
 {
     ImportData data;

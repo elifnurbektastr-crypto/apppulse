@@ -9,6 +9,8 @@
 
 #include <gtest/gtest.h>
 
+#include <filesystem>
+#include <fstream>
 #include <string>
 
 using namespace apppulse::domain;
@@ -267,4 +269,75 @@ TEST(ActivityLogTest, ConvertedLogImportsLikeACsv)
     EXPECT_EQ("CSV: ajan_testi", s.organizationName);
     EXPECT_EQ(1u, s.attemptCount);
     EXPECT_EQ(1u, s.defaultedIssueCount);   // sorun bilgisi isteğe bağlı sorunlar.csv'den gelir
+}
+
+// --- Tampon 18d: ortak klasör (her kişinin <kod>.csv'si + isteğe bağlı sorunlar.csv) ------------
+
+namespace {
+
+void writeFile(const std::filesystem::path& path, const std::string& text)
+{
+    std::ofstream(path, std::ios::binary) << text;
+}
+
+} // namespace
+
+TEST(ActivityFolderTest, ReadsEveryLogSkipsRulesAndMergesIssues)
+{
+    const std::filesystem::path folder = std::filesystem::current_path() / "ajan_klasor_test";
+    std::filesystem::remove_all(folder);
+    std::filesystem::create_directories(folder);
+    writeFile(folder / "AAA111.csv", logOf({"09:00;EKRAN;Depo;mal_kabul;", "09:10;DIGER;;;"}, "AAA111"));
+    writeFile(folder / "BBB222.csv", logOf({"09:00;EKRAN;Depo;mal_kabul;", "09:02;HATA;;;Barkod okuma hatası",
+                                            "09:03;EKRAN;Depo;mal_kabul;", "09:20;DIGER;;;"}, "BBB222"));
+    writeFile(folder / "kurallar.csv", kRules);   // ajanın kuralı: günlük değil, atlanmalı
+    writeFile(folder / "sorunlar.csv", "modul;sorun;kok_neden;cozum_maliyeti;giderilebilir_oran\n"
+                                       "Depo;Barkod okuma hatası;TEKNIK_HATA;25.000;0,6\n");
+
+    const ImportData data = readActivityFolder(folder);
+    ASSERT_TRUE(data.ok()) << data.errors.front().toString();
+    EXPECT_EQ(2u, data.attempts.size());
+    ASSERT_EQ(1u, data.issues.size());
+    EXPECT_DOUBLE_EQ(25000.0, data.issues[0].solutionCost);
+
+    // Hatalı bir günlük: mesajda GERÇEK dosya adı ve satır.
+    writeFile(folder / "CCC333.csv", "zaman;kod;olay;modul;is_turu;ad\n03.11.2026 09:00;CCC333;UYKU;;;\n");
+    const ImportData broken = readActivityFolder(folder);
+    ASSERT_EQ(1u, broken.errors.size());
+    EXPECT_EQ("CCC333.csv, satır 2: olay tanınmadı: \"UYKU\" (EKRAN, HATA, KACIS, BOSTA, AKTIF ya da DIGER)",
+              broken.errors[0].toString());
+    EXPECT_TRUE(broken.attempts.empty());   // ya hepsi ya hiçbiri
+    std::filesystem::remove_all(folder);
+}
+
+TEST(ActivityFolderTest, EmptyOrMissingFolderIsAnError)
+{
+    EXPECT_FALSE(readActivityFolder(std::filesystem::current_path() / "olmayan_klasor_xyz").ok());
+    const std::filesystem::path folder = std::filesystem::current_path() / "ajan_bos_test";
+    std::filesystem::remove_all(folder);
+    std::filesystem::create_directories(folder);
+    EXPECT_FALSE(readActivityFolder(folder).ok());
+    std::filesystem::remove_all(folder);
+}
+
+TEST(ActivityFolderTest, CommittedAgentExampleImports)
+{
+    // data/import/ajan_ornek: 3 anonim çalışan, 1 Ekim – 27 Kasım 2026 iş günleri, 1.437 iş.
+    // Dönem Kasım (27'si Cuma: ay sonundaki hafta sonu hoşgörü içinde). Kurum adı "Ajan: ...".
+    const std::filesystem::path folder =
+        std::filesystem::path(APPPULSE_SCHEMA_PATH).parent_path() / "import" / "ajan_ornek";
+    const ImportData data = readActivityFolder(folder);
+    ASSERT_TRUE(data.ok()) << data.errors.front().toString();
+    EXPECT_EQ(1437u, data.attempts.size());
+    EXPECT_EQ(2u, data.issues.size());
+
+    SqliteDatabase db = apppulse::testing::createSchemaDatabase();
+    const DemoSummary demo = seedDemoScenario(db);
+    const ImportSummary s = importIntoDatabase(db, data, "ajan_ornek", demo.organizationId, "Ajan");
+    EXPECT_EQ("Ajan: ajan_ornek", s.organizationName);
+    EXPECT_EQ(2u, s.moduleCount);
+    EXPECT_EQ(0u, s.defaultedIssueCount);
+    EXPECT_EQ(DateTime(2026, 11, 1), s.period.start);
+    EXPECT_EQ(DateTime(2026, 12, 1), s.period.end);
+    EXPECT_TRUE(s.period.fullMonth);
 }

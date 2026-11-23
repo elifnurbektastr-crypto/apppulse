@@ -1,6 +1,10 @@
 #include "infrastructure/ActivityLog.h"
 
+#include "infrastructure/ActivityRules.h"
+
 #include <algorithm>
+#include <fstream>
+#include <sstream>
 #include <map>
 #include <optional>
 #include <utility>
@@ -309,6 +313,88 @@ ImportData convertActivityLog(const std::vector<ActivityEvent>& events)
         return a.startedAt < b.startedAt || (a.startedAt == b.startedAt && a.line < b.line);
     });
     return data;
+}
+
+namespace {
+
+std::optional<std::string> readWholeFile(const std::filesystem::path& path)
+{
+    std::ifstream in(path, std::ios::binary);
+    if (!in) {
+        return std::nullopt;
+    }
+    std::ostringstream text;
+    text << in.rdbuf();
+    return text.str();
+}
+
+std::string lowerFileName(const std::filesystem::path& path)
+{
+    std::string name = path.filename().u8string();
+    for (char& c : name) {
+        if (c >= 'A' && c <= 'Z') {
+            c = static_cast<char>(c - 'A' + 'a');
+        }
+    }
+    return name;
+}
+
+} // namespace (anonim)
+
+ImportData readActivityFolder(const std::filesystem::path& folder)
+{
+    ImportData result;
+    std::error_code error;
+    if (!std::filesystem::is_directory(folder, error)) {
+        result.errors.push_back({"klasör", 0, "klasör bulunamadı ya da okunamadı"});
+        return result;
+    }
+    // Dosya adına göre sıralı: sonuç ve hata sırası her seferinde aynı olsun.
+    std::vector<std::filesystem::path> files;
+    for (const auto& entry : std::filesystem::directory_iterator(folder, error)) {
+        if (entry.is_regular_file() && lowerFileName(entry.path()).size() > 4
+            && lowerFileName(entry.path()).substr(lowerFileName(entry.path()).size() - 4) == ".csv") {
+            files.push_back(entry.path());
+        }
+    }
+    std::sort(files.begin(), files.end());
+
+    std::vector<ActivityEvent> events;
+    for (const std::filesystem::path& file : files) {
+        const std::string name = lowerFileName(file);
+        if (name == std::string(kRulesFileName)) {
+            continue;   // ajanın kural dosyası, günlük değil
+        }
+        const std::optional<std::string> text = readWholeFile(file);
+        if (!text.has_value()) {
+            result.errors.push_back({file.filename().u8string(), 0, "dosya okunamadı"});
+            continue;
+        }
+        if (name == std::string(kIssuesFileName)) {
+            parseIssueList(*text, result);
+            continue;
+        }
+        ActivityLog log = parseActivityLog(*text);
+        for (ImportError& e : log.errors) {
+            e.file = file.filename().u8string();   // "olaylar.csv" yerine gerçek dosya (ör. A7K2Q9.csv)
+            result.errors.push_back(std::move(e));
+        }
+        for (ActivityEvent& e : log.events) {
+            events.push_back(std::move(e));
+        }
+    }
+    if (events.empty() && result.errors.empty()) {
+        result.errors.push_back({"klasör", 0, "hiç ajan günlüğü yok (<kod>.csv dosyaları)"});
+    }
+    if (!result.errors.empty()) {
+        return result;
+    }
+    ImportData converted = convertActivityLog(events);
+    result.attempts = std::move(converted.attempts);
+    if (result.attempts.empty()) {
+        result.errors.push_back({"klasör", 0, "günlüklerden hiç iş çıkmadı (30 saniyeden uzun ekran süresi yok)"});
+    }
+    return result;
 }
 
 } // namespace apppulse::infrastructure

@@ -57,6 +57,22 @@ DashboardData DashboardService::build(std::int64_t applicationId, std::optional<
             AnnualizationInput{module.annualAttemptVolume(), std::nullopt});
         data.volumes.push_back({*module.id(), module.name(), report.volume});
         const std::vector<Issue> moduleIssues = issues_.findByModule(*module.id());
+        // Tampon 18d: Yerler (modül × iş türü) ve orada kayıp alan sorunların adları.
+        for (const TaskTypeLoss& place : report.byTaskType) {
+            PlaceLoss loss;
+            loss.moduleId = *module.id();
+            loss.moduleName = module.name();
+            loss.taskType = place.taskType;
+            loss.attemptCount = place.attemptCount;
+            loss.periodLostMinutes = place.totals.totalMinutes();
+            loss.annualizedWeightedLossTl = place.totals.annualizedWeightedCostTl;
+            for (const Issue& issue : moduleIssues) {
+                if (issue.id() && place.issueIds.count(*issue.id()) > 0) {
+                    loss.issueTitles.push_back(issue.title());
+                }
+            }
+            data.lossByPlace.push_back(std::move(loss));
+        }
         const ImprovementPlan plan = planner_.plan(report, moduleIssues);
         const ModuleScenarios scenarios = scenarios_.analyzeModule(report, moduleIssues, assumptions);
 
@@ -94,6 +110,16 @@ DashboardData DashboardService::build(std::int64_t applicationId, std::optional<
             data.priorities.push_back(std::move(row));
         }
     }
+
+    // Tampon 18d: Yerlerin payı ve sırası (en çok kaybettiren yer önce).
+    for (PlaceLoss& place : data.lossByPlace) {
+        if (data.annualizedWeightedLossTl > 0.0) {
+            place.share = place.annualizedWeightedLossTl / data.annualizedWeightedLossTl;
+        }
+    }
+    std::stable_sort(data.lossByPlace.begin(), data.lossByPlace.end(), [](const PlaceLoss& a, const PlaceLoss& b) {
+        return a.annualizedWeightedLossTl > b.annualizedWeightedLossTl;
+    });
 
     // Tampon: Önce/sonra etkisi. "Sonra" penceresi rapor döneminin sonunda kesilir.
     data.interventions = impact_.analyze(selectedModules, periodEnd, assumptions, manualVolumes);

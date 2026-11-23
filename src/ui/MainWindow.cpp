@@ -13,6 +13,7 @@
 #include "ui/ImpactTab.h"
 #include "ui/IssuesTab.h"
 #include "ui/NetBenefitTab.h"
+#include "ui/PlacesTab.h"
 #include "ui/PriorityTable.h"
 #include "ui/RootCauseTab.h"
 #include "ui/SummaryCards.h"
@@ -133,12 +134,14 @@ void MainWindow::buildUi()
     auto* rootCauseTab = new RootCauseTab;
     auto* impactTab = new ImpactTab;
     auto* escapeTab = new EscapeTab(escapes_);
+    auto* placesTab = new PlacesTab;   // Tampon 18d: "Nerede kaybediliyor?" (modül × ekran)
+    insights->addTab(placesTab, QStringLiteral("Nerede kaybediliyor?"));
     insights->addTab(issuesTab, QStringLiteral("Sorunlar (yıllık kayba göre)"));
     insights->addTab(netBenefitTab, QStringLiteral("Net fayda"));
     insights->addTab(rootCauseTab, QStringLiteral("Kök nedene göre kayıp"));
     insights->addTab(impactTab, QStringLiteral("Önce / sonra"));
     const int escapeTabIndex = insights->addTab(escapeTab, QStringLiteral("Kaçış teyitleri"));
-    views_ = {cards, priorityTable, issuesTab, netBenefitTab, rootCauseTab, impactTab, escapeTab};
+    views_ = {cards, priorityTable, placesTab, issuesTab, netBenefitTab, rootCauseTab, impactTab, escapeTab};
 
     // Sekme adı sekme çubuğuna ait: Kaçış sekmesi yalnızca bekleyen SAYIYI bildirir (karar 3).
     connect(escapeTab, &EscapeTab::pendingCountChanged, this, [insights, escapeTabIndex](int pending) {
@@ -193,7 +196,12 @@ void MainWindow::buildMenu()
     if (actions_.importFolder) {
         QAction* importAction = fileMenu->addAction(QStringLiteral("CSV'den veri &yükle…"));
         importAction->setShortcut(QKeySequence(QStringLiteral("Ctrl+O")));
-        connect(importAction, &QAction::triggered, this, [this] { importCsv(); });
+        connect(importAction, &QAction::triggered, this, [this] { importFolder(ImportKind::Csv); });
+    }
+    if (actions_.importAgentFolder) {
+        QAction* agentAction = fileMenu->addAction(QStringLiteral("&Ajan günlüklerini yükle…"));
+        agentAction->setShortcut(QKeySequence(QStringLiteral("Ctrl+L")));
+        connect(agentAction, &QAction::triggered, this, [this] { importFolder(ImportKind::Agent); });
     }
     if (actions_.showDemo) {
         returnToDemoAction_ = fileMenu->addAction(QStringLiteral("&Demo verisine dön"));
@@ -342,10 +350,13 @@ void MainWindow::applyIdentity(DataIdentity identity)
     refresh();
 }
 
-void MainWindow::importCsv()
+void MainWindow::importFolder(ImportKind kind)
 {
+    const bool agent = kind == ImportKind::Agent;
     const QString folder = QFileDialog::getExistingDirectory(
-        this, QStringLiteral("CSV klasörünü seç (denemeler.csv ve isteğe bağlı sorunlar.csv)"),
+        this,
+        agent ? QStringLiteral("Ajan günlüklerinin klasörünü seç (<kod>.csv dosyaları, isteğe bağlı sorunlar.csv)")
+              : QStringLiteral("CSV klasörünü seç (denemeler.csv ve isteğe bağlı sorunlar.csv)"),
         actions_.importStartFolder);
     if (folder.isEmpty()) {
         statusBar()->showMessage(QStringLiteral("İçe aktarma iptal edildi."), 5000);
@@ -354,7 +365,8 @@ void MainWindow::importCsv()
     ImportOutcome outcome;
     try {
         QApplication::setOverrideCursor(Qt::WaitCursor);
-        outcome = actions_.importFolder(folder, identity_.organizationId);
+        outcome = agent ? actions_.importAgentFolder(folder, identity_.organizationId)
+                        : actions_.importFolder(folder, identity_.organizationId);
         QApplication::restoreOverrideCursor();
     } catch (const std::exception& e) {
         QApplication::restoreOverrideCursor();

@@ -17,6 +17,7 @@
 #include "application/MedianBaselineCalculator.h"
 #include "application/NetBenefitStrategy.h"
 #include "application/TimeBasedCostCalculator.h"
+#include "infrastructure/ActivityLog.h"
 #include "infrastructure/CsvImport.h"
 #include "infrastructure/CsvImporter.h"
 #include "infrastructure/DemoScenario.h"
@@ -73,15 +74,19 @@ ui::DataIdentity toIdentity(const DemoSummary& demo)
     return identity;
 }
 
-// Tampon 17c: CSV klasörünü oku, denetle, yeni kurum olarak yaz. Hata varsa hiçbir şey eklenmez.
+// Tampon 17c / 18d: Klasörü oku, denetle, yeni kurum olarak yaz. Hata varsa hiçbir şey eklenmez.
+// CSV (denemeler.csv) ve ajan günlükleri (<kod>.csv) aynı akıştan geçer; yalnızca okuyucu ve etiket farklı.
 constexpr int kShownImportErrors = 20;   // karar 5: ilk 20 hata gösterilir
 
-ui::ImportOutcome importCsvFolder(SqliteDatabase& database, const QString& folder, std::int64_t copyAssumptionsFrom)
+enum class SourceKind { Csv, Agent };
+
+ui::ImportOutcome importDataFolder(SqliteDatabase& database, const QString& folder, std::int64_t copyAssumptionsFrom,
+                                   SourceKind kind)
 {
     ui::ImportOutcome outcome;
     // Windows'ta Türkçe karakterli klasör adları: std::filesystem::path geniş karakterle kurulur.
     const std::filesystem::path path(QDir::toNativeSeparators(folder).toStdWString());
-    const ImportData data = readImportFolder(path);
+    const ImportData data = kind == SourceKind::Agent ? readActivityFolder(path) : readImportFolder(path);
     if (!data.ok()) {
         outcome.totalErrors = static_cast<int>(data.errors.size());
         for (std::size_t i = 0; i < data.errors.size() && i < static_cast<std::size_t>(kShownImportErrors); ++i) {
@@ -90,14 +95,16 @@ ui::ImportOutcome importCsvFolder(SqliteDatabase& database, const QString& folde
         return outcome;
     }
     const QString sourceName = QFileInfo(folder).fileName();
-    const ImportSummary summary = importIntoDatabase(database, data, sourceName.toStdString(), copyAssumptionsFrom);
+    const std::string label = kind == SourceKind::Agent ? "Ajan" : "CSV";
+    const ImportSummary summary =
+        importIntoDatabase(database, data, sourceName.toStdString(), copyAssumptionsFrom, label);
 
     ui::DataIdentity identity;
     identity.organizationId = summary.organizationId;
     identity.applicationId = summary.applicationId;
     identity.organizationName = ui::toQString(summary.organizationName);
     identity.applicationName = ui::toQString(summary.applicationName);
-    identity.sourceName = QStringLiteral("CSV (%1)").arg(sourceName);
+    identity.sourceName = QStringLiteral("%1 (%2)").arg(QString::fromStdString(label), sourceName);
     identity.simulated = false;
     identity.periodStart = summary.period.start;
     identity.periodEnd = summary.period.end;
@@ -167,7 +174,10 @@ int main(int argc, char* argv[])
         };
         actions.showDemo = [&demo] { return toIdentity(demo); };
         actions.importFolder = [&database](const QString& folder, std::int64_t copyFrom) {
-            return importCsvFolder(database, folder, copyFrom);
+            return importDataFolder(database, folder, copyFrom, SourceKind::Csv);
+        };
+        actions.importAgentFolder = [&database](const QString& folder, std::int64_t copyFrom) {
+            return importDataFolder(database, folder, copyFrom, SourceKind::Agent);
         };
         // Klasör seçimi data/import'ta açılsın (yoksa data/): kendi verin burada, depoya girmez.
         actions.importStartFolder =

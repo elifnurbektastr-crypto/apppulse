@@ -1,0 +1,6 @@
+﻿tur;uygulama;baslik_icerir;modul;is_turu;ad
+HATA;erp.exe;Barkod okunamad;;;Barkod okuma hatası
+HATA;erp.exe;Hata;;;
+EKRAN;erp.exe;Mal Kabul;Depo;mal_kabul;
+EKRAN;erp.exe;Teklif;Satış;teklif_hazirlama;
+KACIS;excel.exe;;;;Excel

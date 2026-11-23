@@ -77,6 +77,10 @@ inline constexpr std::string_view kIssuesFileName = "sorunlar.csv";
 // Dosya içeriklerinden okur (testler bunu kullanır). issuesCsv boşsa sorun listesi yok.
 ImportData parseImport(std::string_view attemptsCsv, std::optional<std::string_view> issuesCsv);
 
+// Tampon 18d: Yalnızca sorun listesini (sorunlar.csv) okur; sonuçlar data.issues / data.errors'a eklenir.
+// Ajan günlükleri gibi denemeleri başka kaynaktan gelen içe aktarmalar için.
+void parseIssueList(std::string_view issuesCsv, ImportData& data);
+
 // Klasördeki denemeler.csv (zorunlu) ve sorunlar.csv (varsa) dosyalarını okur.
 ImportData readImportFolder(const std::filesystem::path& folder);
 

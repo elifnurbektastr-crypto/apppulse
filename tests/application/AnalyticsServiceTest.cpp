@@ -29,6 +29,8 @@
 
 #include <gtest/gtest.h>
 
+#include <set>
+
 using namespace apppulse::application;
 using namespace apppulse::domain;
 using apppulse::testing::addScenarioEvents;
@@ -408,4 +410,38 @@ TEST(AnalyticsServiceTest, CoOccurringIssueIsNotAdjustedEvenWithoutShares)
     EXPECT_TRUE(std::none_of(report.issues.begin(), report.issues.end(),
                              [](const IssueLoss& i) { return i.issueId == 2; }));
     EXPECT_DOUBLE_EQ(0.0, report.total.estimatedMinutes);
+}
+
+// --- Tampon 18d: iş türü (ekran) kırılımı ------------------------------------------------------
+
+TEST(AnalyticsServiceTest, TaskTypeBreakdownAddsUpToTheTotal)
+{
+    // Ana senaryo: stok_guncelleme (a, b) ve fatura (e). Sınıflandırılmamış kayıp da yerine yazılır.
+    const ModuleLossReport report = analyzeScenario();
+    double weighted = 0.0;
+    double annual = 0.0;
+    int attempts = 0;
+    for (const TaskTypeLoss& place : report.byTaskType) {
+        weighted += place.totals.weightedCostTl;
+        annual += place.totals.annualizedWeightedCostTl;
+        attempts += place.attemptCount;
+    }
+    EXPECT_NEAR(report.total.weightedCostTl, weighted, 1e-9);
+    EXPECT_NEAR(report.total.annualizedWeightedCostTl, annual, 1e-9);
+    EXPECT_EQ(report.attemptCount, attempts);
+    ASSERT_EQ(2u, report.byTaskType.size());
+    EXPECT_EQ("stok_guncelleme", report.byTaskType[0].taskType);   // 112,5 TL > fatura 45 TL
+    EXPECT_DOUBLE_EQ(40.5 + 72.0, report.byTaskType[0].totals.weightedCostTl);
+    EXPECT_EQ(std::set<std::int64_t>{1}, report.byTaskType[0].issueIds);
+    EXPECT_EQ(std::set<std::int64_t>{2}, report.byTaskType[1].issueIds);
+}
+
+TEST(AnalyticsServiceTest, ComparativeAdjustmentIsPlacedWhereTheErrorsHappened)
+{
+    // S3 düzeltmesi (12 dk tahmin) de iş türüne yazılır: Yerlerin toplamı yine toplam kayıp.
+    const ModuleLossReport report = analyzeMildSlowdown(14.0);
+    ASSERT_EQ(1u, report.byTaskType.size());
+    EXPECT_DOUBLE_EQ(12.0, report.byTaskType[0].totals.estimatedMinutes);
+    EXPECT_NEAR(report.total.annualizedWeightedCostTl, report.byTaskType[0].totals.annualizedWeightedCostTl, 1e-9);
+    EXPECT_EQ(1u, report.byTaskType[0].issueIds.count(1));
 }

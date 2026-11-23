@@ -229,3 +229,26 @@ TEST_F(AcceptanceDataTest, RootCausesAndModuleFilter)
     EXPECT_NEAR(87052.5, sales.annualizedWeightedLossTl, 1e-6);
     EXPECT_NEAR(3650.0, sales.volumes.front().volume.annualAttempts, 1e-9);   // 10 iş/gün × 365
 }
+
+TEST_F(AcceptanceDataTest, WhereIsTheLossPlaces)
+{
+    // Tampon 18d "Nerede kaybediliyor?": Satış / teklif_hazirlama 87.052,5 (%59,6; Fiyat düzeltmesi,
+    // Rapor ve sınıflandırılmamış dahil), Depo / mal_kabul 59.130 (%40,4; yalnızca Barkod — etkisiz
+    // Bildirim pay almaz). Toplam = yıllık kayıp.
+    const DashboardData d = build();
+    ASSERT_EQ(2u, d.lossByPlace.size());
+    const PlaceLoss& sales = d.lossByPlace[0];
+    EXPECT_EQ("Satış", sales.moduleName);
+    EXPECT_EQ("teklif_hazirlama", sales.taskType);
+    EXPECT_NEAR(87052.5, sales.annualizedWeightedLossTl, 1e-6);
+    EXPECT_NEAR(87052.5 / 146182.5, *sales.share, 1e-9);
+    EXPECT_EQ(300, sales.attemptCount);                     // 10/gün × 30
+    EXPECT_NEAR(240.0 + 900.0 + 600.0, sales.periodLostMinutes, 1e-9);
+    EXPECT_EQ((std::vector<std::string>{"Fiyat ekranı yavaş", "Rapor dışa aktarılamıyor"}),
+              std::vector<std::string>(sales.issueTitles.begin(), sales.issueTitles.end()));
+    const PlaceLoss& depot = d.lossByPlace[1];
+    EXPECT_EQ("mal_kabul", depot.taskType);
+    EXPECT_NEAR(59130.0, depot.annualizedWeightedLossTl, 1e-6);
+    EXPECT_EQ(330, depot.attemptCount);                     // 11/gün × 30
+    EXPECT_EQ(std::vector<std::string>{"Barkod okuma hatası"}, depot.issueTitles);
+}

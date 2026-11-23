@@ -46,7 +46,9 @@ inline constexpr const char* kImportedApplicationName = "İçe aktarılan uygula
 // data.ok() olmalı (denetimden geçmiş veri); değilse DomainError, hiçbir şey yazılmaz.
 // sourceName: klasör adı (kurum adında ve panelde "Kaynak" olarak). assumptionsFrom: varsayımları
 // kopyalanacak kurum (panelde o an gösterilen); o kurumun varsayımı yoksa DomainError.
+// sourceKind (Tampon 18d): kurum adının öneki: "CSV" (elle hazırlanmış dosyalar) ya da "Ajan" (ölçüm
+// ajanının günlükleri). Kurum adı "<sourceKind>: <sourceName>".
 ImportSummary importIntoDatabase(SqliteDatabase& database, const ImportData& data, const std::string& sourceName,
-                                 std::int64_t assumptionsFrom);
+                                 std::int64_t assumptionsFrom, const std::string& sourceKind = "CSV");
 
 } // namespace apppulse::infrastructure

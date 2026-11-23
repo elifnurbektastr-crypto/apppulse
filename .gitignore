@@ -30,3 +30,4 @@ graphify-out/
 data/import/*
 !data/import/ornek/
 !data/import/kabul_testi/
+!data/import/ajan_ornek/
