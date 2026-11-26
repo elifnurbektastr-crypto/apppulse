@@ -18,6 +18,7 @@
 
 #include "ui/ChartWidget.h"
 
+#include <algorithm>
 #include <vector>
 
 namespace apppulse::ui {
@@ -48,6 +49,11 @@ private:
     double drawLegend(QPainter& painter, const QRectF& area) const;   // kullandığı yüksekliği döndürür
 
     std::vector<Row> rows_;
+
+public:
+    int preferredHeight() const override { return 90 + 40 * static_cast<int>(std::max<std::size_t>(rows_.size(), 2)); }
+
+private:
     std::vector<QRectF> hitAreas_;
     QString positiveLegend_;
     QString negativeLegend_;

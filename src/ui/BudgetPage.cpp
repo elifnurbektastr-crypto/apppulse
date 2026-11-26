@@ -88,7 +88,8 @@ BudgetPage::BudgetPage(QWidget* parent)
                           QStringLiteral("Sağlamlık")});
     table_->horizontalHeader()->setSectionsClickable(false);
     list.body->addWidget(table_);
-    root->addWidget(list.frame, 1);
+    root->addWidget(list.frame);
+    root->addStretch(1);   // Tampon 21b: liste içerik kadar; boşluk altta
 
     connect(best, &QPushButton::clicked, this, [this] { selectBest(); });
     connect(budgetInput_, &QLineEdit::editingFinished, this, [this] { updateSummary(); });
@@ -152,6 +153,7 @@ void BudgetPage::showData(const DashboardData& dashboard)
         table_->setItem(i, ColRobustness, robustness);
     }
     table_->resizeColumnsToContents();
+    fitTableHeight(table_);   // Tampon 21b
     table_->horizontalHeader()->setSectionResizeMode(ColIssue, QHeaderView::Stretch);
     filling_ = false;
     if (!initialized_) {   // ilk açılışta sayfa boş durmasın: varsayılan bütçenin en iyi seçimi hazır gelir

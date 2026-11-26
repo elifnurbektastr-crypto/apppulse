@@ -238,6 +238,7 @@ void PriorityTable::showData(const DashboardData& dashboard)
     // Tüm sütunlar içeriğine göre (sorun adı kesilmesin); kalan boşluğu son sütun alsın.
     updateSortIndicator(dashboard.order);   // Tampon 10: hangi sütuna göre sıralı (genişlikten önce)
     table_->resizeColumnsToContents();
+    fitTableHeight(table_);   // Tampon 21b
     table_->horizontalHeader()->setStretchLastSection(true);
 }
 

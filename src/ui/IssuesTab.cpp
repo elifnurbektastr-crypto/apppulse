@@ -88,6 +88,7 @@ void IssuesTab::showData(const DashboardData& dashboard)
         table_->setItem(row, 7, ratio);
     }
     table_->resizeColumnsToContents();
+    fitTableHeight(table_);   // Tampon 21b
     table_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
 }
 

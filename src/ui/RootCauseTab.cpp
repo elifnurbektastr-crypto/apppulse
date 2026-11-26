@@ -73,6 +73,7 @@ void RootCauseTab::showData(const DashboardData& dashboard)
         table_->setItem(row, 5, action);
     }
     table_->resizeColumnsToContents();
+    fitTableHeight(table_);   // Tampon 21b
     table_->horizontalHeader()->setSectionResizeMode(5, QHeaderView::Stretch);
 
     // Grafik: Kaybı 0 olan kök nedenler çubuksuz ama etiketli görünür ("bu nedenden kayıp yok"

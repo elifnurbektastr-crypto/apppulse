@@ -5,6 +5,7 @@
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
+#include <QScrollBar>
 #include <QTableWidget>
 #include <QVBoxLayout>
 
@@ -34,6 +35,20 @@ QTableWidget* createTable(const QStringList& headers)
     table->verticalHeader()->setVisible(false);
     table->setAlternatingRowColors(true);
     return table;
+}
+
+void fitTableHeight(QTableWidget* table, int minRows)
+{
+    int height = table->horizontalHeader()->sizeHint().height();
+    for (int row = 0; row < table->rowCount(); ++row) {
+        height += table->rowHeight(row);
+    }
+    if (table->rowCount() < minRows) {
+        height += (minRows - table->rowCount()) * table->verticalHeader()->defaultSectionSize();
+    }
+    // Kenarlık + yatay kaydırma çubuğu (geniş tablolarda görünür; yer ayrılmazsa son satırı örter).
+    height += 2 * table->frameWidth() + table->horizontalScrollBar()->sizeHint().height() + 2;
+    table->setFixedHeight(height);
 }
 
 QLabel* createNote(const QString& text)

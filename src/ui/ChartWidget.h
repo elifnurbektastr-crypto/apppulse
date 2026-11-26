@@ -45,6 +45,10 @@ public:
     void setTitle(const QString& title);
     void setEmptyText(const QString& text);
 
+    // Tampon 21b: Grafiğin doğal boyutu (düzen, sayfayı doldurmak yerine bunu kullanır).
+    QSize sizeHint() const override { return {480, preferredHeight()}; }
+    virtual int preferredHeight() const { return 300; }
+
 protected:
     // --- Alt sınıfın dolduracağı "boşluklar" (Template Method) ---
     virtual bool hasData() const = 0;

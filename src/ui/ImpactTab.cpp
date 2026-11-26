@@ -69,6 +69,7 @@ void ImpactTab::showData(const DashboardData& dashboard)
         table_->setItem(row, 6, rate);
     }
     table_->resizeColumnsToContents();
+    fitTableHeight(table_);   // Tampon 21b
     table_->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
 
     // Grafik: ilk satır seçili başlar (seçim değişince itemSelectionChanged grafiği çizer).

@@ -93,14 +93,20 @@ MainWindow::MainWindow(const DashboardService& dashboard, IAssumptionsRepository
 namespace {
 
 // Bir parçayı beyaz karta koyar (başlıksız: başlık zaten üst çubukta sayfa adı olarak var).
-QFrame* inCard(QWidget* content)
+// Tampon 21b: Kart içeriği kadar yer kaplar; sayfanın kalanı boş kalır (eskiden kart bütün sayfayı dolduruyordu).
+QWidget* inCard(QWidget* content)
 {
+    auto* page = new QWidget;
+    auto* pageLayout = new QVBoxLayout(page);
+    pageLayout->setContentsMargins(0, 0, 0, 0);
     auto* frame = new QFrame;
     frame->setObjectName(QStringLiteral("card"));
     auto* layout = new QVBoxLayout(frame);
     layout->setContentsMargins(16, 12, 16, 12);
     layout->addWidget(content);
-    return frame;
+    pageLayout->addWidget(frame);
+    pageLayout->addStretch(1);
+    return page;
 }
 
 } // namespace
@@ -203,7 +209,7 @@ void MainWindow::buildUi()
         showError(QStringLiteral("Değer kaydedilmedi"), message);
         QMetaObject::invokeMethod(this, [this] { refresh(false); }, Qt::QueuedConnection);   // eski değer geri gelir
     });
-    decisionsLayout->addWidget(inCard(priorityTable), 1);
+    decisionsLayout->addWidget(inCard(priorityTable), 1);   // inCard altta boşluk bırakır
 
     // Analiz: sorunlar, net fayda, kök neden (grafikler) tek sayfada sekmelerle.
     auto* issuesTab = new IssuesTab;

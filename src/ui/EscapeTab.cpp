@@ -81,6 +81,7 @@ void EscapeTab::showData(const DashboardData& dashboard)
         table_->setItem(row, 6, numberItem(average));
     }
     table_->resizeColumnsToContents();
+    fitTableHeight(table_);   // Tampon 21b
     table_->horizontalHeader()->setSectionResizeMode(5, QHeaderView::Stretch);
 
     emit pendingCountChanged(totalPending);   // sekme adı için (kimlik değil, yalnızca sayı)

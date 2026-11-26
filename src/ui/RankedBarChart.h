@@ -17,6 +17,7 @@
 
 #include "ui/ChartWidget.h"
 
+#include <algorithm>
 #include <vector>
 
 namespace apppulse::ui {
@@ -34,6 +35,7 @@ public:
 
     // Çubukları değere göre büyükten küçüğe sıralayıp çizer.
     void setBars(std::vector<Bar> bars);
+    int preferredHeight() const override { return 60 + 38 * static_cast<int>(std::max<std::size_t>(bars_.size(), 2)); }
 
 protected:
     bool hasData() const override;

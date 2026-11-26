@@ -79,6 +79,7 @@ void PlacesTab::showData(const DashboardData& dashboard)
         table_->setItem(row, 6, issues);
     }
     table_->resizeColumnsToContents();
+    fitTableHeight(table_);   // Tampon 21b
     table_->horizontalHeader()->setSectionResizeMode(6, QHeaderView::Stretch);
 
     std::vector<RankedBarChart::Bar> bars;

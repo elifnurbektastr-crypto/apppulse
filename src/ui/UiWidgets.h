@@ -25,6 +25,10 @@ QTableWidgetItem* numberItem(const QString& text);
 // Salt okunur, satır seçen, dönüşümlü renkli tablo.
 QTableWidget* createTable(const QStringList& headers);
 
+// Tampon 21b: Tablo, satırları kadar yüksek olsun (4 satırlık tablo bütün sayfayı kaplamasın).
+// En az minRows satırlık yer bırakılır (boş tablo da okunur kalsın). Doldurduktan sonra çağrılır.
+void fitTableHeight(QTableWidget* table, int minRows = 3);
+
 // Tablonun altındaki gri, küçük, satır kaydıran açıklama yazısı.
 // Tampon 19b: "ⓘ Nasıl okunur?" etiketi; text ipucunda.
 QLabel* createNote(const QString& text);
