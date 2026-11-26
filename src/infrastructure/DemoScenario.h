@@ -53,7 +53,8 @@ inline const domain::DateTime kDemoAnalysisEnd = domain::DateTime(2026, 12, 1); 
 inline const domain::DateTime kDemoInterventionDate = domain::DateTime(2026, 11, 9);
 
 // data/schema.sql sonundaki "PRAGMA user_version" ile aynı olmalı (DemoScenarioTest denetler).
-inline constexpr std::int64_t kSchemaVersion = 4;
+// 5: Tampon 21c, organization.simulated (sürüm 4 dosyalar yerinde yükseltilir, veri kaybolmaz).
+inline constexpr std::int64_t kSchemaVersion = 5;
 
 // BOŞ bir veritabanına (şema yüklenmiş) demo verisini yazar.
 // Aynı veritabanına ikinci kez çağrılırsa kurum adı benzersiz olduğu için DatabaseError.
@@ -65,6 +66,10 @@ DemoSummary openOrCreateDemo(SqliteDatabase& database, const std::string& schema
 
 // "Demo verisini yeniden oluştur": Tüm tablolardaki satırları siler (şema kalır)
 // ve demo verisini baştan kurar. Tek transaction değildir; yarıda kalırsa tekrar çağrılabilir.
+// Tampon 21c: Bir kurumu (içe aktarılmış veri kaynağını) bütün verisiyle siler: denemeler, olaylar, sorunlar,
+// iyileştirmeler, varsayımlar. Tek işlemde (ya hepsi ya hiçbiri). Demo kurumu silinemez (DatabaseError).
+void deleteOrganization(SqliteDatabase& database, std::int64_t organizationId);
+
 DemoSummary recreateDemo(SqliteDatabase& database, unsigned seed = 42);
 
 } // namespace apppulse::infrastructure

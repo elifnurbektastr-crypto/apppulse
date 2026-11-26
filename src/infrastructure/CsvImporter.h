@@ -49,6 +49,7 @@ inline constexpr const char* kImportedApplicationName = "İçe aktarılan uygula
 // sourceKind (Tampon 18d): kurum adının öneki: "CSV" (elle hazırlanmış dosyalar) ya da "Ajan" (ölçüm
 // ajanının günlükleri). Kurum adı "<sourceKind>: <sourceName>".
 ImportSummary importIntoDatabase(SqliteDatabase& database, const ImportData& data, const std::string& sourceName,
-                                 std::int64_t assumptionsFrom, const std::string& sourceKind = "CSV");
+                                 std::int64_t assumptionsFrom, const std::string& sourceKind = "CSV",
+                                 bool simulated = false);   // Tampon 21c: SIMULE_VERI.txt
 
 } // namespace apppulse::infrastructure

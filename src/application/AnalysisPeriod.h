@@ -14,6 +14,8 @@
 
 #include "domain/DateTime.h"
 
+#include <vector>
+
 namespace apppulse::application {
 
 inline constexpr int kMonthEdgeToleranceDays = 3;
@@ -26,5 +28,9 @@ struct AnalysisPeriod {
 
 // firstStart / lastStart: verideki en erken ve en geç deneme başlangıcı (firstStart <= lastStart).
 AnalysisPeriod chooseAnalysisPeriod(const domain::DateTime& firstStart, const domain::DateTime& lastStart);
+
+// Tampon 21c: Panelde dönem seçimi. Verinin değdiği her takvim ayı (eskiden yeniye). fullMonth: ay, kenarlarda
+// kMonthEdgeToleranceDays hoşgörüyle verinin içinde mi (değilse panel "kısmi ay" der; seçilebilir).
+std::vector<AnalysisPeriod> monthsInData(const domain::DateTime& firstStart, const domain::DateTime& lastStart);
 
 } // namespace apppulse::application

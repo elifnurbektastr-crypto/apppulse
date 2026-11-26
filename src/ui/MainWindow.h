@@ -24,6 +24,7 @@
 //     yok olurken çocuklarını da siler. Bu Qt'nin kendi sahiplik modelidir;
 //     unique_ptr kullanmak çifte silmeye yol açardı.
 
+#include "application/AnalysisPeriod.h"
 #include "application/DashboardService.h"
 #include "application/EscapeCheckService.h"
 #include "domain/Assumptions.h"
@@ -88,6 +89,15 @@ struct ImportOutcome {
 
 // Veri kaynağıyla ilgili işler main.cpp'de (kompozisyon kökü) yapılır; pencere yalnızca
 // çağırır. Böylece pencere SQLite'ı, simülatörü ya da CSV okuyucuyu bilmez.
+// Tampon 21c: Veritabanındaki bir veri kaynağı (demo, CSV, ajan) — panelin "Veri kaynağı" listesi.
+struct DataSourceEntry {
+    DataIdentity identity;                         // dönemi: kaynağın son tam ayı (demo: demo dönemi)
+    QString label;                                 // listede görünen ad
+    std::optional<domain::DateTime> firstAttempt;  // dönem listesi bu aralıktan (deneme yoksa boş)
+    std::optional<domain::DateTime> lastAttempt;
+    std::int64_t attemptCount = 0;
+};
+
 struct DataSourceActions {
     std::function<DataIdentity()> regenerateDemo;   // "Demo verisini yeniden oluştur" (boşsa menüde yok)
     std::function<DataIdentity()> showDemo;         // "Demo verisine dön"
@@ -98,6 +108,9 @@ struct DataSourceActions {
     // Tampon 20c: "Uygulandı olarak işaretle": iyileştirme kaydı + sorun çözüldü (tek işlemde). Kural
     // ihlalinde istisna fırlatır (mesajı kullanıcıya gösterilir), hiçbir şey yazılmaz.
     std::function<void(std::int64_t issueId, const domain::DateTime& appliedAt, const QString& note)> markFixApplied;
+    // Tampon 21c: kayıtlı veri kaynakları ve silme (demo silinemez; istisna fırlatır).
+    std::function<std::vector<DataSourceEntry>()> listSources;
+    std::function<void(std::int64_t organizationId)> deleteSource;
     QString importStartFolder;   // klasör seçim penceresinin açılacağı yer (data/import)
 };
 
@@ -131,6 +144,10 @@ private:
     // yeniden hesaplansın mı? (Tampon 19a) Yalnızca sıralama değişince gerekmez: o, kaybı değiştirmez.
     void refresh(bool withTrend = true);
     void showPage(int index);    // Tampon 19a: sol menüden sayfa seçimi
+    // Tampon 21c: veri kaynağı ve dönem seçimi
+    void reloadSources();        // listeyi veritabanından yeniden okur, gösterileni seçer
+    void reloadPeriods();        // gösterilen kaynağın aylarını listeler, gösterilen dönemi seçer
+    void deleteCurrentSource();  // Dosya -> Bu veri kaynağını sil…
     void explainAnnualLoss();    // Tampon 20a: yıllık kaybın adım adım dökümü (son hesaptan)
     std::unique_ptr<QDialog> createExplainDialog();   // son hesap yoksa boş
 
@@ -170,7 +187,11 @@ private:
     QLabel* pageTitle_ = nullptr;
     QLabel* pageSubtitle_ = nullptr;
     QLabel* simulatedChip_ = nullptr;
-    QLabel* periodChip_ = nullptr;
+    QComboBox* sourceBox_ = nullptr;   // Tampon 21c: veri kaynağı
+    QComboBox* periodBox_ = nullptr;   // Tampon 21c: dönem (ay)
+    std::vector<DataSourceEntry> sources_;
+    std::vector<application::AnalysisPeriod> periodOptions_;   // periodBox_ öğeleriyle aynı sırada
+    QAction* deleteSourceAction_ = nullptr;
     QStackedWidget* pages_ = nullptr;
     std::vector<QToolButton*> navButtons_;
     QStringList pageTitles_;

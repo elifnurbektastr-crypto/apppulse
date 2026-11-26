@@ -23,6 +23,8 @@
 #include "ui/UiWidgets.h"
 
 #include <QAction>
+#include <QLocale>
+#include <QDate>
 #include <QButtonGroup>
 #include <QStackedWidget>
 #include <QToolButton>
@@ -86,6 +88,8 @@ MainWindow::MainWindow(const DashboardService& dashboard, IAssumptionsRepository
     buildUi();
     buildMenu();
     reloadModules();
+    reloadSources();   // Tampon 21c
+    reloadPeriods();
     assumptionsPanel_->loadFromStore();
     refresh();
 }
@@ -160,10 +164,14 @@ void MainWindow::buildUi()
     simulatedChip_ = createChip(QStringLiteral("SİMÜLE VERİ"), theme::kAmber, theme::kWarnSoft);
     simulatedChip_->setToolTip(QStringLiteral("Bu rakamlar simülasyon verisinden; gerçek ölçüm değil (Bölüm 10)."));
     top->addWidget(simulatedChip_);
-    periodChip_ = new QLabel;
-    periodChip_->setStyleSheet(QStringLiteral("QLabel { background: #ffffff; border: 1px solid #e3e5ee; border-radius: 8px;"
-                                              " padding: 6px 12px; font-weight: 600; }"));
-    top->addWidget(periodChip_);
+    sourceBox_ = new QComboBox;
+    sourceBox_->setMinimumWidth(240);
+    sourceBox_->setToolTip(QStringLiteral("Veri kaynağı: demo ve içe aktarılan veriler (CSV, ajan)"));
+    top->addWidget(sourceBox_);
+    periodBox_ = new QComboBox;
+    periodBox_->setMinimumWidth(170);
+    periodBox_->setToolTip(QStringLiteral("Analiz dönemi (ay). Beklenen süre ve yıllık hacim tüm geçmişten hesaplanır."));
+    top->addWidget(periodBox_);
     moduleFilter_ = new QComboBox;
     moduleFilter_->setMinimumWidth(200);
     moduleFilter_->setToolTip(QStringLiteral("Modül: bütün sayfalar bu seçime göre"));
@@ -292,6 +300,29 @@ void MainWindow::buildUi()
         statusBar()->showMessage(QStringLiteral("Filtre: %1 (%2 sorun). Göstergeler ve sızıntı bu seçime göre.")
                                      .arg(moduleFilter_->currentText())
                                      .arg(count));
+    });
+    connect(sourceBox_, &QComboBox::currentIndexChanged, this, [this](int index) {
+        if (index < 0 || static_cast<std::size_t>(index) >= sources_.size()) {
+            return;
+        }
+        const DataSourceEntry entry = sources_[static_cast<std::size_t>(index)];   // kopya: liste yeniden kurulur
+        if (entry.identity.organizationId == identity_.organizationId) {
+            return;
+        }
+        applyIdentity(entry.identity);
+        statusBar()->showMessage(QStringLiteral("Veri kaynağı: %1 (%2 deneme).").arg(entry.label).arg(entry.attemptCount));
+    });
+    connect(periodBox_, &QComboBox::currentIndexChanged, this, [this](int index) {
+        if (index < 0 || static_cast<std::size_t>(index) >= periodOptions_.size()) {
+            return;
+        }
+        const AnalysisPeriod period = periodOptions_[static_cast<std::size_t>(index)];
+        identity_.periodStart = period.start;
+        identity_.periodEnd = period.end;
+        identity_.fullMonthPeriod = period.fullMonth;
+        refresh();
+        statusBar()->showMessage(QStringLiteral("Dönem: %1%2").arg(periodBox_->currentText(),
+            period.fullMonth ? QString() : QStringLiteral(" (ayın tamamında veri yok: rakamlar kısmi aya göre)")));
     });
     connect(sortOrder_, &QComboBox::currentIndexChanged, this, [this](int) {
         refresh(false);   // sıralama kaybı değiştirmez: eğilim yeniden hesaplanmaz
@@ -493,6 +524,11 @@ void MainWindow::buildMenu()
         returnToDemoAction_->setEnabled(!identity_.isDemo);
         connect(returnToDemoAction_, &QAction::triggered, this, [this] { returnToDemo(); });
     }
+    if (actions_.deleteSource) {
+        deleteSourceAction_ = fileMenu->addAction(QStringLiteral("Bu veri kaynağını &sil…"));
+        deleteSourceAction_->setEnabled(!identity_.isDemo);
+        connect(deleteSourceAction_, &QAction::triggered, this, [this] { deleteCurrentSource(); });
+    }
     fileMenu->addSeparator();
     if (actions_.regenerateDemo) {
         QAction* regenerate = fileMenu->addAction(QStringLiteral("Demo verisini yeniden &oluştur"));
@@ -537,12 +573,11 @@ void MainWindow::refresh(bool withTrend)
     pageSubtitle_->setText(identity_.organizationName + QStringLiteral(" · ") + identity_.applicationName
                            + QStringLiteral(" · Kaynak: ") + identity_.sourceName);
     simulatedChip_->setVisible(identity_.simulated);
-    periodChip_->setText(formatDate(identity_.periodStart) + QStringLiteral(" – ")
-                         + formatDate(identity_.periodEnd.plusMinutes(-1))
-                         + (identity_.fullMonthPeriod ? QString() : QStringLiteral("  ⚠")));
-    periodChip_->setToolTip(identity_.fullMonthPeriod
-                                ? QStringLiteral("Analiz dönemi")
-                                : QStringLiteral("Veride tam ay yok: dönem verinin tamamı"));
+    periodBox_->setToolTip(identity_.fullMonthPeriod
+                               ? QStringLiteral("Analiz dönemi: %1 – %2").arg(formatDate(identity_.periodStart),
+                                                                             formatDate(identity_.periodEnd.plusMinutes(-1)))
+                               : QStringLiteral("Kısmi dönem (ayın tamamında veri yok): %1 – %2")
+                                     .arg(formatDate(identity_.periodStart), formatDate(identity_.periodEnd.plusMinutes(-1))));
 
     const std::optional<Assumptions> assumptions = assumptions_.findByOrganization(identity_.organizationId);
     if (!assumptions.has_value()) {
@@ -641,7 +676,103 @@ void MainWindow::applyIdentity(DataIdentity identity)
     if (returnToDemoAction_ != nullptr) {
         returnToDemoAction_->setEnabled(!identity_.isDemo);
     }
+    if (deleteSourceAction_ != nullptr) {
+        deleteSourceAction_->setEnabled(!identity_.isDemo);
+    }
+    reloadSources();
+    reloadPeriods();
     refresh();
+}
+
+namespace {
+
+QDate toQDate(const DateTime& value)
+{
+    return QDate::fromString(QString::fromStdString(value.toString().substr(0, 10)), Qt::ISODate);
+}
+
+QString monthLabel(const AnalysisPeriod& period)
+{
+    const QDate date = toQDate(period.start);
+    return QLocale(QLocale::Turkish, QLocale::Turkey).standaloneMonthName(date.month()) + QLatin1Char(' ')
+         + QString::number(date.year()) + (period.fullMonth ? QString() : QStringLiteral(" · kısmi"));
+}
+
+} // namespace
+
+void MainWindow::reloadSources()
+{
+    if (!actions_.listSources) {
+        sourceBox_->setVisible(false);
+        return;
+    }
+    const QSignalBlocker blocker(sourceBox_);
+    sources_ = actions_.listSources();
+    sourceBox_->clear();
+    for (const DataSourceEntry& entry : sources_) {
+        sourceBox_->addItem(entry.label + (entry.identity.simulated ? QStringLiteral("  ·  simüle") : QString()),
+                            QVariant::fromValue<qlonglong>(entry.identity.organizationId));
+    }
+    sourceBox_->setCurrentIndex(sourceBox_->findData(QVariant::fromValue<qlonglong>(identity_.organizationId)));
+}
+
+void MainWindow::reloadPeriods()
+{
+    const QSignalBlocker blocker(periodBox_);
+    periodBox_->clear();
+    periodOptions_.clear();
+    const auto current = std::find_if(sources_.begin(), sources_.end(), [this](const DataSourceEntry& e) {
+        return e.identity.organizationId == identity_.organizationId;
+    });
+    if (current != sources_.end() && current->firstAttempt && current->lastAttempt) {
+        periodOptions_ = monthsInData(*current->firstAttempt, *current->lastAttempt);
+    }
+    // Gösterilen dönem bir takvim ayı değilse (veride tam ay yok: verinin tamamı) o da seçenek olarak eklenir.
+    const bool matchesMonth = std::any_of(periodOptions_.begin(), periodOptions_.end(), [this](const AnalysisPeriod& p) {
+        return p.start == identity_.periodStart && p.end == identity_.periodEnd;
+    });
+    if (!matchesMonth) {
+        AnalysisPeriod shown;
+        shown.start = identity_.periodStart;
+        shown.end = identity_.periodEnd;
+        shown.fullMonth = identity_.fullMonthPeriod;
+        periodOptions_.insert(periodOptions_.begin(), shown);
+    }
+    for (std::size_t i = 0; i < periodOptions_.size(); ++i) {
+        const AnalysisPeriod& p = periodOptions_[i];
+        const bool isMonth = toQDate(p.start).day() == 1 && toQDate(p.end).day() == 1
+                          && toQDate(p.start).addMonths(1) == toQDate(p.end);
+        periodBox_->addItem(isMonth ? monthLabel(p)
+                                    : formatDate(p.start) + QStringLiteral(" – ") + formatDate(p.end.plusMinutes(-1)),
+                            static_cast<int>(i));
+        if (p.start == identity_.periodStart && p.end == identity_.periodEnd) {
+            periodBox_->setCurrentIndex(static_cast<int>(i));
+        }
+    }
+}
+
+void MainWindow::deleteCurrentSource()
+{
+    if (identity_.isDemo || !actions_.deleteSource) {
+        return;
+    }
+    const auto answer = QMessageBox::question(
+        this, QStringLiteral("Veri kaynağını sil"),
+        QStringLiteral("\"%1\" ve bütün verisi (denemeler, sorunlar, düzeltme kayıtları, varsayımlar) silinecek. "
+                       "Bu geri alınamaz. Devam edilsin mi?")
+            .arg(identity_.organizationName));
+    if (answer != QMessageBox::Yes) {
+        return;
+    }
+    const QString name = identity_.organizationName;
+    try {
+        actions_.deleteSource(identity_.organizationId);
+        applyIdentity(actions_.showDemo());
+    } catch (const std::exception& e) {
+        showError(QStringLiteral("Silinemedi"), QString::fromUtf8(e.what()));
+        return;
+    }
+    statusBar()->showMessage(QStringLiteral("Silindi: %1. Demo verisi gösteriliyor.").arg(name));
 }
 
 void MainWindow::importFolder(ImportKind kind)

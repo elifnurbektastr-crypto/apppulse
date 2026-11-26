@@ -17,10 +17,12 @@
 #include "application/MedianBaselineCalculator.h"
 #include "application/NetBenefitStrategy.h"
 #include "application/TimeBasedCostCalculator.h"
+#include "application/AnalysisPeriod.h"
 #include "application/FixRecording.h"
 #include "infrastructure/ActivityLog.h"
 #include "infrastructure/SqliteTransaction.h"
 #include "infrastructure/CsvImport.h"
+#include "infrastructure/DataCatalog.h"
 #include "infrastructure/CsvImporter.h"
 #include "infrastructure/DemoScenario.h"
 #include "infrastructure/SqliteAssumptionsRepository.h"
@@ -102,8 +104,10 @@ ui::ImportOutcome importDataFolder(SqliteDatabase& database, const QString& fold
     }
     const QString sourceName = QFileInfo(folder).fileName();
     const std::string label = kind == SourceKind::Agent ? "Ajan" : "CSV";
+    // Tampon 21c: SIMULE_VERI.txt işareti kurumla birlikte saklanır (listeden geri dönüldüğünde de etiket doğru).
+    const bool simulatedFolder = QFileInfo::exists(QDir(folder).filePath(QStringLiteral("SIMULE_VERI.txt")));
     const ImportSummary summary =
-        importIntoDatabase(database, data, sourceName.toStdString(), copyAssumptionsFrom, label);
+        importIntoDatabase(database, data, sourceName.toStdString(), copyAssumptionsFrom, label, simulatedFolder);
 
     ui::DataIdentity identity;
     identity.organizationId = summary.organizationId;
@@ -114,7 +118,7 @@ ui::ImportOutcome importDataFolder(SqliteDatabase& database, const QString& fold
     // Tampon 19c: Klasörde SIMULE_VERI.txt varsa veri simülasyondur ve öyle etiketlenir (Bölüm 10).
     // Neden işaret dosyası? Sentetik örnek klasörler (ornek, kabul_testi, ajan_ornek) gerçek ölçüm gibi
     // görünüyordu; veriyi üreten, klasöre bunu yazar. Alternatif (kullanıcıya sormak) her yüklemede soru demekti.
-    identity.simulated = QFileInfo::exists(QDir(folder).filePath(QStringLiteral("SIMULE_VERI.txt")));
+    identity.simulated = simulatedFolder;
     if (identity.simulated) {
         identity.sourceName += QStringLiteral(" · simülasyon");
     }
@@ -205,6 +209,39 @@ int main(int argc, char* argv[])
                            now);
             transaction.commit();
         };
+        // Tampon 21c: kayıtlı veri kaynakları. Demo kendi dönemiyle; diğerleri verilerinin son tam ayıyla.
+        actions.listSources = [&database, &demo] {
+            std::vector<ui::DataSourceEntry> entries;
+            for (const DataSourceInfo& info : listDataSources(database)) {
+                ui::DataSourceEntry entry;
+                entry.firstAttempt = info.firstAttempt;
+                entry.lastAttempt = info.lastAttempt;
+                entry.attemptCount = info.attemptCount;
+                if (info.organizationId == demo.organizationId) {
+                    entry.identity = toIdentity(demo);
+                    entry.label = QStringLiteral("Demo");
+                } else {
+                    if (!info.firstAttempt) {
+                        continue;   // denemesi olmayan kurum gösterilmez (analiz edilecek bir şey yok)
+                    }
+                    const AnalysisPeriod period = chooseAnalysisPeriod(*info.firstAttempt, *info.lastAttempt);
+                    entry.identity.organizationId = info.organizationId;
+                    entry.identity.applicationId = info.applicationId;
+                    entry.identity.organizationName = ui::toQString(info.organizationName);
+                    entry.identity.applicationName = ui::toQString(info.applicationName);
+                    entry.identity.sourceName = ui::toQString(info.organizationName)
+                                              + (info.simulated ? QStringLiteral(" · simülasyon") : QString());
+                    entry.identity.simulated = info.simulated;
+                    entry.identity.periodStart = period.start;
+                    entry.identity.periodEnd = period.end;
+                    entry.identity.fullMonthPeriod = period.fullMonth;
+                    entry.label = ui::toQString(info.organizationName);
+                }
+                entries.push_back(std::move(entry));
+            }
+            return entries;
+        };
+        actions.deleteSource = [&database](std::int64_t organizationId) { deleteOrganization(database, organizationId); };
         // Klasör seçimi data/import'ta açılsın (yoksa data/): kendi verin burada, depoya girmez.
         actions.importStartFolder =
             QDir(data + QStringLiteral("/import")).exists() ? data + QStringLiteral("/import") : data;

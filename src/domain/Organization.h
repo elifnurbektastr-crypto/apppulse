@@ -27,9 +27,14 @@ public:
 
     const std::string& name() const { return name_; }
 
+    // Tampon 21c: Simüle veri mi (demo, SIMULE_VERI.txt işaretli içe aktarma)? Panel etiketi için.
+    bool simulated() const { return simulated_; }
+    void setSimulated(bool simulated) { simulated_ = simulated; }
+
 private:
     std::optional<std::int64_t> id_;
     std::string name_;
+    bool simulated_ = false;
 };
 
 } // namespace apppulse::domain

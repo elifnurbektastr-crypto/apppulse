@@ -12,7 +12,7 @@ using detail::requireUpdated;
 namespace {
 
 // SELECT sütun sırası: id, organization_id, name, investment_cost (vb.)
-const char* const kSelectOrganization = "SELECT id, name FROM organization";
+const char* const kSelectOrganization = "SELECT id, name, simulated FROM organization";
 const char* const kSelectApplication  = "SELECT id, organization_id, name, investment_cost FROM application";
 const char* const kSelectModule       = "SELECT id, application_id, name, annual_attempt_volume FROM module";
 
@@ -20,6 +20,7 @@ Organization readOrganization(const SqliteStatement& row)
 {
     Organization organization(row.getText(1));
     organization.setId(row.getInt64(0));
+    organization.setSimulated(row.getInt64(2) != 0);
     return organization;
 }
 
@@ -50,15 +51,17 @@ SqliteStructureRepository::SqliteStructureRepository(SqliteDatabase& database)
 void SqliteStructureRepository::save(Organization& organization)
 {
     if (!organization.id().has_value()) {
-        SqliteStatement insert(database_, "INSERT INTO organization (name) VALUES (?)");
+        SqliteStatement insert(database_, "INSERT INTO organization (name, simulated) VALUES (?, ?)");
         insert.bind(1, organization.name());
+        insert.bind(2, static_cast<std::int64_t>(organization.simulated() ? 1 : 0));
         insert.step();
         organization.setId(database_.lastInsertRowId());   // INSERT başarılıysa
         return;
     }
-    SqliteStatement update(database_, "UPDATE organization SET name = ? WHERE id = ?");
+    SqliteStatement update(database_, "UPDATE organization SET name = ?, simulated = ? WHERE id = ?");
     update.bind(1, organization.name());
-    update.bind(2, *organization.id());
+    update.bind(2, static_cast<std::int64_t>(organization.simulated() ? 1 : 0));
+    update.bind(3, *organization.id());
     update.step();
     requireUpdated(database_, "Kurum", *organization.id());
 }

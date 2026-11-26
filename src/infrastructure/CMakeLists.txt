@@ -60,6 +60,8 @@ target_sources(apppulse_core PRIVATE
     SimulatorAdapter.cpp
     DemoScenario.h
     DemoScenario.cpp
+    DataCatalog.h
+    DataCatalog.cpp
     SqliteInterventionRepository.h
     SqliteInterventionRepository.cpp
     SqliteEscapeCheckRepository.h

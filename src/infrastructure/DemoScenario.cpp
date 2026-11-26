@@ -1,5 +1,7 @@
 #include "infrastructure/DemoScenario.h"
 
+#include "infrastructure/SqliteTransaction.h"
+
 #include "application/EscapeCheckService.h"
 #include "application/FallbackBaselineCalculator.h"
 #include "application/ManualBaselineCalculator.h"
@@ -164,6 +166,7 @@ DemoSummary seedDemoScenario(SqliteDatabase& database, unsigned seed)
     // --- Yapı: kurum -> uygulama -> modüller ------------------------------------
     SqliteStructureRepository structure(database);
     Organization organization(kDemoOrganizationName);
+    organization.setSimulated(true);   // Tampon 21c
     structure.save(organization);
     summary.organizationId = *organization.id();
     summary.organizationName = organization.name();
@@ -296,11 +299,23 @@ DemoSummary openOrCreateDemo(SqliteDatabase& database, const std::string& schema
     // Şema sürümü: Eski bir dosya (ör. Tampon 8 öncesi, escape_check tablosu yok) sessizce
     // yanlış çalışmasın. Neden kendiliğinden güncellemiyoruz? Demo verisi için gereksiz
     // karmaşıklık (migration); dosyayı silip yeniden oluşturmak her zaman güvenli.
-    const std::int64_t version = [&] {
+    std::int64_t version = [&] {
         SqliteStatement pragma(database, "PRAGMA user_version");
         pragma.step();
         return pragma.getInt64(0);
     }();
+    // Tampon 21c: 4 -> 5 yerinde yükseltme. Neden burada istisna değil? Sürüm 4'te kullanıcının içe
+    // aktardığı veri vardır; "dosyayı silin" demek onu kaybettirirdi. Değişiklik tek bir sütun: güvenli.
+    // Var olan içe aktarmaların simülasyon olup olmadığı bilinmez -> 0 (gerçek); demo -> 1.
+    if (version == 4) {
+        database.execute("BEGIN;"
+                         "ALTER TABLE organization ADD COLUMN simulated INTEGER NOT NULL DEFAULT 0 "
+                         "CHECK (simulated IN (0, 1));"
+                         "UPDATE organization SET simulated = 1 WHERE name = '" + std::string(kDemoOrganizationName) + "';"
+                         "PRAGMA user_version = 5;"
+                         "COMMIT;");
+        version = 5;
+    }
     if (version != kSchemaVersion) {
         throw DatabaseError("Veritabanı şeması eski (sürüm " + std::to_string(version) + ", beklenen "
                                 + std::to_string(kSchemaVersion)
@@ -333,6 +348,37 @@ DemoSummary openOrCreateDemo(SqliteDatabase& database, const std::string& schema
         return summary;
     }
     return recreateDemo(database, seed);
+}
+
+void deleteOrganization(SqliteDatabase& database, std::int64_t organizationId)
+{
+    SqliteStructureRepository structure(database);
+    const std::optional<Organization> organization = structure.findOrganization(organizationId);
+    if (!organization.has_value()) {
+        throw DatabaseError("Kurum bulunamadı (id: " + std::to_string(organizationId) + ")", -1);
+    }
+    if (organization->name() == kDemoOrganizationName) {
+        throw DatabaseError("Demo verisi silinemez (\"Demo verisini yeniden oluştur\" kullanılabilir)", -1);
+    }
+    // Sıra yabancı anahtarlara göre: önce çocuklar. Alt sorgular kurumun modüllerini bulur.
+    const std::string id = std::to_string(organizationId);
+    const std::string modules = "(SELECT m.id FROM module m JOIN application a ON a.id = m.application_id "
+                                "WHERE a.organization_id = " + id + ")";
+    const std::string attempts = "(SELECT id FROM task_attempt WHERE module_id IN " + modules + ")";
+    const std::string issues = "(SELECT id FROM issue WHERE module_id IN " + modules + ")";
+    SqliteTransaction transaction(database);
+    database.execute("DELETE FROM escape_check WHERE task_attempt_id IN " + attempts + ";"
+                     "DELETE FROM usage_event WHERE task_attempt_id IN " + attempts + ";"
+                     "DELETE FROM intervention WHERE issue_id IN " + issues + ";"
+                     "DELETE FROM task_attempt WHERE module_id IN " + modules + ";"
+                     "DELETE FROM task_baseline WHERE module_id IN " + modules + ";"
+                     "DELETE FROM issue WHERE module_id IN " + modules + ";"
+                     "DELETE FROM module WHERE id IN " + modules + ";"
+                     "DELETE FROM application WHERE organization_id = " + id + ";"
+                     "DELETE FROM confidence_weight WHERE organization_id = " + id + ";"
+                     "DELETE FROM assumption WHERE organization_id = " + id + ";"
+                     "DELETE FROM organization WHERE id = " + id + ";");
+    transaction.commit();
 }
 
 DemoSummary recreateDemo(SqliteDatabase& database, unsigned seed)

@@ -4,9 +4,13 @@
 
 PRAGMA foreign_keys = ON;
 
+-- simulated (Tampon 21c): Veri simülasyon mu? (demo, SIMULE_VERI.txt işaretli klasör). Panel "SİMÜLE VERİ"
+-- etiketini kayıtlı bir veriye geri dönüldüğünde de doğru göstersin diye kurumla birlikte saklanır.
+-- (Yorum tablo tanımının DIŞINDA: SQLite sütun silerken tanımdaki yorumu ayrıştıramıyor.)
 CREATE TABLE organization (
-    id   INTEGER PRIMARY KEY,
-    name TEXT NOT NULL UNIQUE
+    id        INTEGER PRIMARY KEY,
+    name      TEXT NOT NULL UNIQUE,
+    simulated INTEGER NOT NULL DEFAULT 0 CHECK (simulated IN (0, 1))
 );
 
 -- investment_cost: yazılıma yapılan tek seferlik yatırım (TL). İsteğe bağlı;
@@ -169,4 +173,4 @@ CREATE INDEX idx_task_attempt_module  ON task_attempt (module_id, task_type, sta
 -- 2: Tampon 8 (SUPHELI_KACIS kaynağı ve escape_check tablosu).
 -- 3: Tampon 12 (task_attempt.work_units, iş büyüklüğü).
 -- 4: Tampon 14b (module.annual_attempt_volume, yıllık işlem sayısı).
-PRAGMA user_version = 4;
+PRAGMA user_version = 5;

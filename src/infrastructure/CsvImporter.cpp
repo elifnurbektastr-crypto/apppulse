@@ -43,7 +43,7 @@ std::string uniqueOrganizationName(const SqliteStructureRepository& structure, c
 } // namespace (anonim)
 
 ImportSummary importIntoDatabase(SqliteDatabase& database, const ImportData& data, const std::string& sourceName,
-                                 std::int64_t assumptionsFrom, const std::string& sourceKind)
+                                 std::int64_t assumptionsFrom, const std::string& sourceKind, bool simulated)
 {
     if (!data.ok()) {
         throw DomainError("İçe aktarma: veri denetimden geçmedi (" + std::to_string(data.errors.size()) + " hata)");
@@ -64,6 +64,7 @@ ImportSummary importIntoDatabase(SqliteDatabase& database, const ImportData& dat
     SqliteTransaction transaction(database);   // ya hepsi ya hiçbiri (karar 5)
 
     Organization organization(uniqueOrganizationName(structure, sourceKind + ": " + sourceName));
+    organization.setSimulated(simulated);
     structure.save(organization);
     Application application(*organization.id(), kImportedApplicationName);   // yatırım tutarı boş
     structure.save(application);

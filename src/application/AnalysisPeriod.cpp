@@ -71,4 +71,28 @@ AnalysisPeriod chooseAnalysisPeriod(const DateTime& firstStart, const DateTime& 
     return {dataStart, dataEnd, false};
 }
 
+std::vector<AnalysisPeriod> monthsInData(const DateTime& firstStart, const DateTime& lastStart)
+{
+    if (lastStart < firstStart) {
+        throw DomainError("Aylar listelenemedi: son deneme ilk denemeden önce");
+    }
+    const DateTime dataStart = startOfDay(firstStart);
+    const DateTime dataEnd = startOfDay(lastStart).plusMinutes(kMinutesPerDay);
+    const double tolerance = kMonthEdgeToleranceDays * kMinutesPerDay;
+    std::vector<AnalysisPeriod> months;
+    const YearMonth last = yearMonthOf(lastStart);
+    for (YearMonth ym = yearMonthOf(firstStart);; ym = nextMonth(ym)) {
+        AnalysisPeriod period;
+        period.start = monthStart(ym);
+        period.end = monthStart(nextMonth(ym));
+        period.fullMonth = period.start.minutesUntil(dataStart) <= tolerance
+                        && dataEnd.minutesUntil(period.end) <= tolerance;
+        months.push_back(period);
+        if (ym.year == last.year && ym.month == last.month) {
+            break;
+        }
+    }
+    return months;
+}
+
 } // namespace apppulse::application
