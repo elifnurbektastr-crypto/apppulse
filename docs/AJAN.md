@@ -94,6 +94,8 @@ oranını verir; yoksa varsayılanlar kullanılır. Veri **"Ajan: <klasör>"** a
 verideki son tam aydır. Tek bir satır hatalıysa hiçbir şey eklenmez ve hata **dosya adı ve satırıyla** gösterilir.
 
 Denemek için: `data/import/ajan_ornek` (3 anonim çalışan, Ekim–Kasım 2026, 1.437 iş → dönem Kasım).
+Klasörde `SIMULE_VERI.txt` varsa veri "SİMÜLE VERİ" etiketiyle gösterilir (örnek klasörlerde var; gerçek ortak klasöre konmaz).
+Sunum için panel bir klasörle açılabilir: `apppulse_ui.exe --ajan-yukle <klasör>`.
 
 ## Olaylardan işe: dönüştürme kuralları
 

@@ -39,6 +39,7 @@ bırakıp başka araca (Excel vb.) kaçtığını görünür yapar ve **hangi d�
 | Dağıtım paketi | Kurulumsuz zip (Release, Qt ve VC++ DLL'leri, şema, örnekler); Türkçe karakterli klasörlerde de çalışır | ✅ Tamam |
 | Ölçüm ajanı | Herhangi bir sisteme bağlanır: kurallarla ekranları tanır, süreyi ölçer, ortak klasöre anonim günlük yazar; KVKK korumaları (`docs/AJAN.md`) | ✅ Tamam |
 | Nerede kaybediliyor? | Kayıp modül × ekran / iş türü başına; yerlerin toplamı = yıllık kayıp; kişi bazında bilgi yok | ✅ Tamam |
+| Yönetici arayüzü | Sol menü, "Genel bakış" (kartlar, haftalık eğilim, nedenler, yerler, ilk 3 karar); açıklamalar ⓘ ipuçlarında | ✅ Tamam |
 
 466 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
 

@@ -35,6 +35,8 @@
 #include <QApplication>
 #include <QDir>
 #include <QFileInfo>
+
+#include <stdexcept>
 #include <QMessageBox>
 #include <QStyle>
 #include <QStyleHints>
@@ -69,6 +71,7 @@ ui::DataIdentity toIdentity(const DemoSummary& demo)
     identity.applicationName = ui::toQString(demo.applicationName);
     identity.sourceName = ui::toQString(demo.sourceName);
     identity.simulated = true;
+    identity.isDemo = true;
     identity.periodStart = kDemoAnalysisStart;
     identity.periodEnd = kDemoAnalysisEnd;
     return identity;
@@ -105,7 +108,13 @@ ui::ImportOutcome importDataFolder(SqliteDatabase& database, const QString& fold
     identity.organizationName = ui::toQString(summary.organizationName);
     identity.applicationName = ui::toQString(summary.applicationName);
     identity.sourceName = QStringLiteral("%1 (%2)").arg(QString::fromStdString(label), sourceName);
-    identity.simulated = false;
+    // Tampon 19c: Klasörde SIMULE_VERI.txt varsa veri simülasyondur ve öyle etiketlenir (Bölüm 10).
+    // Neden işaret dosyası? Sentetik örnek klasörler (ornek, kabul_testi, ajan_ornek) gerçek ölçüm gibi
+    // görünüyordu; veriyi üreten, klasöre bunu yazar. Alternatif (kullanıcıya sormak) her yüklemede soru demekti.
+    identity.simulated = QFileInfo::exists(QDir(folder).filePath(QStringLiteral("SIMULE_VERI.txt")));
+    if (identity.simulated) {
+        identity.sourceName += QStringLiteral(" · simülasyon");
+    }
     identity.periodStart = summary.period.start;
     identity.periodEnd = summary.period.end;
     identity.fullMonthPeriod = summary.period.fullMonth;
@@ -183,10 +192,23 @@ int main(int argc, char* argv[])
         actions.importStartFolder =
             QDir(data + QStringLiteral("/import")).exists() ? data + QStringLiteral("/import") : data;
 
-        ui::MainWindow window(dashboard, assumptions, issues, structure, escapes, toIdentity(demo), std::move(actions));
+        // Tampon 19c: --ajan-yukle <klasör>: açılışta bu ajan klasörünü yükle (sunum / ekran görüntüsü için).
+        // Menüdeki "Ajan günlüklerini yükle" ile AYNI yol: yeni kurum olarak eklenir.
+        const QStringList arguments = QCoreApplication::arguments();
+        ui::DataIdentity startIdentity = toIdentity(demo);
+        const qsizetype loadIndex = arguments.indexOf(QStringLiteral("--ajan-yukle"));
+        if (loadIndex >= 0 && loadIndex + 1 < arguments.size()) {
+            const ui::ImportOutcome loaded =
+                importDataFolder(database, arguments.at(loadIndex + 1), demo.organizationId, SourceKind::Agent);
+            if (!loaded.identity.has_value()) {
+                throw std::runtime_error("Ajan klasörü yüklenemedi: "
+                                         + (loaded.errors.isEmpty() ? std::string() : loaded.errors.first().toStdString()));
+            }
+            startIdentity = *loaded.identity;
+        }
+        ui::MainWindow window(dashboard, assumptions, issues, structure, escapes, startIdentity, std::move(actions));
         // Tampon 19a (geliştirici aracı): --ekran-goruntusu <klasör> -> her sayfanın PNG'si, sonra çıkış.
         // WA_DontShowOnScreen: pencere normal çizilir ama ekranda görünmez (kullanıcının çalışmasını bölmez).
-        const QStringList arguments = QCoreApplication::arguments();
         const qsizetype shotIndex = arguments.indexOf(QStringLiteral("--ekran-goruntusu"));
         if (shotIndex >= 0 && shotIndex + 1 < arguments.size()) {
             window.setAttribute(Qt::WA_DontShowOnScreen);

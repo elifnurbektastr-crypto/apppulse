@@ -66,7 +66,8 @@ struct DataIdentity {
     QString organizationName;
     QString applicationName;
     QString sourceName;
-    bool simulated = false;
+    bool simulated = false;   // SİMÜLE VERİ etiketi (Bölüm 10): demo ya da SIMULE_VERI.txt işaretli klasör
+    bool isDemo = false;      // Tampon 19c: demo verisi mi? ("Demo verisine dön" yalnızca demo DEĞİLKEN açık)
     // Analiz dönemi [başlangıç, bitiş). Tampon 17c: Veri kaynağına aittir (demo: Kasım 2026;
     // içe aktarılan veri: verideki son tam ay), bu yüzden kimlikle birlikte değişir.
     domain::DateTime periodStart = domain::DateTime(2000, 1, 1);

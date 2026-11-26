@@ -309,7 +309,7 @@ void MainWindow::buildMenu()
     }
     if (actions_.showDemo) {
         returnToDemoAction_ = fileMenu->addAction(QStringLiteral("&Demo verisine dön"));
-        returnToDemoAction_->setEnabled(!identity_.simulated);
+        returnToDemoAction_->setEnabled(!identity_.isDemo);
         connect(returnToDemoAction_, &QAction::triggered, this, [this] { returnToDemo(); });
     }
     fileMenu->addSeparator();
@@ -458,7 +458,7 @@ void MainWindow::applyIdentity(DataIdentity identity)
     assumptionsPanel_->setSelectedModule(std::nullopt, std::string());
     assumptionsPanel_->loadFromStore();
     if (returnToDemoAction_ != nullptr) {
-        returnToDemoAction_->setEnabled(!identity_.simulated);
+        returnToDemoAction_->setEnabled(!identity_.isDemo);
     }
     refresh();
 }

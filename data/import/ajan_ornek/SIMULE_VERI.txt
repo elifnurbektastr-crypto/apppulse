@@ -1,0 +1,2 @@
+Bu klasördeki veri SİMÜLASYONDUR (gerçek ölçüm değil). AppPulse paneli bu dosyayı görünce
+veriyi "SİMÜLE VERİ" etiketiyle gösterir.

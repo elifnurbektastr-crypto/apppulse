@@ -12,6 +12,8 @@ yükle…). Sonrası (sorunlar.csv, dönem, ya hepsi ya hiçbiri) aynıdır.
 
 Hazır bir örnek: [`data/import/ornek/`](../data/import/ornek/) (900 deneme, 14 Eylül – 20 Kasım 2026, iki modül).
 Kendi klasörünü `data/import/` altına koyabilirsin: Bu klasör depoya **girmez** (`.gitignore`), yalnızca `ornek/` girer.
+Klasörde `SIMULE_VERI.txt` dosyası varsa veri **simülasyon** sayılır ve panelde "SİMÜLE VERİ" etiketiyle gösterilir
+(depodaki örnek klasörlerin hepsinde var). Gerçek verinin klasörüne bu dosyayı koymayın.
 
 ## Biçim
 
