@@ -26,7 +26,7 @@ using namespace apppulse::domain;
 
 AssumptionsPanel::AssumptionsPanel(IAssumptionsRepository& assumptions, IStructureRepository& structure,
                                    QWidget* parent)
-    : QGroupBox(QStringLiteral("Varsayımlar (bilimsel sabit değil, değiştirilebilir)"), parent)
+    : QGroupBox(QStringLiteral("Değiştirilebilir (bilimsel sabit değil)"), parent)
     , assumptions_(assumptions)
     , structure_(structure)
 {

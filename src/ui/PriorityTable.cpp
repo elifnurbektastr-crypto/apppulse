@@ -56,13 +56,17 @@ PriorityTable::PriorityTable(QWidget* parent)
     // yapar); tıklama kapalı.
     table_->horizontalHeader()->setSectionsClickable(false);
     layout->addWidget(table_);
-    auto* formula = new QLabel(QStringLiteral(
+    // Tampon 19b: Daha az sütun. Sorumlu, yıllık tasarruf ve senaryo aralığı gizli; bilgileri ilgili
+    // hücrelerin ipucunda (aksiyon / net fayda) ve CSV dışa aktarmada duruyor.
+    for (const int hidden : {ColOwner, ColSavings, ColRange}) {
+        table_->setColumnHidden(hidden, true);
+    }
+    auto* formula = createNote(QStringLiteral(
         "Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. "
         "En pahalı sorun en öncelikli olmayabilir: ucuz ve etkili çözümler öne çıkar. "
         "Kök neden önceliği değil, önerilen aksiyonu belirler.\n"
         "Senaryolar: güven katsayıları ± delta ve oran düşük/yüksek. Kötümser, ikisinin birlikte kötü "
         "gittiği durumdur: bir olasılık değil, kötü durum sınırıdır."));
-    formula->setStyleSheet("color: #666; font-size: 11px;");
     layout->addWidget(formula);
 }
 
@@ -117,14 +121,22 @@ void PriorityTable::showData(const DashboardData& dashboard)
         table_->setCellWidget(row, ColRootCause, causeBox);
 
         auto* action = textItem(toQString(item.action.title));
-        action->setToolTip(toQString(item.action.description));   // ayrıntı: fareyle üzerine gelince
+        action->setToolTip(toQString(item.action.description) + QStringLiteral("\nSorumlu: ")
+                           + toQString(item.action.owner));   // ayrıntı: fareyle üzerine gelince
         table_->setItem(row, ColAction, action);
         table_->setItem(row, ColOwner, textItem(toQString(item.action.owner)));
         table_->setItem(row, ColAnnualLoss, numberItem(formatTl(item.annualizedWeightedLossTl)));
         table_->setItem(row, ColRatio, numberItem(formatNumber(item.remediableRatio, 2)));
         table_->setItem(row, ColSavings, numberItem(formatTl(item.expectedAnnualSavingsTl)));
         table_->setItem(row, ColCost, numberItem(formatTl(item.solutionCostTl)));
-        table_->setItem(row, ColNetBenefit, numberItem(formatTl(item.score)));
+        auto* net = numberItem(formatTl(item.score));
+        net->setToolTip(QStringLiteral("%1 × %2 − %3 = %4\nYıllık tasarruf: %5\n"
+                                       "Senaryo aralığı: %6 … %7")
+                            .arg(formatTl(item.annualizedWeightedLossTl), formatNumber(item.remediableRatio, 2),
+                                 formatTl(item.solutionCostTl), formatTl(item.score),
+                                 formatTl(item.expectedAnnualSavingsTl), formatTl(r.netBenefitTl.pessimistic),
+                                 formatTl(r.netBenefitTl.optimistic)));
+        table_->setItem(row, ColNetBenefit, net);
 
         // İş birimi 3: senaryo aralığı ve sağlamlık
         auto* range = numberItem(formatTl(r.netBenefitTl.pessimistic) + QStringLiteral(" … ")
@@ -135,7 +147,8 @@ void PriorityTable::showData(const DashboardData& dashboard)
                           + QStringLiteral("\n(yıllık kayıp ") + formatTl(r.annualLossTl.pessimistic)
                           + QStringLiteral(" – ") + formatTl(r.annualLossTl.optimistic) + ')');
         table_->setItem(row, ColRange, range);
-        auto* robustness = textItem(toQString(robustnessLabel(r.robustness)));
+        auto* robustness = textItem(QStringLiteral("● ") + toQString(robustnessLabel(r.robustness)));
+        robustness->setToolTip(range->toolTip());
         table_->setItem(row, ColRobustness, robustness);
 
         // İş birimi 4: geri ödeme (beklenen) + senaryo aralığı ipucu
@@ -165,7 +178,7 @@ void PriorityTable::showData(const DashboardData& dashboard)
         QFont font = status->font();
         font.setBold(item.recommended);
         status->setFont(font);
-        const QColor color = item.recommended ? QColor("#1e7b34") : QColor("#999999");
+        const QColor color = item.recommended ? QColor("#1f9d6b") : QColor("#a3a7b8");
         for (int col = 0; col < PriorityColumnCount; ++col) {
             if (col == ColStatus || !item.recommended) {
                 table_->item(row, col)->setForeground(color);

@@ -26,6 +26,7 @@ QTableWidgetItem* numberItem(const QString& text);
 QTableWidget* createTable(const QStringList& headers);
 
 // Tablonun altındaki gri, küçük, satır kaydıran açıklama yazısı.
+// Tampon 19b: "ⓘ Nasıl okunur?" etiketi; text ipucunda.
 QLabel* createNote(const QString& text);
 
 // Gösterge kartı: başlık (küçük), değer (büyük), açıklama (küçük, gri). Değer ve açıklama

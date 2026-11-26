@@ -38,9 +38,12 @@ QTableWidget* createTable(const QStringList& headers)
 
 QLabel* createNote(const QString& text)
 {
-    auto* note = new QLabel(text);
-    note->setWordWrap(true);
-    note->setStyleSheet("color: #666; font-size: 11px;");
+    // Tampon 19b: Açıklama ekranda paragraf olarak DURMAZ ("hiçbir yönetici bu kadar yazı okumaz");
+    // kısa bir "ⓘ Nasıl okunur?" satırı kalır, metnin tamamı ipucunda.
+    auto* note = new QLabel(QStringLiteral("ⓘ  Nasıl okunur?"));
+    note->setToolTip(text);
+    note->setCursor(Qt::WhatsThisCursor);
+    note->setStyleSheet("color: #8a8fa3; font-size: 12px;");
     return note;
 }
 

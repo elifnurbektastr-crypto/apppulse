@@ -402,9 +402,8 @@ void MainWindow::refresh(bool withTrend)
     lastView_ = view;
     lastAssumptions_ = *assumptions;
 
-    statusBar()->showMessage(QStringLiteral("Hesaplandı: saatlik ") + formatTl(assumptions->hourlyCost())
-                             + QStringLiteral(", yavaşlık eşiği ") + formatNumber(assumptions->slownessThreshold(), 2)
-                             + QStringLiteral(". Rakamlar saklanmaz; her seferinde güncel veri ve varsayımlarla hesaplanır."));
+    statusBar()->showMessage(QStringLiteral("Hesaplandı · saatlik ") + formatTl(assumptions->hourlyCost())
+                             + QStringLiteral(" · yavaşlık eşiği ×") + formatNumber(assumptions->slownessThreshold(), 2));
 }
 
 void MainWindow::showSaveResult(const QStringList& changes, bool hadPrevious)
