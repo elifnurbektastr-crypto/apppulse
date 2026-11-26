@@ -13,6 +13,9 @@ std::vector<LanguageInfo> availableLanguages()
         {QStringLiteral("de"), QStringLiteral("Deutsch"), false},
         {QStringLiteral("fr"), QStringLiteral("Français"), false},
         {QStringLiteral("es"), QStringLiteral("Español"), false},
+        {QStringLiteral("it"), QStringLiteral("Italiano"), false},
+        {QStringLiteral("pt"), QStringLiteral("Português"), false},
+        {QStringLiteral("ru"), QStringLiteral("Русский"), false},
     };
 }
 
