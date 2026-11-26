@@ -80,3 +80,43 @@ TEST(IssueClassificationTest, MissingIssueIsRejected)
     FakeIssueRepository repository({});
     EXPECT_THROW(reclassifyIssue(repository, 42, RootCause::EgitimEksigi), DomainError);
 }
+
+// --- Tampon 21a: updateIssueEconomics ------------------------------------------------------
+
+TEST(IssueClassificationTest, CostAndRatioAreEditedWithTheCsvSpreadRule)
+{
+    Issue issue(1, "Fatura ekranı karmaşık", "arayüz", RootCause::KullanimZorlugu);
+    issue.setSolutionCost(5'000.0);
+    issue.setId(7);
+    FakeIssueRepository repository({issue});
+
+    const EconomicsChange change = updateIssueEconomics(repository, 7, 12'000.0, 0.9);
+    EXPECT_EQ("Fatura ekranı karmaşık", change.title);
+    EXPECT_DOUBLE_EQ(5'000.0, change.oldCost);
+    EXPECT_DOUBLE_EQ(12'000.0, change.newCost);
+    EXPECT_DOUBLE_EQ(0.5, change.oldRatio);
+    EXPECT_DOUBLE_EQ(0.9, change.newRatio);
+    const Issue saved = *repository.findById(7);
+    EXPECT_DOUBLE_EQ(12'000.0, saved.solutionCost());
+    EXPECT_DOUBLE_EQ(0.7, saved.remediableRatioLow());
+    EXPECT_DOUBLE_EQ(0.9, saved.remediableRatio());
+    EXPECT_DOUBLE_EQ(1.0, saved.remediableRatioHigh());   // 1,1 değil: 0–1'e sıkıştırılır
+    EXPECT_EQ(RootCause::KullanimZorlugu, saved.rootCause());   // diğer alanlar korunur
+}
+
+TEST(IssueClassificationTest, EmptyFieldStaysAndInvalidValuesAreRejected)
+{
+    Issue issue(1, "Sayım ekranı", "eğitim", RootCause::EgitimEksigi);
+    issue.setSolutionCost(3'000.0);
+    issue.setId(8);
+    FakeIssueRepository repository({issue});
+
+    updateIssueEconomics(repository, 8, std::nullopt, 0.1);   // yalnızca oran
+    EXPECT_DOUBLE_EQ(3'000.0, repository.findById(8)->solutionCost());
+    EXPECT_DOUBLE_EQ(0.0, repository.findById(8)->remediableRatioLow());
+    EXPECT_THROW(updateIssueEconomics(repository, 8, -1.0, std::nullopt), DomainError);
+    EXPECT_THROW(updateIssueEconomics(repository, 8, std::nullopt, 1.5), DomainError);
+    EXPECT_THROW(updateIssueEconomics(repository, 99, 1.0, std::nullopt), DomainError);
+    EXPECT_DOUBLE_EQ(3'000.0, repository.findById(8)->solutionCost());   // reddedilen değer yazılmadı
+    EXPECT_DOUBLE_EQ(0.1, repository.findById(8)->remediableRatio());
+}

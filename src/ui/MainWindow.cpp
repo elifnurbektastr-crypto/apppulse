@@ -195,6 +195,14 @@ void MainWindow::buildUi()
     auto* priorityTable = new PriorityTable;
     connect(priorityTable, &PriorityTable::rootCauseChanged, this,
             [this](std::int64_t issueId, RootCause cause) { changeRootCause(issueId, cause); });
+    connect(priorityTable, &PriorityTable::economicsChanged, this,
+            [this](std::int64_t issueId, std::optional<double> cost, std::optional<double> ratio) {
+                changeEconomics(issueId, cost, ratio);
+            });
+    connect(priorityTable, &PriorityTable::editRejected, this, [this](const QString& message) {
+        showError(QStringLiteral("Değer kaydedilmedi"), message);
+        QMetaObject::invokeMethod(this, [this] { refresh(false); }, Qt::QueuedConnection);   // eski değer geri gelir
+    });
     decisionsLayout->addWidget(inCard(priorityTable), 1);
 
     // Analiz: sorunlar, net fayda, kök neden (grafikler) tek sayfada sekmelerle.
@@ -728,6 +736,52 @@ void MainWindow::changeRootCause(std::int64_t issueId, RootCause cause)
             if (!message.isEmpty()) {
                 statusBar()->showMessage(message);   // refresh'ten SONRA: ezilmesin
             }
+        },
+        Qt::QueuedConnection);
+}
+
+void MainWindow::changeEconomics(std::int64_t issueId, std::optional<double> solutionCost, std::optional<double> ratio)
+{
+    // Net faydanın ÖNCEKİ değeri (mesaj için), değişiklikten önce.
+    std::optional<double> netBefore;
+    if (lastView_) {
+        for (const DashboardRow& row : lastView_->priorities) {
+            if (row.item.issueId == issueId) {
+                netBefore = row.netBenefitTl.expected;
+            }
+        }
+    }
+    EconomicsChange change;
+    try {
+        change = updateIssueEconomics(issues_, issueId, solutionCost, ratio);
+    } catch (const std::exception& e) {
+        showError(QStringLiteral("Değer kaydedilmedi"), QString::fromUtf8(e.what()));
+        QMetaObject::invokeMethod(this, [this] { refresh(false); }, Qt::QueuedConnection);
+        return;
+    }
+    // DİKKAT: Tablonun düzenleme sinyalinin içindeyiz; tabloyu yeniden kuran refresh kuyruğa konur
+    // (kök neden değişikliğindeki gibi).
+    QMetaObject::invokeMethod(
+        this,
+        [this, change, issueId, netBefore] {
+            refresh();
+            QString message = toQString(change.title) + QStringLiteral(": ");
+            if (change.oldCost != change.newCost) {
+                message += QStringLiteral("çözüm maliyeti %1 → %2").arg(formatTl(change.oldCost), formatTl(change.newCost));
+            } else {
+                message += QStringLiteral("giderilebilir oran %1 → %2")
+                               .arg(formatNumber(change.oldRatio, 2), formatNumber(change.newRatio, 2));
+            }
+            if (lastView_ && netBefore) {
+                for (const DashboardRow& row : lastView_->priorities) {
+                    if (row.item.issueId == issueId) {
+                        message += QStringLiteral("; net fayda %1 → %2 (%3)")
+                                       .arg(formatTl(*netBefore), formatTl(row.netBenefitTl.expected),
+                                            toQString(robustnessLabel(row.robustness)));
+                    }
+                }
+            }
+            statusBar()->showMessage(message + QStringLiteral("."));
         },
         Qt::QueuedConnection);
 }

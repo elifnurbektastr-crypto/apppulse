@@ -7,6 +7,7 @@
 #include <QComboBox>
 #include <QFont>
 #include <QHeaderView>
+#include <QAbstractItemView>
 #include <QLabel>
 #include <QStringList>
 #include <QTableWidget>
@@ -55,6 +56,38 @@ PriorityTable::PriorityTable(QWidget* parent)
     // Tampon 10 (karar 3): Başlığa tıklamak sıralamayı DEĞİŞTİRMEZ (sıralamayı "Sırala" kutusu
     // yapar); tıklama kapalı.
     table_->horizontalHeader()->setSectionsClickable(false);
+    // Tampon 21a: Maliyet ve oran düzeltilebilir (çift tıkla). Rakamı bilen kişi girer; net fayda,
+    // sağlamlık ve bütçe planı bunlara dayanır. Diğer hücreler salt okunur (showData'da).
+    table_->setEditTriggers(QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed);
+    table_->horizontalHeaderItem(ColCost)->setText(QStringLiteral("Çözüm maliyeti ✎"));
+    table_->horizontalHeaderItem(ColCost)->setToolTip(
+        QStringLiteral("Tek seferlik çözüm maliyeti (TL). Çift tıklayıp düzeltin: bütün rakamlar yeniden hesaplanır."));
+    table_->horizontalHeaderItem(ColRatio)->setText(QStringLiteral("Oran ✎"));
+    table_->horizontalHeaderItem(ColRatio)->setToolTip(
+        QStringLiteral("Giderilebilir oran: düzeltme kaybın ne kadarını kaldırır (0–1 ya da %). Çift tıklayıp "
+                       "düzeltin. Senaryolar: kötümser/iyimser = bu değer ∓ 0,2."));
+    connect(table_, &QTableWidget::itemChanged, this, [this](QTableWidgetItem* item) {
+        if (filling_ || (item->column() != ColCost && item->column() != ColRatio)) {
+            return;
+        }
+        const std::int64_t issueId = table_->item(item->row(), ColRank)->data(Qt::UserRole).toLongLong();
+        QString text = item->text().trimmed();
+        text.remove(QStringLiteral("TL")).remove(QLatin1Char('%')).remove(QStringLiteral("✎"));
+        const bool percent = item->text().contains(QLatin1Char('%'));
+        bool ok = false;
+        const std::optional<double> value = parseAmount(text.trimmed(), ok);
+        if (!ok || !value) {
+            emit editRejected(QStringLiteral("\"%1\" bir sayı değil.").arg(item->text()));
+            return;
+        }
+        if (item->column() == ColCost) {
+            emit economicsChanged(issueId, *value, std::nullopt);
+        } else {
+            // "60" ya da "%60" yazılırsa yüzde kabul edilir; "0,6" oran.
+            const double ratio = percent || *value > 1.0 ? *value / 100.0 : *value;
+            emit economicsChanged(issueId, std::nullopt, ratio);
+        }
+    });
     layout->addWidget(table_);
     // Tampon 19b: Daha az sütun. Sorumlu, yıllık tasarruf ve senaryo aralığı gizli; bilgileri ilgili
     // hücrelerin ipucunda (aksiyon / net fayda) ve CSV dışa aktarmada duruyor.
@@ -85,6 +118,7 @@ void PriorityTable::updateSortIndicator(PriorityOrder order)
 
 void PriorityTable::showData(const DashboardData& dashboard)
 {
+    filling_ = true;   // Tampon 21a: doldururken itemChanged düzenleme sayılmaz
     table_->setRowCount(static_cast<int>(dashboard.priorities.size()));
     for (int row = 0; row < static_cast<int>(dashboard.priorities.size()); ++row) {
         const DashboardRow& r = dashboard.priorities[static_cast<std::size_t>(row)];
@@ -99,7 +133,9 @@ void PriorityTable::showData(const DashboardData& dashboard)
         if (r.lossUnseparated) {
             status->setToolTip(unseparatedTooltip());
         }
-        table_->setItem(row, ColRank, numberItem(QString::number(row + 1)));
+        auto* rank = numberItem(QString::number(row + 1));
+        rank->setData(Qt::UserRole, QVariant::fromValue<qlonglong>(item.issueId));   // düzenlemede hangi sorun
+        table_->setItem(row, ColRank, rank);
         table_->setItem(row, ColStatus, status);
         table_->setItem(row, ColModule, textItem(toQString(r.moduleName)));
         table_->setItem(row, ColIssue, textItem(toQString(item.title)));
@@ -189,6 +225,16 @@ void PriorityTable::showData(const DashboardData& dashboard)
         robustnessFont.setBold(r.robustness == Robustness::Robust);
         robustness->setFont(robustnessFont);
     }
+    // Tampon 21a: Yalnızca maliyet ve oran düzenlenebilir; diğer hücreler salt okunur.
+    for (int r = 0; r < table_->rowCount(); ++r) {
+        for (int c = 0; c < PriorityColumnCount; ++c) {
+            if (QTableWidgetItem* cell = table_->item(r, c)) {
+                const bool editable = c == ColCost || c == ColRatio;
+                cell->setFlags(editable ? (cell->flags() | Qt::ItemIsEditable) : (cell->flags() & ~Qt::ItemIsEditable));
+            }
+        }
+    }
+    filling_ = false;
     // Tüm sütunlar içeriğine göre (sorun adı kesilmesin); kalan boşluğu son sütun alsın.
     updateSortIndicator(dashboard.order);   // Tampon 10: hangi sütuna göre sıralı (genişlikten önce)
     table_->resizeColumnsToContents();

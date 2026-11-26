@@ -143,6 +143,8 @@ private:
     void recordFix();            // Tampon 20c: Kararlar -> "Uygulandı olarak işaretle…"
     void applyIdentity(DataIdentity identity);   // veri kaynağı değişti: formu, filtreyi ve rakamları yenile
     void changeRootCause(std::int64_t issueId, domain::RootCause cause);
+    // Tampon 21a: maliyet / oran düzeltildi -> kaydet, yeniden hesapla, "önce → sonra" yaz.
+    void changeEconomics(std::int64_t issueId, std::optional<double> solutionCost, std::optional<double> ratio);
     // Tampon 16c: Varsayımlar kaydedildi -> yeniden hesapla, "önce → sonra" mesajını yaz.
     void showSaveResult(const QStringList& changes, bool hadPrevious);
     void exportPriorityCsv();        // Dosya menüsü: ekrandaki öncelik listesini CSV'ye yazar
