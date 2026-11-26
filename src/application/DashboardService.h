@@ -57,6 +57,18 @@ struct DashboardRow {
 
 // Bir öncelik satırının uyarıları (panelde ve CSV'de "Uyarı" sütunu; aynı metin iki yerde).
 // Boş liste = uyarı yok. Qt'siz olduğu için test edilebilir.
+// Tampon 21d: Kararın dayandığı veri miktarı. Gözlem = dönemde bu sorunun görüldüğü deneme sayısı.
+// Az gözleme dayanan karar, binlerce kayda dayanan kararla aynı güvenle gösterilmemeli (değerlendirme, madde 7).
+// Eşikler: < 10 yetersiz, 10–29 sınırlı, >= 30 yeterli (docs/VARSAYIMLAR.md). Karar DEĞİŞMEZ; uyarı eklenir.
+enum class EvidenceLevel { Insufficient, Limited, Sufficient };
+inline constexpr int kInsufficientEvidenceBelow = 10;
+inline constexpr int kSufficientEvidenceFrom = 30;
+struct Evidence {
+    int observations = 0;
+    EvidenceLevel level = EvidenceLevel::Insufficient;
+};
+Evidence evidenceFor(const DashboardRow& row);
+
 std::vector<std::string> rowWarnings(const DashboardRow& row);
 std::string rowWarningText(const DashboardRow& row);   // uyarılar "; " ile birleşik
 

@@ -397,7 +397,11 @@ void OverviewPage::showData(const DashboardData& dashboard)
         auto* title = new QLabel(QStringLiteral("<b>%1</b><br><span style='color:#8a8fa3;font-size:11px'>%2 · %3</span>")
                                      .arg(toQString(item.item.title).toHtmlEscaped(),
                                           toQString(item.moduleName).toHtmlEscaped(),
-                                          toQString(robustnessLabel(item.robustness)).toHtmlEscaped()));
+                                          toQString(robustnessLabel(item.robustness)).toHtmlEscaped()
+                                              // Tampon 21d: veri yeterli değilse gözlem sayısı da görünsün.
+                                              + (evidenceFor(item).level == EvidenceLevel::Sufficient
+                                                     ? QString()
+                                                     : QStringLiteral(" · %1 gözlem").arg(evidenceFor(item).observations))));
         const double net = item.netBenefitTl.expected;
         auto* value = new QLabel((net >= 0.0 ? QStringLiteral("+") : QString()) + formatCompactTl(net));
         value->setStyleSheet(QStringLiteral("font-weight: 700; color: %1;")

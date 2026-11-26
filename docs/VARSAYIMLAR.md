@@ -392,3 +392,13 @@ Ayrıntılı rehber: [`AJAN.md`](AJAN.md).
   dağıtılır. Bu yüzden **yerlerin toplamı = yıllık kayıp**. Kişi bazında hiçbir şey gösterilmez.
 - **Sınırlar:** Yalnızca Windows; ekran ayrımı pencere başlığına bağlı; hata penceresi olmadan yavaşlayan işin nedeni
   bilinmez (sınıflandırılmamış); terk ayırt edilemez; işin başı ve sonu tahmindir.
+
+## 20. Kararın dayandığı veri miktarı (Tampon 21d)
+
+- **Gözlem:** Dönemde sorunun görüldüğü (tamamlanmış) deneme sayısı.
+- **Eşikler:** 10'dan az **yetersiz** (öncelik listesinde "Az veri (n gözlem): karar kesin değil" uyarısı), 10–29
+  **sınırlı**, 30 ve üstü **yeterli**. Neden 30? Medyan karşılaştırmaları grup başına en az 5 denemeyle yapılıyor
+  (Bölüm 7); bir sorunun birkaç iş türüne yayılıp her birinde bu eşiği aşması için kabaca 30 gözlem gerekir. Kesin bir
+  istatistik sınırı değil, temkinli bir kuraldır.
+- **Karar değişmez:** Az veri bir öneriyi iptal etmez; yöneticiye "bu rakam az kayda dayanıyor, önce veri biriktir ya da
+  incele" der. Sağlamlık (senaryolar) ile karıştırılmamalı: sağlamlık varsayımlara, bu ise veri miktarına bakar.

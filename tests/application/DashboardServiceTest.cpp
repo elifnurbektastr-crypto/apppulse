@@ -347,6 +347,7 @@ TEST(DashboardServiceTest, ListsModulesOfTheApplication)
 TEST(DashboardServiceTest, RowWarningsCombineMissingCostAndUnseparatedLoss)
 {
     DashboardRow row;
+    row.comparative.parts = {{"is", 40, 40}};   // Tampon 21d: yeterli gözlem (az veri uyarısı bu testin konusu değil)
     EXPECT_TRUE(rowWarnings(row).empty());
     EXPECT_EQ("", rowWarningText(row));
 
@@ -379,6 +380,7 @@ TEST(DashboardServiceTest, RowWarningsMentionTheComparativeAdjustment)
 {
     // Tampon 15b: düzeltme tutarı uyarıda görünür (panel ve CSV aynı metin).
     DashboardRow row;
+    row.comparative.parts = {{"is", 40, 40}};   // Tampon 21d: yeterli gözlem (az veri uyarısı bu testin konusu değil)
     row.comparativeAdjustmentAnnualTl = 25'632.4;
     EXPECT_EQ("Karşılaştırmalı tahminle düzeltildi (+25.632 TL/yıl)", rowWarningText(row));
 }
@@ -390,4 +392,22 @@ TEST(DashboardServiceTest, DataRemembersItsSortOrder)
     EXPECT_EQ(PriorityOrder::NetBenefit, f.dashboard.build(kApp, std::nullopt, kStart, kEnd, kAssumptions).order);
     EXPECT_EQ(PriorityOrder::Payback,
               f.dashboard.build(kApp, std::nullopt, kStart, kEnd, kAssumptions, PriorityOrder::Payback).order);
+}
+
+// Tampon 21d: Kararın dayandığı veri miktarı.
+TEST(DashboardServiceTest, FewObservationsAreFlaggedButTheDecisionStays)
+{
+    DashboardRow row;
+    row.item.recommended = true;
+    row.comparative.parts = {{"a", 20, 4}, {"b", 20, 3}};   // 7 gözlem
+    EXPECT_EQ(7, evidenceFor(row).observations);
+    EXPECT_EQ(EvidenceLevel::Insufficient, evidenceFor(row).level);
+    EXPECT_EQ("Az veri (7 gözlem): karar kesin değil", rowWarningText(row));
+    EXPECT_TRUE(row.item.recommended);   // karar değişmez, yalnızca uyarı
+
+    row.comparative.parts = {{"a", 20, 10}};
+    EXPECT_EQ(EvidenceLevel::Limited, evidenceFor(row).level);
+    EXPECT_EQ("", rowWarningText(row));   // sınırlı: uyarı yok, panelde gösterilir
+    row.comparative.parts = {{"a", 20, 29}, {"b", 5, 1}};
+    EXPECT_EQ(EvidenceLevel::Sufficient, evidenceFor(row).level);   // 30
 }

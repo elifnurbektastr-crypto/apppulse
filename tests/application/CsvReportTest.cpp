@@ -74,6 +74,7 @@ namespace {
 DashboardRow sampleRow(const std::string& title, double netBenefit, PaybackKind kind, double months)
 {
     DashboardRow row;
+    row.comparative.parts = {{"is", 40, 40}};   // Tampon 21d: yeterli gözlem (az veri uyarısı bu testin konusu değil)
     row.moduleName = "Fatura";
     row.item.title = title;
     row.item.rootCause = RootCause::KullanimZorlugu;

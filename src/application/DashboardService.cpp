@@ -225,9 +225,26 @@ DashboardData DashboardService::build(std::int64_t applicationId, std::optional<
     return data;
 }
 
+Evidence evidenceFor(const DashboardRow& row)
+{
+    Evidence evidence;
+    for (const ComparisonPart& part : row.comparative.parts) {
+        evidence.observations += part.errorCount;
+    }
+    evidence.level = evidence.observations < kInsufficientEvidenceBelow ? EvidenceLevel::Insufficient
+                   : evidence.observations < kSufficientEvidenceFrom   ? EvidenceLevel::Limited
+                                                                       : EvidenceLevel::Sufficient;
+    return evidence;
+}
+
 std::vector<std::string> rowWarnings(const DashboardRow& row)
 {
     std::vector<std::string> warnings;
+    // Tampon 21d: az veri. Önce gelir: diğer uyarılardan bağımsız olarak kararın zemini zayıf.
+    const Evidence evidence = evidenceFor(row);
+    if (evidence.level == EvidenceLevel::Insufficient) {
+        warnings.push_back("Az veri (" + std::to_string(evidence.observations) + " gözlem): karar kesin değil");
+    }
     if (row.item.solutionCostMissing) {
         warnings.push_back("Maliyet girilmemiş olabilir");
     }

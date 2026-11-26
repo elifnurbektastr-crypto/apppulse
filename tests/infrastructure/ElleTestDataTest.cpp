@@ -187,6 +187,8 @@ TEST(ElleTestDataTest, SectionBCannotBeSeparatedBecauseTheIssuesAlwaysCoOccur)
     for (const DashboardRow* row : {&a, &b}) {
         EXPECT_TRUE(row->lossUnseparated) << row->item.title;
         EXPECT_EQ(Consistency::Inseparable, row->comparative.consistency) << row->item.title;
-        EXPECT_EQ("Kayıp ayrıştırılamadı (birlikte görülüyor)", rowWarningText(*row));
+        // Tampon 21d: Bu küçük elle test verisinde sorun yalnızca 4 denemede görülüyor: "az veri" de doğru.
+        EXPECT_EQ("Az veri (4 gözlem): karar kesin değil; Kayıp ayrıştırılamadı (birlikte görülüyor)",
+                  rowWarningText(*row));
     }
 }

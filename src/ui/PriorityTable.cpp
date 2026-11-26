@@ -184,7 +184,13 @@ void PriorityTable::showData(const DashboardData& dashboard)
                           + QStringLiteral(" – ") + formatTl(r.annualLossTl.optimistic) + ')');
         table_->setItem(row, ColRange, range);
         auto* robustness = textItem(QStringLiteral("● ") + toQString(robustnessLabel(r.robustness)));
-        robustness->setToolTip(range->toolTip());
+        // Tampon 21d: kararın dayandığı gözlem sayısı (sağlamlık senaryolara, bu ise veri miktarına bakar).
+        const Evidence evidence = evidenceFor(r);
+        robustness->setToolTip(range->toolTip() + QStringLiteral("\nDayandığı veri: %1 gözlem (%2)")
+                                                      .arg(evidence.observations)
+                                                      .arg(evidence.level == EvidenceLevel::Sufficient ? QStringLiteral("yeterli")
+                                                           : evidence.level == EvidenceLevel::Limited  ? QStringLiteral("sınırlı")
+                                                                                                       : QStringLiteral("yetersiz")));
         table_->setItem(row, ColRobustness, robustness);
 
         // İş birimi 4: geri ödeme (beklenen) + senaryo aralığı ipucu
