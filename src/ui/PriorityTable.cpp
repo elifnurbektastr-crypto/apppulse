@@ -1,5 +1,7 @@
 #include "ui/PriorityTable.h"
 
+#include "ui/Translate.h"
+
 #include "ui/Theme.h"
 #include "application/DisplayNames.h"
 #include "ui/UiText.h"
@@ -31,28 +33,28 @@ enum PriorityColumn {
 } // namespace (anonim)
 
 PriorityTable::PriorityTable(QWidget* parent)
-    : QGroupBox(QStringLiteral("Öncelik listesi"), parent)
+    : QGroupBox(T("Öncelik listesi"), parent)
 {
     auto* layout = new QVBoxLayout(this);
-    table_ = createTable({QStringLiteral("#"), QStringLiteral("Durum"), QStringLiteral("Modül"),
-                          QStringLiteral("Sorun"), QStringLiteral("Kök neden (değiştirilebilir)"),
-                          QStringLiteral("Önerilen aksiyon"), QStringLiteral("Sorumlu"),
-                          QStringLiteral("Yıllık kayıp"), QStringLiteral("Oran"),
-                          QStringLiteral("Yıllık tasarruf"), QStringLiteral("Çözüm maliyeti"),
-                          QStringLiteral("Net fayda"), QStringLiteral("Senaryo aralığı"),
-                          QStringLiteral("Sağlamlık"), QStringLiteral("Geri ödeme"),
-                          QStringLiteral("Uyarı")});
+    table_ = createTable({QStringLiteral("#"), T("Durum"), T("Modül"),
+                          T("Sorun"), T("Kök neden (değiştirilebilir)"),
+                          T("Önerilen aksiyon"), T("Sorumlu"),
+                          T("Yıllık kayıp"), T("Oran"),
+                          T("Yıllık tasarruf"), T("Çözüm maliyeti"),
+                          T("Net fayda"), T("Senaryo aralığı"),
+                          T("Sağlamlık"), T("Geri ödeme"),
+                          T("Uyarı")});
     table_->horizontalHeaderItem(ColPayback)->setToolTip(
-        QStringLiteral("Çözüm maliyeti / aylık tasarruf (beklenen senaryo). Yaklaşık: paranın zaman "
+        T("Çözüm maliyeti / aylık tasarruf (beklenen senaryo). Yaklaşık: paranın zaman "
                        "değeri hesaba katılmaz. Senaryo aralığı için hücrenin üzerine gelin."));
     // Kısa başlık + açıklama ipucu: Sütun sayısı arttıkça uzun başlıklar asıl bilgiyi
     // (sorun adı) sıkıştırıyordu.
     table_->horizontalHeaderItem(ColNetBenefit)->setToolTip(
-        QStringLiteral("Beklenen senaryoda ilk yıl net fayda = yıllık kayıp × oran − çözüm maliyeti"));
+        T("Beklenen senaryoda ilk yıl net fayda = yıllık kayıp × oran − çözüm maliyeti"));
     table_->horizontalHeaderItem(ColRange)->setToolTip(
-        QStringLiteral("Kötümser … iyimser senaryoda net fayda (ayrıntı için hücrenin üzerine gelin)"));
+        T("Kötümser … iyimser senaryoda net fayda (ayrıntı için hücrenin üzerine gelin)"));
     table_->horizontalHeaderItem(ColRobustness)->setToolTip(
-        QStringLiteral("Sağlam: her senaryoda kârlı · Varsayıma bağlı: kötümserde zarar · "
+        T("Sağlam: her senaryoda kârlı · Varsayıma bağlı: kötümserde zarar · "
                        "Yalnızca iyimserde kârlı · Kârlı değil"));
     // Tampon 10 (karar 3): Başlığa tıklamak sıralamayı DEĞİŞTİRMEZ (sıralamayı "Sırala" kutusu
     // yapar); tıklama kapalı.
@@ -60,12 +62,12 @@ PriorityTable::PriorityTable(QWidget* parent)
     // Tampon 21a: Maliyet ve oran düzeltilebilir (çift tıkla). Rakamı bilen kişi girer; net fayda,
     // sağlamlık ve bütçe planı bunlara dayanır. Diğer hücreler salt okunur (showData'da).
     table_->setEditTriggers(QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed);
-    table_->horizontalHeaderItem(ColCost)->setText(QStringLiteral("Çözüm maliyeti ✎"));
+    table_->horizontalHeaderItem(ColCost)->setText(T("Çözüm maliyeti ✎"));
     table_->horizontalHeaderItem(ColCost)->setToolTip(
-        QStringLiteral("Tek seferlik çözüm maliyeti (TL). Çift tıklayıp düzeltin: bütün rakamlar yeniden hesaplanır."));
-    table_->horizontalHeaderItem(ColRatio)->setText(QStringLiteral("Oran ✎"));
+        T("Tek seferlik çözüm maliyeti (TL). Çift tıklayıp düzeltin: bütün rakamlar yeniden hesaplanır."));
+    table_->horizontalHeaderItem(ColRatio)->setText(T("Oran ✎"));
     table_->horizontalHeaderItem(ColRatio)->setToolTip(
-        QStringLiteral("Giderilebilir oran: düzeltme kaybın ne kadarını kaldırır (0–1 ya da %). Çift tıklayıp "
+        T("Giderilebilir oran: düzeltme kaybın ne kadarını kaldırır (0–1 ya da %). Çift tıklayıp "
                        "düzeltin. Senaryolar: kötümser/iyimser = bu değer ∓ 0,2."));
     connect(table_, &QTableWidget::itemChanged, this, [this](QTableWidgetItem* item) {
         if (filling_ || (item->column() != ColCost && item->column() != ColRatio)) {
@@ -78,7 +80,7 @@ PriorityTable::PriorityTable(QWidget* parent)
         bool ok = false;
         const std::optional<double> value = parseAmount(text.trimmed(), ok);
         if (!ok || !value) {
-            emit editRejected(QStringLiteral("\"%1\" bir sayı değil.").arg(item->text()));
+            emit editRejected(T("\"%1\" bir sayı değil.").arg(item->text()));
             return;
         }
         if (item->column() == ColCost) {
@@ -95,8 +97,7 @@ PriorityTable::PriorityTable(QWidget* parent)
     for (const int hidden : {ColOwner, ColSavings, ColRange}) {
         table_->setColumnHidden(hidden, true);
     }
-    auto* formula = createNote(QStringLiteral(
-        "Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. "
+    auto* formula = createNote(T("Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. "
         "En pahalı sorun en öncelikli olmayabilir: ucuz ve etkili çözümler öne çıkar. "
         "Kök neden önceliği değil, önerilen aksiyonu belirler.\n"
         "Senaryolar: güven katsayıları ± delta ve oran düşük/yüksek. Kötümser, ikisinin birlikte kötü "
@@ -112,9 +113,9 @@ void PriorityTable::updateSortIndicator(PriorityOrder order)
     const bool byPayback = order == PriorityOrder::Payback;
     // Net fayda büyükten küçüğe (▼), geri ödeme kısadan uzuna (▲).
     table_->horizontalHeaderItem(ColNetBenefit)
-        ->setText(byPayback ? QStringLiteral("Net fayda") : QStringLiteral("Net fayda ▼"));
+        ->setText(byPayback ? T("Net fayda") : T("Net fayda ▼"));
     table_->horizontalHeaderItem(ColPayback)
-        ->setText(byPayback ? QStringLiteral("Geri ödeme ▲") : QStringLiteral("Geri ödeme"));
+        ->setText(byPayback ? T("Geri ödeme ▲") : T("Geri ödeme"));
 }
 
 void PriorityTable::showData(const DashboardData& dashboard)
@@ -126,7 +127,7 @@ void PriorityTable::showData(const DashboardData& dashboard)
         const ImprovementRecommendation& item = r.item;
 
         // Tampon 13 (S2): Kayıp ayrıştırılamadıysa öneri bu rakama dayandığı için "(?)" ile işaretlenir.
-        QString statusText = item.recommended ? QStringLiteral("ÖNERİLİR") : QStringLiteral("önerilmez");
+        QString statusText = item.recommended ? T("ÖNERİLİR") : T("önerilmez");
         if (r.lossUnseparated) {
             statusText += QStringLiteral(" (?)");
         }
@@ -157,17 +158,17 @@ void PriorityTable::showData(const DashboardData& dashboard)
         });
         table_->setCellWidget(row, ColRootCause, causeBox);
 
-        auto* action = textItem(toQString(item.action.title));
-        action->setToolTip(toQString(item.action.description) + QStringLiteral("\nSorumlu: ")
-                           + toQString(item.action.owner));   // ayrıntı: fareyle üzerine gelince
+        auto* action = textItem(trApp(item.action.title));
+        action->setToolTip(trApp(item.action.description) + T("\nSorumlu: ")
+                           + trApp(item.action.owner));   // ayrıntı: fareyle üzerine gelince
         table_->setItem(row, ColAction, action);
-        table_->setItem(row, ColOwner, textItem(toQString(item.action.owner)));
+        table_->setItem(row, ColOwner, textItem(trApp(item.action.owner)));
         table_->setItem(row, ColAnnualLoss, numberItem(formatTl(item.annualizedWeightedLossTl)));
         table_->setItem(row, ColRatio, numberItem(formatNumber(item.remediableRatio, 2)));
         table_->setItem(row, ColSavings, numberItem(formatTl(item.expectedAnnualSavingsTl)));
         table_->setItem(row, ColCost, numberItem(formatTl(item.solutionCostTl)));
         auto* net = numberItem(formatTl(item.score));
-        net->setToolTip(QStringLiteral("%1 × %2 − %3 = %4\nYıllık tasarruf: %5\n"
+        net->setToolTip(T("%1 × %2 − %3 = %4\nYıllık tasarruf: %5\n"
                                        "Senaryo aralığı: %6 … %7")
                             .arg(formatTl(item.annualizedWeightedLossTl), formatNumber(item.remediableRatio, 2),
                                  formatTl(item.solutionCostTl), formatTl(item.score),
@@ -178,34 +179,34 @@ void PriorityTable::showData(const DashboardData& dashboard)
         // İş birimi 3: senaryo aralığı ve sağlamlık
         auto* range = numberItem(formatTl(r.netBenefitTl.pessimistic) + QStringLiteral(" … ")
                                  + formatTl(r.netBenefitTl.optimistic));
-        range->setToolTip(QStringLiteral("Kötümser: ") + formatTl(r.netBenefitTl.pessimistic)
-                          + QStringLiteral("\nBeklenen: ") + formatTl(r.netBenefitTl.expected)
-                          + QStringLiteral("\nİyimser: ") + formatTl(r.netBenefitTl.optimistic)
-                          + QStringLiteral("\n(yıllık kayıp ") + formatTl(r.annualLossTl.pessimistic)
+        range->setToolTip(T("Kötümser: ") + formatTl(r.netBenefitTl.pessimistic)
+                          + T("\nBeklenen: ") + formatTl(r.netBenefitTl.expected)
+                          + T("\nİyimser: ") + formatTl(r.netBenefitTl.optimistic)
+                          + T("\n(yıllık kayıp ") + formatTl(r.annualLossTl.pessimistic)
                           + QStringLiteral(" – ") + formatTl(r.annualLossTl.optimistic) + ')');
         table_->setItem(row, ColRange, range);
-        auto* robustness = textItem(QStringLiteral("● ") + toQString(robustnessLabel(r.robustness)));
+        auto* robustness = textItem(QStringLiteral("● ") + trApp(robustnessLabel(r.robustness)));
         // Tampon 21d: kararın dayandığı gözlem sayısı (sağlamlık senaryolara, bu ise veri miktarına bakar).
         const Evidence evidence = evidenceFor(r);
-        robustness->setToolTip(range->toolTip() + QStringLiteral("\nDayandığı veri: %1 gözlem (%2)")
+        robustness->setToolTip(range->toolTip() + T("\nDayandığı veri: %1 gözlem (%2)")
                                                       .arg(evidence.observations)
                                                       .arg(evidence.level == EvidenceLevel::Sufficient ? QStringLiteral("yeterli")
-                                                           : evidence.level == EvidenceLevel::Limited  ? QStringLiteral("sınırlı")
+                                                           : evidence.level == EvidenceLevel::Limited  ? T("sınırlı")
                                                                                                        : QStringLiteral("yetersiz")));
         table_->setItem(row, ColRobustness, robustness);
 
         // İş birimi 4: geri ödeme (beklenen) + senaryo aralığı ipucu
         auto* payback = numberItem(formatPayback(item.payback));
-        payback->setToolTip(QStringLiteral("Kötümser: ") + formatPayback(r.payback.pessimistic)
-                            + QStringLiteral("\nBeklenen: ") + formatPayback(r.payback.expected)
-                            + QStringLiteral("\nİyimser: ") + formatPayback(r.payback.optimistic));
+        payback->setToolTip(T("Kötümser: ") + formatPayback(r.payback.pessimistic)
+                            + T("\nBeklenen: ") + formatPayback(r.payback.expected)
+                            + T("\nİyimser: ") + formatPayback(r.payback.optimistic));
         table_->setItem(row, ColPayback, payback);
 
         // Uyarı metni Qt'siz tek yerden (rowWarningText): CSV ile aynı.
-        auto* warning = textItem(toQString(rowWarningText(r)));
+        auto* warning = textItem(rowWarningTextUi(r));
         QStringList warningTips;
         if (item.solutionCostMissing) {
-            warningTips << QStringLiteral("Çözüm maliyeti 0: 'ücretsiz' mi yoksa 'henüz girilmedi' mi "
+            warningTips << T("Çözüm maliyeti 0: 'ücretsiz' mi yoksa 'henüz girilmedi' mi "
                                           "ayırt edilemez. Bu satır yapay olarak üst sıralara çıkabilir.");
         }
         if (r.lossUnseparated) {

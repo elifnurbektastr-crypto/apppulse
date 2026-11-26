@@ -1,5 +1,7 @@
 #include "ui/OverviewPage.h"
 
+#include "ui/Translate.h"
+
 #include "application/DisplayNames.h"
 #include "ui/AreaTrendChart.h"
 #include "ui/DonutChart.h"
@@ -66,7 +68,7 @@ public:
     // Tampon 20a: Kartın altına "Nasıl hesaplandı?" bağlantısı; tıklanınca verilen işlev çalışır.
     void addExplainLink(std::function<void()> onClick)
     {
-        auto* link = new QLabel(QStringLiteral("<a href='#' style='color:%1; text-decoration:none'>Nasıl hesaplandı?</a>")
+        auto* link = new QLabel(T("<a href='#' style='color:%1; text-decoration:none'>Nasıl hesaplandı?</a>")
                                     .arg(theme::kAccent.name()));
         link->setTextInteractionFlags(Qt::LinksAccessibleByMouse);
         QObject::connect(link, &QLabel::linkActivated, link, [onClick](const QString&) { onClick(); });
@@ -144,13 +146,13 @@ OverviewPage::OverviewPage(QWidget* parent)
     auto* kpis = new QHBoxLayout;
     kpis->setSpacing(16);
     annualLoss_ = new KpiCard(QStringLiteral(u""), theme::kAccent, theme::kAccentSoft,
-                              QStringLiteral("Yıllık kayıp"));
+                              T("Yıllık kayıp"));
     periodLoss_ = new KpiCard(QStringLiteral(u""), theme::kTeal, theme::kTealSoft,
-                              QStringLiteral("Bu dönem kayıp"));
+                              T("Bu dönem kayıp"));
     netBenefit_ = new KpiCard(QStringLiteral(u""), theme::kGood, theme::kGoodSoft,
-                              QStringLiteral("Önerilen düzeltmeler"));
+                              T("Önerilen düzeltmeler"));
     leakage_ = new KpiCard(QStringLiteral(u""), theme::kAmber, theme::kWarnSoft,
-                           QStringLiteral("Yatırım sızıntısı"));
+                           T("Yatırım sızıntısı"));
     annualLoss_->addExplainLink([this] {
         if (onExplainAnnualLoss_) {
             onExplainAnnualLoss_();
@@ -168,16 +170,16 @@ OverviewPage::OverviewPage(QWidget* parent)
     // --- 2. Eğilim | nedenler ------------------------------------------------
     auto* middle = new QHBoxLayout;
     middle->setSpacing(16);
-    Card trend = createCard(QStringLiteral("Haftalık kayıp"),
-                            QStringLiteral("Son 8 haftanın güven ağırlıklı kaybı (TL, hafta başına). En sağdaki "
+    Card trend = createCard(T("Haftalık kayıp"),
+                            T("Son 8 haftanın güven ağırlıklı kaybı (TL, hafta başına). En sağdaki "
                                            "nokta dönemin son haftası. Haftaya fareyle gelince ayrıntı."));
     trendChart_ = new AreaTrendChart;
-    trendChart_->setEmptyText(QStringLiteral("Eğilim için en az 2 haftalık veri gerekir"));
+    trendChart_->setEmptyText(T("Eğilim için en az 2 haftalık veri gerekir"));
     trend.body->addWidget(trendChart_);
     middle->addWidget(trend.frame, 3);
     cardWidgets_[QStringLiteral("haftalik")] = trend.frame;
-    Card causes = createCard(QStringLiteral("Kayıp neden oluşuyor?"),
-                             QStringLiteral("Yıllık kaybın parçaları; yüzdeler TOPLAM kayba göre (Analiz → Kök neden "
+    Card causes = createCard(T("Kayıp neden oluşuyor?"),
+                             T("Yıllık kaybın parçaları; yüzdeler TOPLAM kayba göre (Analiz → Kök neden "
                                             "\"Toplamdaki pay\" ile aynı). \"Belirsiz\": sorunu bilinmeyen kayıp; önce "
                                             "incelenmeli. \"Çözülmüş\": dönemde kayıp yaratmış, artık çözülmüş sorunlar.\n"
                                             "Kök neden çözüm türünü belirler: teknik hata → yazılım düzeltmesi, "
@@ -191,36 +193,36 @@ OverviewPage::OverviewPage(QWidget* parent)
     // --- 3. Nerede? | veri güveni | ilk 3 karar --------------------------------
     auto* bottom = new QHBoxLayout;
     bottom->setSpacing(16);
-    Card where = createCard(QStringLiteral("Nerede kaybediliyor?"),
-                            QStringLiteral("Kaybın sistemdeki yeri: modül · ekran / iş türü (en çok kaybettiren 5 "
+    Card where = createCard(T("Nerede kaybediliyor?"),
+                            T("Kaybın sistemdeki yeri: modül · ekran / iş türü (en çok kaybettiren 5 "
                                            "yer). Kişi bazında bilgi yoktur. Hepsi: soldaki menüde \"Nerede?\"."));
     places_ = new RankedBarChart;
-    places_->setEmptyText(QStringLiteral("Kayıp yok"));
+    places_->setEmptyText(T("Kayıp yok"));
     where.body->addWidget(places_);
     bottom->addWidget(where.frame, 1);
     cardWidgets_[QStringLiteral("nerede")] = where.frame;
 
-    Card trust = createCard(QStringLiteral("Veri güveni"),
-                            QStringLiteral("Rakamlara ne kadar güvenilebilir?\n"
+    Card trust = createCard(T("Veri güveni"),
+                            T("Rakamlara ne kadar güvenilebilir?\n"
                                            "Ölçüme dayanan: kaybın doğrudan ölçülen kısmı (gerisi yedek tahmin).\n"
                                            "Güven ağırlığı: güven katsayılarıyla ağırlıklı TL ÷ ağırlıksız TL.\n"
                                            "Nedeni bilinen: kaybın bir soruna atanmış kısmı."));
     auto* meters = new QGridLayout;
     meters->setVerticalSpacing(14);
     meters->setHorizontalSpacing(12);
-    measured_ = addMeter(meters, 0, QStringLiteral("Ölçüme dayanan"),
-                         QStringLiteral("Kaybın doğrudan süre ölçümüne dayanan payı"));
-    weighted_ = addMeter(meters, 1, QStringLiteral("Güven ağırlığı"),
-                         QStringLiteral("Güven ağırlıklı TL ÷ ağırlıksız TL"));
-    classified_ = addMeter(meters, 2, QStringLiteral("Nedeni bilinen"),
-                           QStringLiteral("Sorunlara atanmış kayıp ÷ toplam kayıp"));
+    measured_ = addMeter(meters, 0, T("Ölçüme dayanan"),
+                         T("Kaybın doğrudan süre ölçümüne dayanan payı"));
+    weighted_ = addMeter(meters, 1, T("Güven ağırlığı"),
+                         T("Güven ağırlıklı TL ÷ ağırlıksız TL"));
+    classified_ = addMeter(meters, 2, T("Nedeni bilinen"),
+                           T("Sorunlara atanmış kayıp ÷ toplam kayıp"));
     trust.body->addLayout(meters);
     trust.body->addStretch();
     bottom->addWidget(trust.frame, 1);
     cardWidgets_[QStringLiteral("guven")] = trust.frame;
 
-    Card decisions = createCard(QStringLiteral("İlk 3 karar"),
-                                QStringLiteral("Öncelik sırasına göre ilk 3 sorun ve ilk yıl net faydası.\n"
+    Card decisions = createCard(T("İlk 3 karar"),
+                                T("Öncelik sırasına göre ilk 3 sorun ve ilk yıl net faydası.\n"
                                                "● yeşil: her senaryoda kârlı · ● turuncu: varsayıma bağlı · "
                                                "● gri: kârlı değil / yalnızca iyimser senaryoda.\n"
                                                "Hepsi ve ayrıntı: soldaki menüde \"Kararlar\"."));
@@ -237,15 +239,15 @@ OverviewPage::OverviewPage(QWidget* parent)
 std::vector<std::pair<QString, QString>> OverviewPage::cardTitles()
 {
     return {
-        {QStringLiteral("yillik"), QStringLiteral("Yıllık kayıp")},
-        {QStringLiteral("donem"), QStringLiteral("Bu dönem kayıp")},
-        {QStringLiteral("oneri"), QStringLiteral("Önerilen düzeltmeler")},
-        {QStringLiteral("sizinti"), QStringLiteral("Yatırım sızıntısı")},
-        {QStringLiteral("haftalik"), QStringLiteral("Haftalık kayıp")},
-        {QStringLiteral("neden"), QStringLiteral("Kayıp neden oluşuyor?")},
-        {QStringLiteral("nerede"), QStringLiteral("Nerede kaybediliyor?")},
-        {QStringLiteral("guven"), QStringLiteral("Veri güveni")},
-        {QStringLiteral("karar"), QStringLiteral("İlk 3 karar")},
+        {QStringLiteral("yillik"), T("Yıllık kayıp")},
+        {QStringLiteral("donem"), T("Bu dönem kayıp")},
+        {QStringLiteral("oneri"), T("Önerilen düzeltmeler")},
+        {QStringLiteral("sizinti"), T("Yatırım sızıntısı")},
+        {QStringLiteral("haftalik"), T("Haftalık kayıp")},
+        {QStringLiteral("neden"), T("Kayıp neden oluşuyor?")},
+        {QStringLiteral("nerede"), T("Nerede kaybediliyor?")},
+        {QStringLiteral("guven"), T("Veri güveni")},
+        {QStringLiteral("karar"), T("İlk 3 karar")},
     };
 }
 
@@ -305,9 +307,9 @@ void OverviewPage::showData(const DashboardData& dashboard)
         for (auto it = first; it != trend_->weeks.end(); ++it) {
             weeklyTl.push_back(it->weightedLossTl);
             weeklyHours.push_back(it->lostHours);
-            const QString day = formatDate(it->start).left(5);   // "09.11"
+            const QString day = formatDayMonth(it->start);   // "09.11"
             points.push_back({day, it->weightedLossTl,
-                              QStringLiteral("%1 haftası\nKayıp: %2 (ağırlıklı)\n%3 saat · %4 iş")
+                              T("%1 haftası\nKayıp: %2 (ağırlıklı)\n%3 saat · %4 iş")
                                   .arg(formatDate(it->start), formatTl(it->weightedLossTl),
                                        formatNumber(it->lostHours, 1), QString::number(it->attemptCount))});
         }
@@ -315,16 +317,16 @@ void OverviewPage::showData(const DashboardData& dashboard)
 
     QString volumeTip;
     for (const ModuleVolume& m : dashboard.volumes) {
-        volumeTip += QStringLiteral("\n%1: %2 iş/yıl (%3)")
+        volumeTip += T("\n%1: %2 iş/yıl (%3)")
                          .arg(toQString(m.moduleName), formatNumber(m.volume.annualAttempts, 0),
-                              toQString(volumeSourceText(m.volume)));
+                              volumeSourceUi(m.volume));
         if (m.volume.seasonalityWarning && m.volume.intensityRatio) {
-            volumeTip += QStringLiteral(" — dönem tipik olmayabilir (%1 kat)")
+            volumeTip += T(" — dönem tipik olmayabilir (%1 kat)")
                              .arg(formatNumber(*m.volume.intensityRatio, 2));
         }
     }
     annualLoss_->setValue(formatTl(dashboard.annualizedWeightedLossTl),
-                          QStringLiteral("Güven ağırlıklı yıllık kayıp = dönem kaybı × (yıllık iş ÷ dönemdeki iş).\n"
+                          T("Güven ağırlıklı yıllık kayıp = dönem kaybı × (yıllık iş ÷ dönemdeki iş).\n"
                                          "Senaryo aralığı: %1 – %2")
                                   .arg(formatTl(dashboard.annualLossRangeTl.pessimistic),
                                        formatTl(dashboard.annualLossRangeTl.optimistic))
@@ -333,8 +335,8 @@ void OverviewPage::showData(const DashboardData& dashboard)
     showDelta(annualLoss_, dashboard.annualizedWeightedLossTl,
               trend_ ? trend_->previousAnnualLossTl : std::nullopt, comparisonCaption_);
 
-    periodLoss_->setValue(formatNumber(dashboard.periodLostHours, 1) + QStringLiteral(" saat"),
-                          QStringLiteral("Bu dönemde kaybedilen süre (ölçülen + tahmini)."));
+    periodLoss_->setValue(formatNumber(dashboard.periodLostHours, 1) + T(" saat"),
+                          T("Bu dönemde kaybedilen süre (ölçülen + tahmini)."));
     periodLoss_->setSpark(weeklyHours);
     showDelta(periodLoss_, dashboard.periodLostHours, trend_ ? trend_->previousLostHours : std::nullopt,
               comparisonCaption_);
@@ -348,25 +350,25 @@ void OverviewPage::showData(const DashboardData& dashboard)
         }
     }
     netBenefit_->setValue(recommended > 0 ? QStringLiteral("+") + formatTl(benefit) : QStringLiteral("—"),
-                          QStringLiteral("Önerilen düzeltmelerin ilk yıl net faydası toplamı "
+                          T("Önerilen düzeltmelerin ilk yıl net faydası toplamı "
                                          "(yıllık tasarruf − çözüm maliyeti)."));
-    netBenefit_->setChipText(recommended > 0 ? QStringLiteral("%1 öneri").arg(recommended) : QStringLiteral("öneri yok"),
+    netBenefit_->setChipText(recommended > 0 ? T("%1 öneri").arg(recommended) : T("öneri yok"),
                              recommended > 0 ? theme::kAccent : theme::kMuted,
                              recommended > 0 ? theme::kAccentSoft : theme::kTrack,
-                             QStringLiteral("%1 sorundan").arg(dashboard.priorities.size()));
+                             T("%1 sorundan").arg(dashboard.priorities.size()));
 
     if (dashboard.leakage) {
         leakage_->setValue(formatPercent(dashboard.leakage->expected, 1),
-                           QStringLiteral("Yıllık kayıp ÷ yatırım tutarı (%1). Aralık %2 – %3.%4")
+                           T("Yıllık kayıp ÷ yatırım tutarı (%1). Aralık %2 – %3.%4")
                                .arg(formatTl(*dashboard.investmentTl), formatPercent(dashboard.leakage->pessimistic, 1),
                                     formatPercent(dashboard.leakage->optimistic, 1),
                                     dashboard.leakageIsModuleContribution
-                                        ? QStringLiteral("\nSeçili modülün katkısı.") : QString()));
-        leakage_->setChipText(QStringLiteral("yılda"), theme::kAmber, theme::kWarnSoft,
-                              QStringLiteral("yatırımın boşa giden payı"));
+                                        ? T("\nSeçili modülün katkısı.") : QString()));
+        leakage_->setChipText(T("yılda"), theme::kAmber, theme::kWarnSoft,
+                              T("yatırımın boşa giden payı"));
     } else {
-        leakage_->setValue(QStringLiteral("—"), QStringLiteral("Yatırım tutarı girilmemiş: Varsayımlar sayfasından girin."));
-        leakage_->setChipText(QStringLiteral("yatırım girilmemiş"), theme::kMuted, theme::kTrack, QString());
+        leakage_->setValue(QStringLiteral("—"), T("Yatırım tutarı girilmemiş: Varsayımlar sayfasından girin."));
+        leakage_->setChipText(T("yatırım girilmemiş"), theme::kMuted, theme::kTrack, QString());
     }
 
     // --- Eğilim ve nedenler -----------------------------------------------------
@@ -378,19 +380,19 @@ void OverviewPage::showData(const DashboardData& dashboard)
     for (const RootCauseLoss& cause : dashboard.lossByRootCause) {
         slices.push_back({rootCauseLabel(cause.rootCause), cause.annualizedWeightedLossTl,
                           rootCauseColor(cause.rootCause),
-                          QStringLiteral("%1: %2 / yıl\nNedeni bilinen kayıpta payı: %3\nÖnerilen aksiyon: %4")
+                          T("%1: %2 / yıl\nNedeni bilinen kayıpta payı: %3\nÖnerilen aksiyon: %4")
                               .arg(rootCauseLabel(cause.rootCause), formatTl(cause.annualizedWeightedLossTl),
-                                   formatPercent(cause.share), toQString(cause.action.title))});
+                                   formatPercent(cause.share), trApp(cause.action.title))});
     }
-    slices.push_back({QStringLiteral("Belirsiz"), dashboard.unclassifiedAnnualizedLossTl, theme::kGray,
-                      QStringLiteral("Sorunu bilinmeyen kayıp: %1 / yıl\nÖnce incelenip sınıflandırılmalı.")
+    slices.push_back({T("Belirsiz"), dashboard.unclassifiedAnnualizedLossTl, theme::kGray,
+                      T("Sorunu bilinmeyen kayıp: %1 / yıl\nÖnce incelenip sınıflandırılmalı.")
                           .arg(formatTl(dashboard.unclassifiedAnnualizedLossTl))});
-    slices.push_back({QStringLiteral("Çözülmüş sorunlar"), dashboard.resolvedAnnualizedLossTl, theme::kResolved,
-                      QStringLiteral("Dönem içinde kayıp yaratmış ama artık çözülmüş sorunlar: %1 / yıl\n"
+    slices.push_back({T("Çözülmüş sorunlar"), dashboard.resolvedAnnualizedLossTl, theme::kResolved,
+                      T("Dönem içinde kayıp yaratmış ama artık çözülmüş sorunlar: %1 / yıl\n"
                                      "Karar gerektirmez; plana girmez.")
                           .arg(formatTl(dashboard.resolvedAnnualizedLossTl))});
     causes_->setSlices(std::move(slices), formatCompactTl(dashboard.annualizedWeightedLossTl),
-                       currencySymbol() + QStringLiteral(" / yıl"));
+                       currencySymbol() + T(" / yıl"));
 
     // --- Yerler -------------------------------------------------------------------
     std::vector<RankedBarChart::Bar> bars;
@@ -402,7 +404,7 @@ void OverviewPage::showData(const DashboardData& dashboard)
         bar.label = toQString(place.moduleName) + QStringLiteral(" · ") + toQString(place.taskType);
         bar.value = place.annualizedWeightedLossTl;
         bar.valueText = formatPercent(place.share);
-        bar.tooltip = QStringLiteral("%1\n%2 / yıl · %3 iş").arg(bar.label, formatTl(place.annualizedWeightedLossTl),
+        bar.tooltip = T("%1\n%2 / yıl · %3 iş").arg(bar.label, formatTl(place.annualizedWeightedLossTl),
                                                                   QString::number(place.attemptCount));
         bars.push_back(std::move(bar));
     }
@@ -429,19 +431,19 @@ void OverviewPage::showData(const DashboardData& dashboard)
                                  + QStringLiteral(";font-size:11px'>%2 · %3</span>"))
                                      .arg(toQString(item.item.title).toHtmlEscaped(),
                                           toQString(item.moduleName).toHtmlEscaped(),
-                                          toQString(robustnessLabel(item.robustness)).toHtmlEscaped()
+                                          trApp(robustnessLabel(item.robustness)).toHtmlEscaped()
                                               // Tampon 21d: veri yeterli değilse gözlem sayısı da görünsün.
                                               + (evidenceFor(item).level == EvidenceLevel::Sufficient
                                                      ? QString()
-                                                     : QStringLiteral(" · %1 gözlem").arg(evidenceFor(item).observations))));
+                                                     : T(" · %1 gözlem").arg(evidenceFor(item).observations))));
         const double net = item.netBenefitTl.expected;
         auto* value = new QLabel((net >= 0.0 ? QStringLiteral("+") : QString()) + formatCompactTl(net));
         value->setStyleSheet(QStringLiteral("font-weight: 700; color: %1;")
                                  .arg((net >= 0.0 ? theme::kGood : theme::kBad).name()));
         value->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-        const QString tip = QStringLiteral("%1\nNet fayda (ilk yıl): %2\nAralık: %3 … %4\nÖnerilen aksiyon: %5")
+        const QString tip = T("%1\nNet fayda (ilk yıl): %2\nAralık: %3 … %4\nÖnerilen aksiyon: %5")
                                 .arg(toQString(item.item.title), formatTl(net), formatTl(item.netBenefitTl.pessimistic),
-                                     formatTl(item.netBenefitTl.optimistic), toQString(item.item.action.title));
+                                     formatTl(item.netBenefitTl.optimistic), trApp(item.item.action.title));
         for (QLabel* label : {dot, title, value}) {
             label->setToolTip(tip);
         }
@@ -451,7 +453,7 @@ void OverviewPage::showData(const DashboardData& dashboard)
         ++row;
     }
     if (row == 0) {
-        auto* none = new QLabel(QStringLiteral("Açık sorun yok"));
+        auto* none = new QLabel(T("Açık sorun yok"));
         none->setObjectName(QStringLiteral("muted"));
         decisions_->addWidget(none, 0, 0, 1, 3);
     }

@@ -1,12 +1,15 @@
 #include "ui/Languages.h"
 
+#include "ui/Translate.h"
+
 namespace apppulse::ui {
 
 std::vector<LanguageInfo> availableLanguages()
 {
-    // Tampon 21e-2'de diğer diller eklenecek (çeviri dosyalarıyla birlikte).
+    // Kendi dillerinde adları: kullanıcı dili bilmese de kendi dilini tanır.
     return {
         {QStringLiteral("tr"), QStringLiteral("Türkçe"), false},
+        {QStringLiteral("en"), QStringLiteral("English"), false},
     };
 }
 

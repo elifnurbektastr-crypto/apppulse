@@ -1,5 +1,7 @@
 #include "ui/IssuesTab.h"
 
+#include "ui/Translate.h"
+
 #include "application/DisplayNames.h"
 #include "ui/UiText.h"
 #include "ui/UiWidgets.h"
@@ -20,15 +22,14 @@ IssuesTab::IssuesTab(QWidget* parent)
     : QWidget(parent)
 {
     auto* layout = new QVBoxLayout(this);
-    table_ = createTable({QStringLiteral("#"), QStringLiteral("Modül"), QStringLiteral("Sorun"),
-                          QStringLiteral("Kök neden"), QStringLiteral("Yıllık kayıp"),
-                          QStringLiteral("Öncelik listesinde"), QStringLiteral("Karşılaştırmalı kontrol"),
-                          QStringLiteral("Oran")});
+    table_ = createTable({QStringLiteral("#"), T("Modül"), T("Sorun"),
+                          T("Kök neden"), T("Yıllık kayıp"),
+                          T("Öncelik listesinde"), T("Karşılaştırmalı kontrol"),
+                          T("Oran")});
     table_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
     layout->addWidget(table_);
     // Tampon 9 (Bölüm 7.3): Atamanın ikinci, bağımsız yoldan kontrolü.
-    layout->addWidget(createNote(QStringLiteral(
-        "Karşılaştırmalı kontrol: Aynı iş türünde hatalı ve hatasız denemelerin medyan süre farkı × hatalı deneme "
+    layout->addWidget(createNote(T("Karşılaştırmalı kontrol: Aynı iş türünde hatalı ve hatasız denemelerin medyan süre farkı × hatalı deneme "
         "sayısı, soruna atanan ölçülmüş kayıpla karşılaştırılır (oran = atanan ÷ karşılaştırmalı; 0,67 – 1,5 arası "
         "tutarlı). İki yöntem birbirine yakınsa atama güvenilirdir. Fark bir korelasyondur, kesin neden değildir: "
         "hatalı denemeler başka bir nedenle de yavaş olabilir. \"Atama düşük\" çıkarsa fark kayba tahmin olarak "
@@ -53,28 +54,28 @@ void IssuesTab::showData(const DashboardData& dashboard)
         const auto inPlan = std::find_if(dashboard.priorities.begin(), dashboard.priorities.end(),
             [&r](const DashboardRow& p) { return p.item.issueId == r.item.issueId; });
         const int priorityRank = static_cast<int>(inPlan - dashboard.priorities.begin()) + 1;
-        table_->setItem(row, 5, numberItem(QString::number(priorityRank) + QStringLiteral(". sırada")));
+        table_->setItem(row, 5, numberItem(QString::number(priorityRank) + T(". sırada")));
 
         // Karşılaştırmalı kontrol: etiket + oran; ipucunda medyanlar ve deneme sayıları.
         const ComparativeCheck& check = r.comparative;
-        QString tooltip = QStringLiteral("Atanan ölçülmüş kayıp: %1 dk\nKarşılaştırmalı tahmin: %2 dk")
+        QString tooltip = T("Atanan ölçülmüş kayıp: %1 dk\nKarşılaştırmalı tahmin: %2 dk")
                               .arg(formatNumber(check.assignedMinutes, 0), formatNumber(check.comparativeMinutes, 0));
         for (const ComparisonPart& part : check.parts) {
-            tooltip += QStringLiteral("\n%1: hatasız %2 deneme (medyan %3 dk), hatalı %4 deneme (medyan %5 dk)%6")
+            tooltip += T("\n%1: hatasız %2 deneme (medyan %3 dk), hatalı %4 deneme (medyan %5 dk)%6")
                            .arg(toQString(part.taskType), QString::number(part.cleanCount),
                                 part.cleanMedian ? formatNumber(*part.cleanMedian, 1) : QStringLiteral("—"),
                                 QString::number(part.errorCount),
                                 part.errorMedian ? formatNumber(*part.errorMedian, 1) : QStringLiteral("—"),
-                                part.sufficient ? QString() : QStringLiteral(" — yetersiz veri"));
+                                part.sufficient ? QString() : T(" — yetersiz veri"));
         }
         if (check.consistency == Consistency::Inseparable) {
             tooltip = unseparatedTooltip() + QStringLiteral("\n\n") + tooltip;
         }
         if (r.comparativeAdjustmentAnnualTl > 0.0) {
-            tooltip = adjustedTooltip() + QStringLiteral("\nEklenen: ") + formatTl(r.comparativeAdjustmentAnnualTl)
-                    + QStringLiteral("/yıl (tahmin).\n\n") + tooltip;
+            tooltip = adjustedTooltip() + T("\nEklenen: ") + formatTl(r.comparativeAdjustmentAnnualTl)
+                    + T("/yıl (tahmin).\n\n") + tooltip;
         }
-        auto* label = textItem(toQString(consistencyName(check.consistency)));
+        auto* label = textItem(trApp(consistencyName(check.consistency)));
         label->setToolTip(tooltip);
         if (check.consistency == Consistency::AssignmentHigh || check.consistency == Consistency::AssignmentLow
             || check.consistency == Consistency::Inseparable) {

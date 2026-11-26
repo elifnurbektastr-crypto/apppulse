@@ -1,5 +1,7 @@
 #include "ui/MainWindow.h"
 
+#include "ui/Translate.h"
+
 #include "application/AssumptionChanges.h"
 #include "application/CsvReport.h"
 #include "application/DisplayNames.h"
@@ -89,7 +91,7 @@ MainWindow::MainWindow(const DashboardService& dashboard, IAssumptionsRepository
     , hiddenCards_(settings.hiddenCards)
 {
     settingsPage_ = new SettingsPage(settings);
-    setWindowTitle(QStringLiteral("AppPulse — Yazılım yatırımı karar destek paneli"));
+    setWindowTitle(T("AppPulse — Yazılım yatırımı karar destek paneli"));
     resize(1280, 800);
     buildUi();
     buildMenu();
@@ -167,20 +169,20 @@ void MainWindow::buildUi()
     titles->addWidget(pageSubtitle_);
     top->addLayout(titles);
     top->addStretch();
-    simulatedChip_ = createChip(QStringLiteral("SİMÜLE VERİ"), theme::kAmber, theme::kWarnSoft);
-    simulatedChip_->setToolTip(QStringLiteral("Bu rakamlar simülasyon verisinden; gerçek ölçüm değil (Bölüm 10)."));
+    simulatedChip_ = createChip(T("SİMÜLE VERİ"), theme::kAmber, theme::kWarnSoft);
+    simulatedChip_->setToolTip(T("Bu rakamlar simülasyon verisinden; gerçek ölçüm değil (Bölüm 10)."));
     top->addWidget(simulatedChip_);
     sourceBox_ = new QComboBox;
     sourceBox_->setMinimumWidth(240);
-    sourceBox_->setToolTip(QStringLiteral("Veri kaynağı: demo ve içe aktarılan veriler (CSV, ajan)"));
+    sourceBox_->setToolTip(T("Veri kaynağı: demo ve içe aktarılan veriler (CSV, ajan)"));
     top->addWidget(sourceBox_);
     periodBox_ = new QComboBox;
     periodBox_->setMinimumWidth(170);
-    periodBox_->setToolTip(QStringLiteral("Analiz dönemi (ay). Beklenen süre ve yıllık hacim tüm geçmişten hesaplanır."));
+    periodBox_->setToolTip(T("Analiz dönemi (ay). Beklenen süre ve yıllık hacim tüm geçmişten hesaplanır."));
     top->addWidget(periodBox_);
     moduleFilter_ = new QComboBox;
     moduleFilter_->setMinimumWidth(200);
-    moduleFilter_->setToolTip(QStringLiteral("Modül: bütün sayfalar bu seçime göre"));
+    moduleFilter_->setToolTip(T("Modül: bütün sayfalar bu seçime göre"));
     top->addWidget(moduleFilter_);
     mainLayout->addLayout(top);
     pages_ = new QStackedWidget;
@@ -199,17 +201,17 @@ void MainWindow::buildUi()
     decisionsLayout->setContentsMargins(0, 0, 0, 0);
     auto* sortRow = new QHBoxLayout;
     if (actions_.markFixApplied) {
-        auto* applied = new QPushButton(QStringLiteral("✓ Uygulandı olarak işaretle…"));
-        applied->setToolTip(QStringLiteral("Bir düzeltme yapıldıysa kaydedin: sorun çözülür ve Önce / sonra sayfasında "
+        auto* applied = new QPushButton(T("✓ Uygulandı olarak işaretle…"));
+        applied->setToolTip(T("Bir düzeltme yapıldıysa kaydedin: sorun çözülür ve Önce / sonra sayfasında "
                                            "tahmini tasarruf ile gerçekleşen karşılaştırılır."));
         connect(applied, &QPushButton::clicked, this, [this] { recordFix(); });
         sortRow->addWidget(applied);
     }
     sortRow->addStretch();
-    sortRow->addWidget(new QLabel(QStringLiteral("Sırala:")));
+    sortRow->addWidget(new QLabel(T("Sırala:")));
     sortOrder_ = new QComboBox;
-    sortOrder_->addItem(QStringLiteral("Net fayda (ilk yıl)"), static_cast<int>(PriorityOrder::NetBenefit));
-    sortOrder_->addItem(QStringLiteral("Geri ödeme süresi (kısa önce)"), static_cast<int>(PriorityOrder::Payback));
+    sortOrder_->addItem(T("Net fayda (ilk yıl)"), static_cast<int>(PriorityOrder::NetBenefit));
+    sortOrder_->addItem(T("Geri ödeme süresi (kısa önce)"), static_cast<int>(PriorityOrder::Payback));
     sortRow->addWidget(sortOrder_);
     decisionsLayout->addLayout(sortRow);
     // Öncelik listesi kök neden değişikliğini sinyalle bildirir; kaydı ve yeniden hesabı MainWindow yapar.
@@ -221,7 +223,7 @@ void MainWindow::buildUi()
                 changeEconomics(issueId, cost, ratio);
             });
     connect(priorityTable, &PriorityTable::editRejected, this, [this](const QString& message) {
-        showError(QStringLiteral("Değer kaydedilmedi"), message);
+        showError(T("Değer kaydedilmedi"), message);
         QMetaObject::invokeMethod(this, [this] { refresh(false); }, Qt::QueuedConnection);   // eski değer geri gelir
     });
     decisionsLayout->addWidget(inCard(priorityTable), 1);   // inCard altta boşluk bırakır
@@ -231,9 +233,9 @@ void MainWindow::buildUi()
     auto* netBenefitTab = new NetBenefitTab;
     auto* rootCauseTab = new RootCauseTab;
     auto* analysis = new QTabWidget;
-    analysis->addTab(issuesTab, QStringLiteral("Sorunlar"));
-    analysis->addTab(netBenefitTab, QStringLiteral("Net fayda"));
-    analysis->addTab(rootCauseTab, QStringLiteral("Kök neden"));
+    analysis->addTab(issuesTab, T("Sorunlar"));
+    analysis->addTab(netBenefitTab, T("Net fayda"));
+    analysis->addTab(rootCauseTab, T("Kök neden"));
 
     auto* impactTab = new ImpactTab;
     auto* budgetPage = new BudgetPage;   // Tampon 20b: bütçe kısıtlı düzeltme seçimi
@@ -270,28 +272,28 @@ void MainWindow::buildUi()
         connect(button, &QToolButton::clicked, this, [this, index] { showPage(index); });
         return button;
     };
-    navLayout->addWidget(addPage(QStringLiteral(u"\uE80F"), QStringLiteral("Genel bakış"), overview_));
-    navLayout->addWidget(addPage(QStringLiteral(u"\uE707"), QStringLiteral("Nerede kaybediliyor?"), inCard(placesTab)));
-    navLayout->addWidget(addPage(QStringLiteral(u"\uE8FD"), QStringLiteral("Kararlar"), decisions));
-    navLayout->addWidget(addPage(QStringLiteral(u"\uE8EF"), QStringLiteral("B\u00FCt\u00E7e plan\u0131"), budgetPage));
-    navLayout->addWidget(addPage(QStringLiteral(u"\uE9D2"), QStringLiteral("Analiz"), inCard(analysis)));
+    navLayout->addWidget(addPage(QStringLiteral(u"\uE80F"), T("Genel bakış"), overview_));
+    navLayout->addWidget(addPage(QStringLiteral(u"\uE707"), T("Nerede kaybediliyor?"), inCard(placesTab)));
+    navLayout->addWidget(addPage(QStringLiteral(u"\uE8FD"), T("Kararlar"), decisions));
+    navLayout->addWidget(addPage(QStringLiteral(u"\uE8EF"), T("Bütçe planı"), budgetPage));
+    navLayout->addWidget(addPage(QStringLiteral(u"\uE9D2"), T("Analiz"), inCard(analysis)));
     impactPageIndex_ = pages_->count();
-    navLayout->addWidget(addPage(QStringLiteral(u"\uE81C"), QStringLiteral("Önce / sonra"), inCard(impactTab)));
+    navLayout->addWidget(addPage(QStringLiteral(u"\uE81C"), T("Önce / sonra"), inCard(impactTab)));
     const int escapeIndex = pages_->count();
-    navLayout->addWidget(addPage(QStringLiteral(u"\uE8AB"), QStringLiteral("Kaçış teyitleri"), inCard(escapeTab)));
+    navLayout->addWidget(addPage(QStringLiteral(u"\uE8AB"), T("Kaçış teyitleri"), inCard(escapeTab)));
     navLayout->addStretch();
-    navLayout->addWidget(addPage(QStringLiteral(u"\uE771"), QStringLiteral("Ayarlar"), settingsPage_));
+    navLayout->addWidget(addPage(QStringLiteral(u"\uE771"), T("Ayarlar"), settingsPage_));
     settingsPage_->setOnRestart([] {
         // Tampon 21e: Ayar kaydedildi -> kendini yeniden aç (argümansız: açılışta tekrar içe aktarma yapılmasın).
         QProcess::startDetached(QCoreApplication::applicationFilePath(), {});
         QCoreApplication::quit();
     });
-    navLayout->addWidget(addPage(QStringLiteral(u"\uE713"), QStringLiteral("Varsayımlar"), assumptionsPage));
+    navLayout->addWidget(addPage(QStringLiteral(u"\uE713"), T("Varsayımlar"), assumptionsPage));
 
     // Kaçış sayfası yalnızca bekleyen SAYIYI bildirir (karar 3); adı ve menü ipucu burada güncellenir.
     connect(escapeTab, &EscapeTab::pendingCountChanged, this, [this, escapeIndex](int pending) {
-        const QString title = pending == 0 ? QStringLiteral("Kaçış teyitleri")
-                                           : QStringLiteral("Kaçış teyitleri (%1 bekliyor)").arg(pending);
+        const QString title = pending == 0 ? T("Kaçış teyitleri")
+                                           : T("Kaçış teyitleri (%1 bekliyor)").arg(pending);
         pageTitles_[escapeIndex] = title;
         navButtons_[static_cast<std::size_t>(escapeIndex)]->setToolTip(title);
         if (pages_->currentIndex() == escapeIndex) {
@@ -310,7 +312,7 @@ void MainWindow::buildUi()
         assumptionsPanel_->setSelectedModule(selectedModuleId(), moduleFilter_->currentText().toStdString());
         refresh();
         const std::size_t count = lastView_ ? lastView_->priorities.size() : 0;
-        statusBar()->showMessage(QStringLiteral("Filtre: %1 (%2 sorun). Göstergeler ve sızıntı bu seçime göre.")
+        statusBar()->showMessage(T("Filtre: %1 (%2 sorun). Göstergeler ve sızıntı bu seçime göre.")
                                      .arg(moduleFilter_->currentText())
                                      .arg(count));
     });
@@ -323,7 +325,7 @@ void MainWindow::buildUi()
             return;
         }
         applyIdentity(entry.identity);
-        statusBar()->showMessage(QStringLiteral("Veri kaynağı: %1 (%2 deneme).").arg(entry.label).arg(entry.attemptCount));
+        statusBar()->showMessage(T("Veri kaynağı: %1 (%2 deneme).").arg(entry.label).arg(entry.attemptCount));
     });
     connect(periodBox_, &QComboBox::currentIndexChanged, this, [this](int index) {
         if (index < 0 || static_cast<std::size_t>(index) >= periodOptions_.size()) {
@@ -334,16 +336,16 @@ void MainWindow::buildUi()
         identity_.periodEnd = period.end;
         identity_.fullMonthPeriod = period.fullMonth;
         refresh();
-        statusBar()->showMessage(QStringLiteral("Dönem: %1%2").arg(periodBox_->currentText(),
-            period.fullMonth ? QString() : QStringLiteral(" (ayın tamamında veri yok: rakamlar kısmi aya göre)")));
+        statusBar()->showMessage(T("Dönem: %1%2").arg(periodBox_->currentText(),
+            period.fullMonth ? QString() : T(" (ayın tamamında veri yok: rakamlar kısmi aya göre)")));
     });
     connect(sortOrder_, &QComboBox::currentIndexChanged, this, [this](int) {
         refresh(false);   // sıralama kaybı değiştirmez: eğilim yeniden hesaplanmaz
         const auto order = static_cast<PriorityOrder>(sortOrder_->currentData().toInt());
         statusBar()->showMessage(order == PriorityOrder::Payback
-            ? QStringLiteral("Sıralandı: geri ödeme süresine göre (en hızlı geri ödenen üstte). "
+            ? T("Sıralandı: geri ödeme süresine göre (en hızlı geri ödenen üstte). "
                              "\"ÖNERİLİR\" etiketleri değişmez.")
-            : QStringLiteral("Sıralandı: ilk yıl net faydaya göre (en yüksek üstte). "
+            : T("Sıralandı: ilk yıl net faydaya göre (en yüksek üstte). "
                              "\"ÖNERİLİR\" etiketleri değişmez."));
     });
 }
@@ -382,7 +384,7 @@ std::unique_ptr<QDialog> MainWindow::createExplainDialog()
     const LossBreakdown b = application::explainAnnualLoss(d, *lastAssumptions_);
 
     auto dialog = std::make_unique<QDialog>(this);
-    dialog->setWindowTitle(QStringLiteral("Yıllık kayıp nasıl hesaplandı?"));
+    dialog->setWindowTitle(T("Yıllık kayıp nasıl hesaplandı?"));
     dialog->setStyleSheet(QStringLiteral("QDialog { background: %1; }").arg(theme::kCard.name()));
     auto* layout = new QVBoxLayout(dialog.get());
     layout->setContentsMargins(24, 20, 24, 20);
@@ -408,19 +410,19 @@ std::unique_ptr<QDialog> MainWindow::createExplainDialog()
         grid->addWidget(noteLabel, row, 3);
         ++row;
     };
-    addRow(QString(), QStringLiteral("Dönem kaybı"),
-           formatNumber(b.lostMinutes / 60.0, 1) + QStringLiteral(" saat"),
-           QStringLiteral("%1 – %2, ölçülen + tahmini (%3 dk)")
+    addRow(QString(), T("Dönem kaybı"),
+           formatNumber(b.lostMinutes / 60.0, 1) + T(" saat"),
+           T("%1 – %2, ölçülen + tahmini (%3 dk)")
                .arg(formatDate(identity_.periodStart), formatDate(identity_.periodEnd.plusMinutes(-1)),
                     formatNumber(b.lostMinutes, 0)));
-    addRow(QStringLiteral("×"), QStringLiteral("Saatlik iş gücü maliyeti"), formatTl(b.hourlyCostTl),
-           QStringLiteral("Varsayımlar sayfasından"));
-    addRow(QStringLiteral("="), QStringLiteral("Ağırlıksız kayıp (dönem)"), formatTl(b.rawTl), QString());
-    addRow(QStringLiteral("×"), QStringLiteral("Güven ağırlığı"), formatPercent(b.weightRatio),
-           QStringLiteral("Ölçüm %1, çalışan bildirimi %2 …: tahmine dayanan kısım daha az sayılır")
+    addRow(QStringLiteral("×"), T("Saatlik iş gücü maliyeti"), formatTl(b.hourlyCostTl),
+           T("Varsayımlar sayfasından"));
+    addRow(QStringLiteral("="), T("Ağırlıksız kayıp (dönem)"), formatTl(b.rawTl), QString());
+    addRow(QStringLiteral("×"), T("Güven ağırlığı"), formatPercent(b.weightRatio),
+           T("Ölçüm %1, çalışan bildirimi %2 …: tahmine dayanan kısım daha az sayılır")
                .arg(formatNumber(lastAssumptions_->confidenceWeight(DataSource::Otomatik), 2),
                     formatNumber(lastAssumptions_->confidenceWeight(DataSource::CalisanBildirimi), 2)));
-    addRow(QStringLiteral("="), QStringLiteral("Ağırlıklı kayıp (dönem)"), formatTl(b.weightedTl), QString());
+    addRow(QStringLiteral("="), T("Ağırlıklı kayıp (dönem)"), formatTl(b.weightedTl), QString());
     QString volumes;
     for (const ModuleVolume& m : d.volumes) {
         volumes += (volumes.isEmpty() ? QString() : QStringLiteral(", ")) + toQString(m.moduleName)
@@ -428,17 +430,17 @@ std::unique_ptr<QDialog> MainWindow::createExplainDialog()
                                                            ? m.volume.annualAttempts / m.volume.periodAttempts
                                                            : 0.0, 1);
     }
-    addRow(QStringLiteral("×"), QStringLiteral("Yıllık hacim çarpanı"),
+    addRow(QStringLiteral("×"), T("Yıllık hacim çarpanı"),
            b.annualFactor ? QStringLiteral("×") + formatNumber(*b.annualFactor, 2) : QStringLiteral("—"),
-           QStringLiteral("yıllık iş ÷ dönemdeki iş (modül başına: %1)").arg(volumes));
-    addRow(QStringLiteral("="), QStringLiteral("Yıllık kayıp"), formatTl(b.annualTl), QString(), true);
+           T("yıllık iş ÷ dönemdeki iş (modül başına: %1)").arg(volumes));
+    addRow(QStringLiteral("="), T("Yıllık kayıp"), formatTl(b.annualTl), QString(), true);
     layout->addLayout(grid);
 
     double causes = 0.0;
     for (const RootCauseLoss& c : d.lossByRootCause) {
         causes += c.annualizedWeightedLossTl;
     }
-    auto* parts = new QLabel(QStringLiteral("Parçaları: kök nedenler %1 + belirsiz %2 + çözülmüş sorunlar %3 = %4.\n"
+    auto* parts = new QLabel(T("Parçaları: kök nedenler %1 + belirsiz %2 + çözülmüş sorunlar %3 = %4.\n"
                                             "Yuvarlama: ekrandaki TL'ler tam sayıya yuvarlanır; hesap yuvarlanmadan "
                                             "yapılır, bu yüzden son basamakta 1 TL fark görülebilir.")
                                  .arg(formatTl(causes), formatTl(d.unclassifiedAnnualizedLossTl),
@@ -447,7 +449,7 @@ std::unique_ptr<QDialog> MainWindow::createExplainDialog()
     parts->setWordWrap(true);
     layout->addSpacing(8);
     layout->addWidget(parts);
-    auto* close = new QPushButton(QStringLiteral("Tamam"));
+    auto* close = new QPushButton(T("Tamam"));
     connect(close, &QPushButton::clicked, dialog.get(), &QDialog::accept);
     layout->addWidget(close, 0, Qt::AlignRight);
     return dialog;
@@ -456,11 +458,11 @@ std::unique_ptr<QDialog> MainWindow::createExplainDialog()
 void MainWindow::recordFix()
 {
     if (!lastView_ || lastView_->priorities.empty()) {
-        showError(QStringLiteral("Açık sorun yok"), QStringLiteral("Bu seçimde düzeltmesi kaydedilecek açık sorun yok."));
+        showError(T("Açık sorun yok"), T("Bu seçimde düzeltmesi kaydedilecek açık sorun yok."));
         return;
     }
     QDialog dialog(this);
-    dialog.setWindowTitle(QStringLiteral("Düzeltme uygulandı"));
+    dialog.setWindowTitle(T("Düzeltme uygulandı"));
     dialog.setStyleSheet(QStringLiteral("QDialog { background: %1; }").arg(theme::kCard.name()));
     auto* layout = new QVBoxLayout(&dialog);
     layout->setContentsMargins(24, 20, 24, 20);
@@ -475,24 +477,24 @@ void MainWindow::recordFix()
     dateEdit->setMaximumDate(QDate::currentDate());   // gelecekte uygulanmış düzeltme olmaz
     dateEdit->setDisplayFormat(QStringLiteral("dd.MM.yyyy"));
     auto* noteEdit = new QLineEdit;
-    noteEdit->setPlaceholderText(QStringLiteral("ör. ekran sadeleştirildi (isteğe bağlı)"));
-    form->addRow(QStringLiteral("Sorun:"), issueBox);
-    form->addRow(QStringLiteral("Uygulama tarihi:"), dateEdit);
-    form->addRow(QStringLiteral("Not:"), noteEdit);
+    noteEdit->setPlaceholderText(T("ör. ekran sadeleştirildi (isteğe bağlı)"));
+    form->addRow(T("Sorun:"), issueBox);
+    form->addRow(T("Uygulama tarihi:"), dateEdit);
+    form->addRow(T("Not:"), noteEdit);
     layout->addLayout(form);
-    auto* info = new QLabel(QStringLiteral("Sorun \"çözüldü\" olur ve öncelik listesinden çıkar. Önce / sonra sayfası bu "
+    auto* info = new QLabel(T("Sorun \"çözüldü\" olur ve öncelik listesinden çıkar. Önce / sonra sayfası bu "
                                            "tarihten önceki ve sonraki kaybı karşılaştırır. Kayıt sonradan değiştirilemez."));
     info->setWordWrap(true);
     info->setStyleSheet(mutedStyle());
     layout->addWidget(info);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
-    buttons->button(QDialogButtonBox::Ok)->setText(QStringLiteral("Kaydet"));
-    buttons->button(QDialogButtonBox::Cancel)->setText(QStringLiteral("Vazgeç"));
+    buttons->button(QDialogButtonBox::Ok)->setText(T("Kaydet"));
+    buttons->button(QDialogButtonBox::Cancel)->setText(T("Vazgeç"));
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     layout->addWidget(buttons);
     if (dialog.exec() != QDialog::Accepted) {
-        statusBar()->showMessage(QStringLiteral("Düzeltme kaydı iptal edildi."), 5000);
+        statusBar()->showMessage(T("Düzeltme kaydı iptal edildi."), 5000);
         return;
     }
     const QDate date = dateEdit->date();
@@ -501,12 +503,12 @@ void MainWindow::recordFix()
         actions_.markFixApplied(issueBox->currentData().toLongLong(), DateTime(date.year(), date.month(), date.day()),
                                 noteEdit->text());
     } catch (const std::exception& e) {
-        showError(QStringLiteral("Kaydedilemedi"), QString::fromUtf8(e.what()));
+        showError(T("Kaydedilemedi"), QString::fromUtf8(e.what()));
         return;
     }
     refresh();
     showPage(impactPageIndex_);
-    statusBar()->showMessage(QStringLiteral("Kaydedildi: %1 uygulandı (%2). Önce / sonra karşılaştırması aşağıda; "
+    statusBar()->showMessage(T("Kaydedildi: %1 uygulandı (%2). Önce / sonra karşılaştırması aşağıda; "
                                             "sonrası için yeterli veri biriktikçe netleşir.")
                                  .arg(title, date.toString(QStringLiteral("dd.MM.yyyy"))));
 }
@@ -520,43 +522,43 @@ void MainWindow::showPage(int index)
 
 void MainWindow::buildMenu()
 {
-    QMenu* fileMenu = menuBar()->addMenu(QStringLiteral("&Dosya"));
+    QMenu* fileMenu = menuBar()->addMenu(T("&Dosya"));
     // Tampon 17c: Kendi verini yükle (docs/ICE_AKTARMA.md). Demo verisine dokunulmaz.
     if (actions_.importFolder) {
-        QAction* importAction = fileMenu->addAction(QStringLiteral("CSV'den veri &yükle…"));
+        QAction* importAction = fileMenu->addAction(T("CSV'den veri &yükle…"));
         importAction->setShortcut(QKeySequence(QStringLiteral("Ctrl+O")));
         connect(importAction, &QAction::triggered, this, [this] { importFolder(ImportKind::Csv); });
     }
     if (actions_.importAgentFolder) {
-        QAction* agentAction = fileMenu->addAction(QStringLiteral("&Ajan günlüklerini yükle…"));
+        QAction* agentAction = fileMenu->addAction(T("&Ajan günlüklerini yükle…"));
         agentAction->setShortcut(QKeySequence(QStringLiteral("Ctrl+L")));
         connect(agentAction, &QAction::triggered, this, [this] { importFolder(ImportKind::Agent); });
     }
     if (actions_.showDemo) {
-        returnToDemoAction_ = fileMenu->addAction(QStringLiteral("&Demo verisine dön"));
+        returnToDemoAction_ = fileMenu->addAction(T("&Demo verisine dön"));
         returnToDemoAction_->setEnabled(!identity_.isDemo);
         connect(returnToDemoAction_, &QAction::triggered, this, [this] { returnToDemo(); });
     }
     if (actions_.deleteSource) {
-        deleteSourceAction_ = fileMenu->addAction(QStringLiteral("Bu veri kaynağını &sil…"));
+        deleteSourceAction_ = fileMenu->addAction(T("Bu veri kaynağını &sil…"));
         deleteSourceAction_->setEnabled(!identity_.isDemo);
         connect(deleteSourceAction_, &QAction::triggered, this, [this] { deleteCurrentSource(); });
     }
     fileMenu->addSeparator();
     if (actions_.regenerateDemo) {
-        QAction* regenerate = fileMenu->addAction(QStringLiteral("Demo verisini yeniden &oluştur"));
+        QAction* regenerate = fileMenu->addAction(T("Demo verisini yeniden &oluştur"));
         connect(regenerate, &QAction::triggered, this, [this] { regenerateDemo(); });
         fileMenu->addSeparator();
     }
     // Tampon 7b: CSV dışa aktarma (ekranda görünen öncelik listesi).
-    QAction* exportCsv = fileMenu->addAction(QStringLiteral("Öncelik listesini &CSV olarak dışa aktar…"));
+    QAction* exportCsv = fileMenu->addAction(T("Öncelik listesini &CSV olarak dışa aktar…"));
     exportCsv->setShortcut(QKeySequence(QStringLiteral("Ctrl+E")));
     connect(exportCsv, &QAction::triggered, this, [this] { exportPriorityCsv(); });
     // Tampon 8: Soru çalışana ait; yönetici paneli cevap vermez. Bu pencere çalışan ekranını taklit eder.
-    QAction* employee = fileMenu->addAction(QStringLiteral("Ç&alışan ekranı (simülasyon)…"));
+    QAction* employee = fileMenu->addAction(T("Ç&alışan ekranı (simülasyon)…"));
     connect(employee, &QAction::triggered, this, [this] { openEmployeeScreen(); });
     fileMenu->addSeparator();
-    QAction* quit = fileMenu->addAction(QStringLiteral("Çı&kış"));
+    QAction* quit = fileMenu->addAction(T("Çı&kış"));
     connect(quit, &QAction::triggered, this, &QWidget::close);
 }
 
@@ -565,7 +567,7 @@ void MainWindow::reloadModules()
     // Doldururken her eklemede "seçim değişti" sinyali çıkmasın (gereksiz yeniden hesap).
     const QSignalBlocker blocker(moduleFilter_);   // RAII: kapsam bitince engel kalkar
     moduleFilter_->clear();
-    moduleFilter_->addItem(QStringLiteral("Tüm modüller"), QVariant());   // boş veri = filtre yok
+    moduleFilter_->addItem(T("Tüm modüller"), QVariant());   // boş veri = filtre yok
     for (const Module& module : dashboard_.modules(identity_.applicationId)) {
         moduleFilter_->addItem(toQString(module.name()), QVariant::fromValue<qlonglong>(*module.id()));
     }
@@ -584,18 +586,18 @@ void MainWindow::refresh(bool withTrend)
 {
     // Üst çubuk: kaynak ve dönem (eski turuncu şeridin yerine; SİMÜLE VERİ etiketi Bölüm 10 gereği duruyor).
     pageSubtitle_->setText(identity_.organizationName + QStringLiteral(" · ") + identity_.applicationName
-                           + QStringLiteral(" · Kaynak: ") + identity_.sourceName);
+                           + T(" · Kaynak: ") + identity_.sourceName);
     simulatedChip_->setVisible(identity_.simulated);
     periodBox_->setToolTip(identity_.fullMonthPeriod
-                               ? QStringLiteral("Analiz dönemi: %1 – %2").arg(formatDate(identity_.periodStart),
+                               ? T("Analiz dönemi: %1 – %2").arg(formatDate(identity_.periodStart),
                                                                              formatDate(identity_.periodEnd.plusMinutes(-1)))
-                               : QStringLiteral("Kısmi dönem (ayın tamamında veri yok): %1 – %2")
+                               : T("Kısmi dönem (ayın tamamında veri yok): %1 – %2")
                                      .arg(formatDate(identity_.periodStart), formatDate(identity_.periodEnd.plusMinutes(-1))));
 
     const std::optional<Assumptions> assumptions = assumptions_.findByOrganization(identity_.organizationId);
     if (!assumptions.has_value()) {
-        showError(QStringLiteral("Varsayımlar eksik"),
-                  QStringLiteral("Bu kurum için saatlik maliyet girilmemiş. TL hesaplanamaz; "
+        showError(T("Varsayımlar eksik"),
+                  T("Bu kurum için saatlik maliyet girilmemiş. TL hesaplanamaz; "
                                  "önce varsayımları girip kaydedin."));
         return;
     }
@@ -611,13 +613,13 @@ void MainWindow::refresh(bool withTrend)
         if (withTrend) {
             overview_->setTrend(dashboard_.buildTrend(identity_.applicationId, moduleId, identity_.periodStart,
                                                       identity_.periodEnd, *assumptions),
-                                identity_.fullMonthPeriod ? QStringLiteral("önceki aya göre")
-                                                          : QStringLiteral("önceki döneme göre"));
+                                identity_.fullMonthPeriod ? T("önceki aya göre")
+                                                          : T("önceki döneme göre"));
         }
         QApplication::restoreOverrideCursor();
     } catch (const std::exception& e) {
         QApplication::restoreOverrideCursor();
-        showError(QStringLiteral("Hesaplama hatası"), QString::fromUtf8(e.what()));
+        showError(T("Hesaplama hatası"), QString::fromUtf8(e.what()));
         return;
     }
 
@@ -631,8 +633,8 @@ void MainWindow::refresh(bool withTrend)
     lastView_ = view;
     lastAssumptions_ = *assumptions;
 
-    statusBar()->showMessage(QStringLiteral("Hesaplandı · saatlik ") + formatTl(assumptions->hourlyCost())
-                             + QStringLiteral(" · yavaşlık eşiği ×") + formatNumber(assumptions->slownessThreshold(), 2));
+    statusBar()->showMessage(T("Hesaplandı · saatlik ") + formatTl(assumptions->hourlyCost())
+                             + T(" · yavaşlık eşiği ×") + formatNumber(assumptions->slownessThreshold(), 2));
 }
 
 void MainWindow::showSaveResult(const QStringList& changes, bool hadPrevious)
@@ -645,12 +647,12 @@ void MainWindow::showSaveResult(const QStringList& changes, bool hadPrevious)
     // Mesaj refresh'ten SONRA yazılır: refresh durum çubuğuna "Hesaplandı …" yazar (karar 4).
     const QString time = QTime::currentTime().toString(QStringLiteral("HH:mm"));
     if (hadPrevious && changes.empty()) {
-        statusBar()->showMessage(QStringLiteral("Değişiklik yok (%1): varsayımlar zaten bu değerlerde.").arg(time));
+        statusBar()->showMessage(T("Değişiklik yok (%1): varsayımlar zaten bu değerlerde.").arg(time));
         return;
     }
-    QString message = QStringLiteral("Kaydedildi (%1): ").arg(time) + changes.join(QStringLiteral("; "));
+    QString message = T("Kaydedildi (%1): ").arg(time) + changes.join(QStringLiteral("; "));
     if (previousLoss && lastView_) {
-        message += QStringLiteral(". Yıllık kayıp %1 → %2.")
+        message += T(". Yıllık kayıp %1 → %2.")
                        .arg(formatTl(*previousLoss), formatTl(lastView_->annualizedWeightedLossTl));
     }
     statusBar()->showMessage(message);
@@ -659,8 +661,8 @@ void MainWindow::showSaveResult(const QStringList& changes, bool hadPrevious)
 void MainWindow::regenerateDemo()
 {
     const auto answer = QMessageBox::question(
-        this, QStringLiteral("Demo verisi"),
-        QStringLiteral("Tüm veriler silinip demo verisi yeniden oluşturulacak "
+        this, T("Demo verisi"),
+        T("Tüm veriler silinip demo verisi yeniden oluşturulacak "
                        "(varsayımlardaki değişiklikler ve içe aktarılan veriler de silinir). Devam edilsin mi?"));
     if (answer != QMessageBox::Yes) {
         return;
@@ -672,7 +674,7 @@ void MainWindow::regenerateDemo()
         QApplication::restoreOverrideCursor();
     } catch (const std::exception& e) {
         QApplication::restoreOverrideCursor();
-        showError(QStringLiteral("Demo verisi oluşturulamadı"), QString::fromUtf8(e.what()));
+        showError(T("Demo verisi oluşturulamadı"), QString::fromUtf8(e.what()));
         return;
     }
     applyIdentity(std::move(identity));
@@ -711,8 +713,7 @@ QDate toQDate(const DateTime& value)
 QString monthLabel(const AnalysisPeriod& period)
 {
     const QDate date = toQDate(period.start);
-    return QLocale(QLocale::Turkish, QLocale::Turkey).standaloneMonthName(date.month()) + QLatin1Char(' ')
-         + QString::number(date.year()) + (period.fullMonth ? QString() : QStringLiteral(" · kısmi"));
+    return monthYear(date.year(), date.month()) + (period.fullMonth ? QString() : T(" · kısmi"));
 }
 
 } // namespace
@@ -727,7 +728,7 @@ void MainWindow::reloadSources()
     sources_ = actions_.listSources();
     sourceBox_->clear();
     for (const DataSourceEntry& entry : sources_) {
-        sourceBox_->addItem(entry.label + (entry.identity.simulated ? QStringLiteral("  ·  simüle") : QString()),
+        sourceBox_->addItem(entry.label + (entry.identity.simulated ? T("  ·  simüle") : QString()),
                             QVariant::fromValue<qlonglong>(entry.identity.organizationId));
     }
     sourceBox_->setCurrentIndex(sourceBox_->findData(QVariant::fromValue<qlonglong>(identity_.organizationId)));
@@ -774,8 +775,8 @@ void MainWindow::deleteCurrentSource()
         return;
     }
     const auto answer = QMessageBox::question(
-        this, QStringLiteral("Veri kaynağını sil"),
-        QStringLiteral("\"%1\" ve bütün verisi (denemeler, sorunlar, düzeltme kayıtları, varsayımlar) silinecek. "
+        this, T("Veri kaynağını sil"),
+        T("\"%1\" ve bütün verisi (denemeler, sorunlar, düzeltme kayıtları, varsayımlar) silinecek. "
                        "Bu geri alınamaz. Devam edilsin mi?")
             .arg(identity_.organizationName));
     if (answer != QMessageBox::Yes) {
@@ -786,10 +787,10 @@ void MainWindow::deleteCurrentSource()
         actions_.deleteSource(identity_.organizationId);
         applyIdentity(actions_.showDemo());
     } catch (const std::exception& e) {
-        showError(QStringLiteral("Silinemedi"), QString::fromUtf8(e.what()));
+        showError(T("Silinemedi"), QString::fromUtf8(e.what()));
         return;
     }
-    statusBar()->showMessage(QStringLiteral("Silindi: %1. Demo verisi gösteriliyor.").arg(name));
+    statusBar()->showMessage(T("Silindi: %1. Demo verisi gösteriliyor.").arg(name));
 }
 
 void MainWindow::importFolder(ImportKind kind)
@@ -797,11 +798,11 @@ void MainWindow::importFolder(ImportKind kind)
     const bool agent = kind == ImportKind::Agent;
     const QString folder = QFileDialog::getExistingDirectory(
         this,
-        agent ? QStringLiteral("Ajan günlüklerinin klasörünü seç (<kod>.csv dosyaları, isteğe bağlı sorunlar.csv)")
-              : QStringLiteral("CSV klasörünü seç (denemeler.csv ve isteğe bağlı sorunlar.csv)"),
+        agent ? T("Ajan günlüklerinin klasörünü seç (<kod>.csv dosyaları, isteğe bağlı sorunlar.csv)")
+              : T("CSV klasörünü seç (denemeler.csv ve isteğe bağlı sorunlar.csv)"),
         actions_.importStartFolder);
     if (folder.isEmpty()) {
-        statusBar()->showMessage(QStringLiteral("İçe aktarma iptal edildi."), 5000);
+        statusBar()->showMessage(T("İçe aktarma iptal edildi."), 5000);
         return;
     }
     ImportOutcome outcome;
@@ -812,27 +813,27 @@ void MainWindow::importFolder(ImportKind kind)
         QApplication::restoreOverrideCursor();
     } catch (const std::exception& e) {
         QApplication::restoreOverrideCursor();
-        showError(QStringLiteral("İçe aktarılamadı"), QString::fromUtf8(e.what()));
+        showError(T("İçe aktarılamadı"), QString::fromUtf8(e.what()));
         return;
     }
     if (!outcome.identity.has_value()) {
         // Karar 5: ya hepsi ya hiçbiri. Hatalar satır numarasıyla; fazlası sayıyla belirtilir.
-        QString text = QStringLiteral("Hiçbir şey eklenmedi. Dosyalarda %1 hata var:\n\n").arg(outcome.totalErrors)
+        QString text = T("Hiçbir şey eklenmedi. Dosyalarda %1 hata var:\n\n").arg(outcome.totalErrors)
                      + outcome.errors.join(QStringLiteral("\n"));
         if (outcome.totalErrors > outcome.errors.size()) {
-            text += QStringLiteral("\n… ve %1 hata daha.").arg(outcome.totalErrors - outcome.errors.size());
+            text += T("\n… ve %1 hata daha.").arg(outcome.totalErrors - outcome.errors.size());
         }
-        text += QStringLiteral("\n\nBiçim: docs/ICE_AKTARMA.md");
-        QMessageBox::warning(this, QStringLiteral("İçe aktarma: hatalı veri"), text);
+        text += T("\n\nBiçim: docs/ICE_AKTARMA.md");
+        QMessageBox::warning(this, T("İçe aktarma: hatalı veri"), text);
         return;
     }
     applyIdentity(*outcome.identity);
-    statusBar()->showMessage(QStringLiteral("İçe aktarıldı: %1. Dönem: %2 – %3.")
+    statusBar()->showMessage(T("İçe aktarıldı: %1. Dönem: %2 – %3.")
                                  .arg(outcome.summary, formatDate(identity_.periodStart),
                                       formatDate(identity_.periodEnd.plusMinutes(-1))));
     QMessageBox::information(
-        this, QStringLiteral("İçe aktarıldı"),
-        QStringLiteral("%1\n\nKurum: %2\nAnaliz dönemi: %3 – %4%5\n\n"
+        this, T("İçe aktarıldı"),
+        T("%1\n\nKurum: %2\nAnaliz dönemi: %3 – %4%5\n\n"
                        "Varsayımlar (saatlik maliyet, katsayılar) önceki kurumdan kopyalandı; yatırım tutarı boş. "
                        "Varsayımlar bölümünden değiştirebilirsiniz.\n\n"
                        "KVKK: %6\n"
@@ -840,12 +841,12 @@ void MainWindow::importFolder(ImportKind kind)
             .arg(outcome.summary, identity_.organizationName, formatDate(identity_.periodStart),
                  formatDate(identity_.periodEnd.plusMinutes(-1)),
                  identity_.fullMonthPeriod ? QString()
-                                           : QStringLiteral(" (veride tam ay yok: verinin tamamı kullanıldı)"),
+                                           : T(" (veride tam ay yok: verinin tamamı kullanıldı)"),
                  // Neden ayrı metin: Ajan kodu kendisi rastgele üretir; CSV'de kodu kullanıcı yazar ve
                  // AppPulse adları maskeleyemez (uyarı orada gerekli, ajanda yanlış olurdu).
-                 agent ? QStringLiteral("Ajan günlüklerinde kişi adı yok, yalnızca rastgele kodlar var. Panel kişi "
+                 agent ? T("Ajan günlüklerinde kişi adı yok, yalnızca rastgele kodlar var. Panel kişi "
                                         "bazında bilgi göstermez.")
-                       : QStringLiteral("\"kullanici_kodu\" kişi adı değil, anonim bir kod olmalı; AppPulse adları "
+                       : T("\"kullanici_kodu\" kişi adı değil, anonim bir kod olmalı; AppPulse adları "
                                         "maskelemez.")));
 }
 
@@ -854,10 +855,10 @@ void MainWindow::returnToDemo()
     try {
         applyIdentity(actions_.showDemo());
     } catch (const std::exception& e) {
-        showError(QStringLiteral("Demo verisi bulunamadı"), QString::fromUtf8(e.what()));
+        showError(T("Demo verisi bulunamadı"), QString::fromUtf8(e.what()));
         return;
     }
-    statusBar()->showMessage(QStringLiteral("Demo verisine dönüldü. İçe aktarılan veri veritabanında duruyor."));
+    statusBar()->showMessage(T("Demo verisine dönüldü. İçe aktarılan veri veritabanında duruyor."));
 }
 
 void MainWindow::changeRootCause(std::int64_t issueId, RootCause cause)
@@ -869,14 +870,14 @@ void MainWindow::changeRootCause(std::int64_t issueId, RootCause cause)
         reclassifyIssue(issues_, issueId, cause);   // iş işlemi application katmanında
         changed = before.has_value() && before->rootCause() != cause;
     } catch (const std::exception& e) {
-        showError(QStringLiteral("Kök neden kaydedilemedi"), QString::fromUtf8(e.what()));
+        showError(T("Kök neden kaydedilemedi"), QString::fromUtf8(e.what()));
     }
     QString message;
     if (changed) {
-        message = QStringLiteral("%1: %2 → %3. Önerilen aksiyon artık \"%4\"; öncelik değişmedi "
+        message = T("%1: %2 → %3. Önerilen aksiyon artık \"%4\"; öncelik değişmedi "
                                  "(kök neden aksiyonu belirler, sırayı değil).")
                       .arg(toQString(before->title()), rootCauseLabel(before->rootCause()), rootCauseLabel(cause),
-                           toQString(recommendActionFor(cause).title));
+                           trApp(recommendActionFor(cause).title));
     }
     // DİKKAT: refresh() burada DOĞRUDAN çağrılmaz. Bu fonksiyon, tablodaki seçim
     // kutusunun "değişti" sinyalinin içinden çalışıyor; refresh() tabloyu yeniden
@@ -909,7 +910,7 @@ void MainWindow::changeEconomics(std::int64_t issueId, std::optional<double> sol
     try {
         change = updateIssueEconomics(issues_, issueId, solutionCost, ratio);
     } catch (const std::exception& e) {
-        showError(QStringLiteral("Değer kaydedilmedi"), QString::fromUtf8(e.what()));
+        showError(T("Değer kaydedilmedi"), QString::fromUtf8(e.what()));
         QMetaObject::invokeMethod(this, [this] { refresh(false); }, Qt::QueuedConnection);
         return;
     }
@@ -921,17 +922,17 @@ void MainWindow::changeEconomics(std::int64_t issueId, std::optional<double> sol
             refresh();
             QString message = toQString(change.title) + QStringLiteral(": ");
             if (change.oldCost != change.newCost) {
-                message += QStringLiteral("çözüm maliyeti %1 → %2").arg(formatTl(change.oldCost), formatTl(change.newCost));
+                message += T("çözüm maliyeti %1 → %2").arg(formatTl(change.oldCost), formatTl(change.newCost));
             } else {
-                message += QStringLiteral("giderilebilir oran %1 → %2")
+                message += T("giderilebilir oran %1 → %2")
                                .arg(formatNumber(change.oldRatio, 2), formatNumber(change.newRatio, 2));
             }
             if (lastView_ && netBefore) {
                 for (const DashboardRow& row : lastView_->priorities) {
                     if (row.item.issueId == issueId) {
-                        message += QStringLiteral("; net fayda %1 → %2 (%3)")
+                        message += T("; net fayda %1 → %2 (%3)")
                                        .arg(formatTl(*netBefore), formatTl(row.netBenefitTl.expected),
-                                            toQString(robustnessLabel(row.robustness)));
+                                            trApp(robustnessLabel(row.robustness)));
                     }
                 }
             }
@@ -943,19 +944,19 @@ void MainWindow::changeEconomics(std::int64_t issueId, std::optional<double> sol
 void MainWindow::exportPriorityCsv()
 {
     if (!lastView_.has_value() || !lastAssumptions_.has_value()) {
-        showError(QStringLiteral("Dışa aktarılacak veri yok"),
-                  QStringLiteral("Önce rakamların hesaplanması gerekiyor (varsayımlar eksik olabilir)."));
+        showError(T("Dışa aktarılacak veri yok"),
+                  T("Önce rakamların hesaplanması gerekiyor (varsayımlar eksik olabilir)."));
         return;
     }
 
     // Önerilen yer: Belgeler klasörü + "apppulse_oncelik_<başlangıç>_<son gün>.csv".
     const QString suggested = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) + QLatin1Char('/')
                             + toQString(suggestedCsvFileName(identity_.periodStart, identity_.periodEnd));
-    const QString path = QFileDialog::getSaveFileName(this, QStringLiteral("Öncelik listesini CSV olarak dışa aktar"),
-                                                      suggested, QStringLiteral("CSV dosyası (*.csv)"));
+    const QString path = QFileDialog::getSaveFileName(this, T("Öncelik listesini CSV olarak dışa aktar"),
+                                                      suggested, T("CSV dosyası (*.csv)"));
     if (path.isEmpty()) {
         // Kullanıcı vazgeçti. Yine de geri bildirim ver: "hiçbir şey olmadı" belirsizliği kalmasın.
-        statusBar()->showMessage(QStringLiteral("Dışa aktarma iptal edildi."), 5000);
+        statusBar()->showMessage(T("Dışa aktarma iptal edildi."), 5000);
         return;
     }
 
@@ -978,12 +979,12 @@ void MainWindow::exportPriorityCsv()
                       && file.write(csv.data(), static_cast<qint64>(csv.size())) == static_cast<qint64>(csv.size())
                       && file.commit();
     if (!written) {
-        showError(QStringLiteral("Dosya yazılamadı"),
+        showError(T("Dosya yazılamadı"),
                   file.errorString()
-                      + QStringLiteral("\n\nDosya Excel'de açıksa kapatıp yeniden deneyin."));
+                      + T("\n\nDosya Excel'de açıksa kapatıp yeniden deneyin."));
         return;
     }
-    statusBar()->showMessage(QStringLiteral("Dışa aktarıldı: %1 (%2 sorun)")
+    statusBar()->showMessage(T("Dışa aktarıldı: %1 (%2 sorun)")
                                  .arg(QDir::toNativeSeparators(path))
                                  .arg(lastView_->priorities.size()));
 }
@@ -992,7 +993,7 @@ void MainWindow::openEmployeeScreen()
 {
     const std::optional<Assumptions> assumptions = assumptions_.findByOrganization(identity_.organizationId);
     if (!assumptions.has_value()) {
-        showError(QStringLiteral("Varsayımlar eksik"), QStringLiteral("Önce varsayımları girip kaydedin."));
+        showError(T("Varsayımlar eksik"), T("Önce varsayımları girip kaydedin."));
         return;
     }
     // Tüm modüller: Çalışan, yöneticinin panelde seçtiği filtreden bağımsız olarak kendi sorularını görür.
@@ -1004,7 +1005,7 @@ void MainWindow::openEmployeeScreen()
     dialog.exec();   // modal: kapanana kadar burada beklenir
     if (dialog.answeredCount() > 0) {
         refresh();   // yeni güvenle yeniden hesapla
-        statusBar()->showMessage(QStringLiteral("Çalışan ekranında %1 cevap verildi; rakamlar güncellendi.")
+        statusBar()->showMessage(T("Çalışan ekranında %1 cevap verildi; rakamlar güncellendi.")
                                      .arg(dialog.answeredCount()));
     }
 }

@@ -1,5 +1,7 @@
 #include "ui/ImpactTab.h"
 
+#include "ui/Translate.h"
+
 #include "ui/UiText.h"
 #include "ui/UiWidgets.h"
 #include "ui/WeeklyTrendChart.h"
@@ -19,20 +21,19 @@ ImpactTab::ImpactTab(QWidget* parent)
 {
     auto* layout = new QVBoxLayout(this);
     chart_ = new WeeklyTrendChart;
-    chart_->setLegend(QStringLiteral("Düzeltmeden önce"), QStringLiteral("Düzeltmeden sonra"));
-    chart_->setEmptyText(QStringLiteral("Seçili modüllerde uygulanmış iyileştirme yok"));
+    chart_->setLegend(T("Düzeltmeden önce"), T("Düzeltmeden sonra"));
+    chart_->setEmptyText(T("Seçili modüllerde uygulanmış iyileştirme yok"));
     layout->addWidget(chart_, 3);
-    table_ = createTable({QStringLiteral("Sorun"), QStringLiteral("Uygulama"), QStringLiteral("Önce (%1/yıl)").arg(currencySymbol()),
-                          QStringLiteral("Sonra (%1/yıl)").arg(currencySymbol()), QStringLiteral("Gerçekleşen tasarruf"),
-                          QStringLiteral("Tahmini tasarruf"), QStringLiteral("Gerçekleşme")});
+    table_ = createTable({T("Sorun"), T("Uygulama"), T("Önce (%1/yıl)").arg(currencySymbol()),
+                          T("Sonra (%1/yıl)").arg(currencySymbol()), T("Gerçekleşen tasarruf"),
+                          T("Tahmini tasarruf"), T("Gerçekleşme")});
     table_->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
     table_->setSelectionBehavior(QAbstractItemView::SelectRows);
     table_->setSelectionMode(QAbstractItemView::SingleSelection);
     table_->setMaximumHeight(80);   // genelde 1-2 satır (fazlası kaydırılır); yeri grafik alsın
     connect(table_, &QTableWidget::itemSelectionChanged, this, [this] { showTrend(table_->currentRow()); });
     layout->addWidget(table_, 1);
-    layout->addWidget(createNote(QStringLiteral(
-        "Pencereler: uygulama tarihinden önceki ve sonraki 30'ar gün (veri yetmezse kısalır). "
+    layout->addWidget(createNote(T("Pencereler: uygulama tarihinden önceki ve sonraki 30'ar gün (veri yetmezse kısalır). "
         "Önce/sonra farkı bir korelasyondur, kesin neden değildir: aynı dönemde başka değişiklikler de olmuş olabilir.")));
 }
 
@@ -49,19 +50,19 @@ void ImpactTab::showData(const DashboardData& dashboard)
         table_->setItem(row, 1, textItem(formatDate(impact.appliedAt)));
 
         auto* before = numberItem(formatTl(impact.beforeAnnualLossTl));
-        before->setToolTip(formatNumber(impact.beforeDays, 0) + QStringLiteral(" gün, ")
-                           + QString::number(impact.beforeAttempts) + QStringLiteral(" deneme"));
+        before->setToolTip(formatNumber(impact.beforeDays, 0) + T(" gün, ")
+                           + QString::number(impact.beforeAttempts) + T(" deneme"));
         auto* after = numberItem(formatTl(impact.afterAnnualLossTl));
-        after->setToolTip(formatNumber(impact.afterDays, 0) + QStringLiteral(" gün, ")
-                          + QString::number(impact.afterAttempts) + QStringLiteral(" deneme"));
+        after->setToolTip(formatNumber(impact.afterDays, 0) + T(" gün, ")
+                          + QString::number(impact.afterAttempts) + T(" deneme"));
         table_->setItem(row, 2, before);
         table_->setItem(row, 3, after);
         table_->setItem(row, 4, numberItem(formatTl(impact.realizedAnnualSavingsTl)));
         table_->setItem(row, 5, numberItem(formatTl(impact.estimatedAnnualSavingsTl)));
 
         auto* rate = numberItem(impact.realizationRate ? formatPercent(impact.realizationRate)
-                                                       : QStringLiteral("yetersiz veri"));
-        rate->setToolTip(QStringLiteral("Gerçekleşen / tahmini tasarruf. Yetersiz veri: pencerelerden birinde "
+                                                       : T("yetersiz veri"));
+        rate->setToolTip(T("Gerçekleşen / tahmini tasarruf. Yetersiz veri: pencerelerden birinde "
                                         "14 günden az veri ya da 20'den az deneme var."));
         QFont rateFont = rate->font();
         rateFont.setBold(true);
@@ -85,34 +86,34 @@ void ImpactTab::showData(const DashboardData& dashboard)
 void ImpactTab::showTrend(int row)
 {
     if (row < 0 || row >= static_cast<int>(interventions_.size())) {
-        chart_->setTitle(QStringLiteral("Haftalık kayıp"));
+        chart_->setTitle(T("Haftalık kayıp"));
         chart_->setSeries({}, 0.0, QString());
         return;
     }
     const InterventionImpact& impact = interventions_[static_cast<std::size_t>(row)];
-    chart_->setTitle(QStringLiteral("Haftalık kayıp: %1 (%2, güven ağırlıklı, tam haftalar)")
+    chart_->setTitle(T("Haftalık kayıp: %1 (%2, güven ağırlıklı, tam haftalar)")
                          .arg(toQString(impact.issueTitle), currencySymbol()));
 
     constexpr double kMinutesPerWeek = 7.0 * 24.0 * 60.0;
     std::vector<WeeklyTrendChart::Point> points;
     for (const WeeklyLoss& week : impact.weekly) {
         WeeklyTrendChart::Point point;
-        point.axisLabel = formatDate(week.weekStart).left(5);   // "09.11"
+        point.axisLabel = formatDayMonth(week.weekStart);   // "09.11"
         point.value = week.weightedLossTl;
         point.afterEvent = !(week.weekStart < impact.appliedAt);
-        point.tooltip = QStringLiteral("Hafta %1 – %2\nKayıp: %3\nModüldeki deneme: %4\n%5")
+        point.tooltip = T("Hafta %1 – %2\nKayıp: %3\nModüldeki deneme: %4\n%5")
                             .arg(formatDate(week.weekStart),
                                  formatDate(week.weekStart.plusMinutes(kMinutesPerWeek - 1.0)),
                                  formatTl(week.weightedLossTl), QString::number(week.attempts),
-                                 point.afterEvent ? QStringLiteral("Düzeltmeden sonra")
-                                                  : QStringLiteral("Düzeltmeden önce"));
+                                 point.afterEvent ? T("Düzeltmeden sonra")
+                                                  : T("Düzeltmeden önce"));
         points.push_back(std::move(point));
     }
     // İşaretin yeri hafta cinsinden: ilk haftanın başından uygulama tarihine geçen süre / 7 gün.
     const double eventPosition = impact.weekly.empty()
         ? -1.0
         : impact.weekly.front().weekStart.minutesUntil(impact.appliedAt) / kMinutesPerWeek;
-    QString eventLabel = QStringLiteral("Düzeltildi: ") + formatDate(impact.appliedAt);
+    QString eventLabel = T("Düzeltildi: ") + formatDate(impact.appliedAt);
     if (impact.note) {
         eventLabel += QStringLiteral(" — ") + toQString(*impact.note);
     }

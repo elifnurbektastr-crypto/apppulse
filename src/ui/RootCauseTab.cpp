@@ -1,5 +1,7 @@
 #include "ui/RootCauseTab.h"
 
+#include "ui/Translate.h"
+
 #include "ui/RankedBarChart.h"
 #include "ui/UiText.h"
 #include "ui/UiWidgets.h"
@@ -23,20 +25,20 @@ RootCauseTab::RootCauseTab(QWidget* parent)
 {
     auto* row = new QHBoxLayout(this);
     chart_ = new RankedBarChart;
-    chart_->setTitle(QStringLiteral("Yıllık kayıp, kök nedene göre (güven ağırlıklı)"));
-    chart_->setEmptyText(QStringLiteral("Sınıflandırılmış kayıp yok"));
+    chart_->setTitle(T("Yıllık kayıp, kök nedene göre (güven ağırlıklı)"));
+    chart_->setEmptyText(T("Sınıflandırılmış kayıp yok"));
     row->addWidget(chart_, 2);
     auto* right = new QVBoxLayout;
     row->addLayout(right, 3);
     // Tampon 20a: İki pay da adıyla. Genel bakıştaki halka TOPLAM kayba göre; burada ikisi yan yana.
-    table_ = createTable({QStringLiteral("Kök neden"), QStringLiteral("Yıllık kayıp"), QStringLiteral("Toplamdaki pay"),
-                          QStringLiteral("Nedeni bilinende pay"), QStringLiteral("Sorun"),
-                          QStringLiteral("Önerilen aksiyon")});
+    table_ = createTable({T("Kök neden"), T("Yıllık kayıp"), T("Toplamdaki pay"),
+                          T("Nedeni bilinende pay"), T("Sorun"),
+                          T("Önerilen aksiyon")});
     table_->horizontalHeaderItem(2)->setToolTip(
-        QStringLiteral("Yıllık toplam kayba göre (Genel bakıştaki halka ile aynı). Toplam = kök nedenler + "
+        T("Yıllık toplam kayba göre (Genel bakıştaki halka ile aynı). Toplam = kök nedenler + "
                        "belirsiz + çözülmüş sorunlar."));
     table_->horizontalHeaderItem(3)->setToolTip(
-        QStringLiteral("Yalnızca açık sorunlara atanmış kayba göre (belirsiz ve çözülmüş kayıp hariç)."));
+        T("Yalnızca açık sorunlara atanmış kayba göre (belirsiz ve çözülmüş kayıp hariç)."));
     table_->horizontalHeader()->setSectionResizeMode(5, QHeaderView::Stretch);
     right->addWidget(table_);
     nonTechnicalLabel_ = new QLabel;
@@ -68,8 +70,8 @@ void RootCauseTab::showData(const DashboardData& dashboard)
         table_->setItem(row, 2, numberItem(formatPercent(shareOfTotal(entry.annualizedWeightedLossTl, dashboard))));
         table_->setItem(row, 3, numberItem(formatPercent(entry.share)));
         table_->setItem(row, 4, numberItem(QString::number(entry.issueCount)));
-        auto* action = textItem(toQString(entry.action.title) + QStringLiteral(" — ") + toQString(entry.action.owner));
-        action->setToolTip(toQString(entry.action.description));
+        auto* action = textItem(trApp(entry.action.title) + QStringLiteral(" — ") + trApp(entry.action.owner));
+        action->setToolTip(trApp(entry.action.description));
         table_->setItem(row, 5, action);
     }
     table_->resizeColumnsToContents();
@@ -88,11 +90,11 @@ void RootCauseTab::showData(const DashboardData& dashboard)
         const std::optional<double> ofTotal = shareOfTotal(entry.annualizedWeightedLossTl, dashboard);
         bar.valueText = formatTl(entry.annualizedWeightedLossTl)
                       + (ofTotal ? QStringLiteral(" · ") + formatPercent(ofTotal) : QString());
-        bar.tooltip = QStringLiteral("%1\nYıllık kayıp: %2\nToplamdaki pay: %3 · nedeni bilinende: %4\n"
+        bar.tooltip = T("%1\nYıllık kayıp: %2\nToplamdaki pay: %3 · nedeni bilinende: %4\n"
                                      "Sorun sayısı: %5\nÖnerilen aksiyon: %6")
                           .arg(bar.label, formatTl(entry.annualizedWeightedLossTl), formatPercent(ofTotal),
                                formatPercent(entry.share), QString::number(entry.issueCount),
-                               toQString(entry.action.title));
+                               trApp(entry.action.title));
         bars.push_back(std::move(bar));
     }
     if (!anyLoss) {
@@ -107,14 +109,14 @@ void RootCauseTab::showData(const DashboardData& dashboard)
         causes += entry.annualizedWeightedLossTl;
     }
     nonTechnicalLabel_->setText(
-        QStringLiteral("Toplam %1 = kök nedenler %2 + belirsiz %3 + çözülmüş sorunlar %4.")
+        T("Toplam %1 = kök nedenler %2 + belirsiz %3 + çözülmüş sorunlar %4.")
             .arg(formatTl(dashboard.annualizedWeightedLossTl), formatTl(causes),
                  formatTl(dashboard.unclassifiedAnnualizedLossTl), formatTl(dashboard.resolvedAnnualizedLossTl))
         + (dashboard.nonTechnicalShare
                // Not: "%56'sı" gibi bir ek sayıya göre değiştiği için cümle eksiz kuruldu.
-               ? QStringLiteral("\nNedeni bilinen kayıpta teknik olmayan pay: ")
+               ? T("\nNedeni bilinen kayıpta teknik olmayan pay: ")
                      + formatPercent(dashboard.nonTechnicalShare)
-                     + QStringLiteral(". Her yavaşlık \"kodu düzeltin\" demek değildir.")
+                     + T(". Her yavaşlık \"kodu düzeltin\" demek değildir.")
                : QString()));
 }
 

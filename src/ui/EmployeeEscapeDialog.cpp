@@ -1,5 +1,7 @@
 #include "ui/EmployeeEscapeDialog.h"
 
+#include "ui/Translate.h"
+
 #include "ui/UiText.h"
 
 #include <QComboBox>
@@ -30,12 +32,11 @@ EmployeeEscapeDialog::EmployeeEscapeDialog(EscapeCheckService& escapes, std::vec
     , moduleIds_(std::move(moduleIds))
     , assumptions_(std::move(assumptions))
 {
-    setWindowTitle(QStringLiteral("Çalışan ekranı (simülasyon)"));
+    setWindowTitle(T("Çalışan ekranı (simülasyon)"));
     resize(720, 460);
     auto* root = new QVBoxLayout(this);
 
-    auto* intro = new QLabel(QStringLiteral(
-        "<b>Bu pencere çalışanın kendi ekranını taklit eder.</b> Gerçek üründe bu soru çalışana kendi "
+    auto* intro = new QLabel(T("<b>Bu pencere çalışanın kendi ekranını taklit eder.</b> Gerçek üründe bu soru çalışana kendi "
         "ekranında (ör. ERP bildirimi) çıkar; yönetici cevapları kişi bazında görmez, yalnızca toplu sonucu görür. "
         "Prototipte \"giriş\" anonim kodun seçilmesiyle simüle edilir."));
     intro->setWordWrap(true);
@@ -43,30 +44,30 @@ EmployeeEscapeDialog::EmployeeEscapeDialog(EscapeCheckService& escapes, std::vec
 
     auto* login = new QFormLayout;
     user_ = new QComboBox;
-    login->addRow(QStringLiteral("Giriş yapan çalışan (anonim kod):"), user_);
+    login->addRow(T("Giriş yapan çalışan (anonim kod):"), user_);
     root->addLayout(login);
 
-    root->addWidget(new QLabel(QStringLiteral("Senin için bekleyen sorular:")));
+    root->addWidget(new QLabel(T("Senin için bekleyen sorular:")));
     list_ = new QListWidget;
     root->addWidget(list_, 1);
 
     auto* answerRow = new QHBoxLayout;
-    answerRow->addWidget(new QLabel(QStringLiteral("Hangi araçla?")));
-    tool_ = new QLineEdit(QStringLiteral("Excel"));
+    answerRow->addWidget(new QLabel(T("Hangi araçla?")));
+    tool_ = new QLineEdit(T("Excel"));
     tool_->setMaximumWidth(150);
     answerRow->addWidget(tool_);
-    answerRow->addWidget(new QLabel(QStringLiteral("Sistem dışında ne kadar sürdü?")));
+    answerRow->addWidget(new QLabel(T("Sistem dışında ne kadar sürdü?")));
     minutes_ = new QDoubleSpinBox;
     minutes_->setRange(0.0, 480.0);
     minutes_->setDecimals(0);
-    minutes_->setSuffix(QStringLiteral(" dk"));
+    minutes_->setSuffix(T(" dk"));
     answerRow->addWidget(minutes_);
     answerRow->addStretch(1);
     root->addLayout(answerRow);
 
     auto* buttons = new QHBoxLayout;
-    yes_ = new QPushButton(QStringLiteral("Evet, başka yolla yaptım"));
-    no_ = new QPushButton(QStringLiteral("Hayır, başka araç kullanmadım"));
+    yes_ = new QPushButton(T("Evet, başka yolla yaptım"));
+    no_ = new QPushButton(T("Hayır, başka araç kullanmadım"));
     buttons->addWidget(yes_);
     buttons->addWidget(no_);
     buttons->addStretch(1);
@@ -77,7 +78,7 @@ EmployeeEscapeDialog::EmployeeEscapeDialog(EscapeCheckService& escapes, std::vec
     root->addWidget(status_);
 
     auto* close = new QDialogButtonBox(QDialogButtonBox::Close);
-    close->button(QDialogButtonBox::Close)->setText(QStringLiteral("Kapat"));
+    close->button(QDialogButtonBox::Close)->setText(T("Kapat"));
     root->addWidget(close);
 
     connect(close, &QDialogButtonBox::rejected, this, &QDialog::reject);
@@ -124,13 +125,13 @@ void EmployeeEscapeDialog::reloadQuestions()
     for (const SuspectedEscape& q : questions_) {
         const QString when = formatDate(q.startedAt) + QLatin1Char(' ') + toQString(q.startedAt.toString()).mid(11, 5);
         const QString what = q.reason == SuspicionReason::Abandoned
-                                 ? QStringLiteral("hata aldıktan sonra işi sistemde bitirmedin")
-                                 : QStringLiteral("hata aldın ve iş beklenenden çok uzun sürdü");
-        list_->addItem(QStringLiteral("%1 · %2: %3. Bu işi başka bir yolla mı yaptın?")
+                                 ? T("hata aldıktan sonra işi sistemde bitirmedin")
+                                 : T("hata aldın ve iş beklenenden çok uzun sürdü");
+        list_->addItem(T("%1 · %2: %3. Bu işi başka bir yolla mı yaptın?")
                            .arg(when, toQString(q.taskType), what));
     }
     if (questions_.empty()) {
-        list_->addItem(QStringLiteral("Bekleyen sorun yok. Teşekkürler!"));
+        list_->addItem(T("Bekleyen sorun yok. Teşekkürler!"));
         yes_->setEnabled(false);
         no_->setEnabled(false);
     } else {
@@ -147,7 +148,7 @@ void EmployeeEscapeDialog::answer(bool confirmed)
     const SuspectedEscape question = questions_[static_cast<std::size_t>(row)];   // kopya: liste yenilenecek
     const QString tool = tool_->text().trimmed();
     if (confirmed && tool.isEmpty()) {
-        status_->setText(QStringLiteral("Lütfen hangi araçla yaptığını yaz."));
+        status_->setText(T("Lütfen hangi araçla yaptığını yaz."));
         return;
     }
     const QDateTime now = QDateTime::currentDateTime();
@@ -161,13 +162,13 @@ void EmployeeEscapeDialog::answer(bool confirmed)
             escapes_.deny(question.attemptId, question.suspectedEventId, answeredAt);
         }
     } catch (const std::exception& e) {
-        status_->setText(QStringLiteral("Cevap kaydedilemedi: ") + QString::fromUtf8(e.what()));
+        status_->setText(T("Cevap kaydedilemedi: ") + QString::fromUtf8(e.what()));
         return;
     }
     ++answered_;
-    status_->setText(confirmed ? QStringLiteral("Cevabın kaydedildi (%1, %2 dk). Teşekkürler!")
+    status_->setText(confirmed ? T("Cevabın kaydedildi (%1, %2 dk). Teşekkürler!")
                                      .arg(tool, formatNumber(minutes_->value(), 0))
-                               : QStringLiteral("Cevabın kaydedildi. Teşekkürler!"));
+                               : T("Cevabın kaydedildi. Teşekkürler!"));
     reloadUsers();   // bu çalışanın sorusu bittiyse listeden düşer
 }
 

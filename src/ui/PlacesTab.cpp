@@ -1,5 +1,7 @@
 #include "ui/PlacesTab.h"
 
+#include "ui/Translate.h"
+
 #include "ui/Theme.h"
 #include "ui/RankedBarChart.h"
 #include "ui/UiText.h"
@@ -32,7 +34,7 @@ QString joinedIssues(const PlaceLoss& place)
     for (const std::string& title : place.issueTitles) {
         titles << toQString(title);
     }
-    return titles.isEmpty() ? QStringLiteral("— (yalnızca sınıflandırılmamış)") : titles.join(QStringLiteral(", "));
+    return titles.isEmpty() ? T("— (yalnızca sınıflandırılmamış)") : titles.join(QStringLiteral(", "));
 }
 
 } // namespace (anonim)
@@ -42,23 +44,22 @@ PlacesTab::PlacesTab(QWidget* parent)
 {
     auto* row = new QHBoxLayout(this);
     chart_ = new RankedBarChart;
-    chart_->setTitle(QStringLiteral("Yıllık kayıp, yere göre (modül · ekran / iş türü)"));
-    chart_->setEmptyText(QStringLiteral("Bu seçimde kayıp yok"));
+    chart_->setTitle(T("Yıllık kayıp, yere göre (modül · ekran / iş türü)"));
+    chart_->setEmptyText(T("Bu seçimde kayıp yok"));
     row->addWidget(chart_, 2);
     auto* right = new QVBoxLayout;
     row->addLayout(right, 3);
-    table_ = createTable({QStringLiteral("Modül"), QStringLiteral("Ekran / iş türü"), QStringLiteral("Deneme"),
-                          QStringLiteral("Kayıp (dönem)"), QStringLiteral("Yıllık kayıp"), QStringLiteral("Pay"),
-                          QStringLiteral("Sorunlar")});
+    table_ = createTable({T("Modül"), T("Ekran / iş türü"), T("Deneme"),
+                          T("Kayıp (dönem)"), T("Yıllık kayıp"), T("Pay"),
+                          T("Sorunlar")});
     table_->horizontalHeader()->setSectionResizeMode(6, QHeaderView::Stretch);
-    table_->horizontalHeaderItem(3)->setToolTip(QStringLiteral("Dönemdeki ölçülen + tahmini kayıp süre"));
+    table_->horizontalHeaderItem(3)->setToolTip(T("Dönemdeki ölçülen + tahmini kayıp süre"));
     right->addWidget(table_);
     summary_ = new QLabel;
     summary_->setWordWrap(true);
     summary_->setStyleSheet("font-weight: bold;");
     right->addWidget(summary_);
-    right->addWidget(createNote(QStringLiteral(
-        "Yer: Kaybın gerçekleştiği modül ve ekran / iş türü (ajanın eşlediği ekranlar ya da CSV'deki iş türü). "
+    right->addWidget(createNote(T("Yer: Kaybın gerçekleştiği modül ve ekran / iş türü (ajanın eşlediği ekranlar ya da CSV'deki iş türü). "
         "Kişi bazında bilgi yoktur. Sınıflandırılmamış kayıp da yerine yazılır; bu yüzden yerlerin toplamı yıllık "
         "kayıp kartıyla aynıdır.")));
 }
@@ -72,7 +73,7 @@ void PlacesTab::showData(const DashboardData& dashboard)
         table_->setItem(row, 0, textItem(toQString(place.moduleName)));
         table_->setItem(row, 1, textItem(toQString(place.taskType)));
         table_->setItem(row, 2, numberItem(QString::number(place.attemptCount)));
-        table_->setItem(row, 3, numberItem(formatNumber(place.periodLostMinutes / 60.0, 1) + QStringLiteral(" saat")));
+        table_->setItem(row, 3, numberItem(formatNumber(place.periodLostMinutes / 60.0, 1) + T(" saat")));
         table_->setItem(row, 4, numberItem(formatTl(place.annualizedWeightedLossTl)));
         table_->setItem(row, 5, numberItem(formatPercent(place.share)));
         auto* issues = textItem(joinedIssues(place));
@@ -94,7 +95,7 @@ void PlacesTab::showData(const DashboardData& dashboard)
         bar.value = place.annualizedWeightedLossTl;
         bar.valueText = formatTl(place.annualizedWeightedLossTl)
                       + (place.share ? QStringLiteral(" · ") + formatPercent(place.share) : QString());
-        bar.tooltip = QStringLiteral("%1\nYıllık kayıp: %2\nDönemde %3 deneme, %4 saat kayıp\nSorunlar: %5")
+        bar.tooltip = T("%1\nYıllık kayıp: %2\nDönemde %3 deneme, %4 saat kayıp\nSorunlar: %5")
                           .arg(bar.label, formatTl(place.annualizedWeightedLossTl), QString::number(place.attemptCount),
                                formatNumber(place.periodLostMinutes / 60.0, 1), joinedIssues(place));
         bars.push_back(std::move(bar));
@@ -102,8 +103,8 @@ void PlacesTab::showData(const DashboardData& dashboard)
     chart_->setBars(std::move(bars));
 
     summary_->setText(places.empty() || places.front().annualizedWeightedLossTl <= 0.0
-                          ? QStringLiteral("Bu seçimde kayıp yok.")
-                          : QStringLiteral("En çok kaybettiren yer: %1 (yılda %2, kaybın %3'i).")
+                          ? T("Bu seçimde kayıp yok.")
+                          : T("En çok kaybettiren yer: %1 (yılda %2, kaybın %3'i).")
                                 .arg(placeName(places.front()), formatTl(places.front().annualizedWeightedLossTl),
                                      formatPercent(places.front().share)));
 }

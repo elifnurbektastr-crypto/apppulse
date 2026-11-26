@@ -1,5 +1,7 @@
 #include "ui/AssumptionsPanel.h"
 
+#include "ui/Translate.h"
+
 #include "ui/Theme.h"
 #include "application/AnnualVolume.h"
 #include "application/AssumptionChanges.h"
@@ -27,7 +29,7 @@ using namespace apppulse::domain;
 
 AssumptionsPanel::AssumptionsPanel(IAssumptionsRepository& assumptions, IStructureRepository& structure,
                                    QWidget* parent)
-    : QGroupBox(QStringLiteral("Değiştirilebilir (bilimsel sabit değil)"), parent)
+    : QGroupBox(T("Değiştirilebilir (bilimsel sabit değil)"), parent)
     , assumptions_(assumptions)
     , structure_(structure)
 {
@@ -36,41 +38,40 @@ AssumptionsPanel::AssumptionsPanel(IAssumptionsRepository& assumptions, IStructu
     hourlyCost_->setRange(0.0, 100000.0);
     hourlyCost_->setDecimals(0);
     hourlyCost_->setSingleStep(25.0);
-    hourlyCost_->setSuffix(QStringLiteral(" %1/saat").arg(currencySymbol()));
-    form->addRow(QStringLiteral("Saatlik maliyet:"), hourlyCost_);
+    hourlyCost_->setSuffix(T(" %1/saat").arg(currencySymbol()));
+    form->addRow(T("Saatlik maliyet:"), hourlyCost_);
 
     slownessThreshold_ = new QDoubleSpinBox;
     slownessThreshold_->setRange(1.0, 5.0);
     slownessThreshold_->setDecimals(2);
     slownessThreshold_->setSingleStep(0.05);
     slownessThreshold_->setPrefix(QStringLiteral("× "));
-    form->addRow(QStringLiteral("Yavaşlık eşiği:"), slownessThreshold_);
+    form->addRow(T("Yavaşlık eşiği:"), slownessThreshold_);
 
     confidenceDelta_ = new QDoubleSpinBox;
     confidenceDelta_->setRange(0.0, 0.5);   // Assumptions kuralı: 0 - 0,5
     confidenceDelta_->setDecimals(2);
     confidenceDelta_->setSingleStep(0.05);
     confidenceDelta_->setPrefix(QStringLiteral("± "));
-    confidenceDelta_->setToolTip(QStringLiteral("Senaryo aralığının genişliği: kötümser/iyimser senaryoda "
+    confidenceDelta_->setToolTip(T("Senaryo aralığının genişliği: kötümser/iyimser senaryoda "
                                                 "her güven katsayısından çıkarılan/eklenen pay"));
-    form->addRow(QStringLiteral("Güven payı (senaryo):"), confidenceDelta_);
+    form->addRow(T("Güven payı (senaryo):"), confidenceDelta_);
 
     // İş birimi 5: Yatırım tutarı. Boş bırakılabilir ("bilinmiyor"): Bu yüzden sayı kutusu
     // (her zaman bir sayı gösterir) yerine metin alanı.
     investment_ = new QLineEdit;
-    investment_->setPlaceholderText(QStringLiteral("boş = bilinmiyor (örn. 2.500.000)"));
-    investment_->setToolTip(QStringLiteral("Yazılıma yapılan tek seferlik yatırım (TL). Girilmezse "
+    investment_->setPlaceholderText(T("boş = bilinmiyor (örn. 2.500.000)"));
+    investment_->setToolTip(T("Yazılıma yapılan tek seferlik yatırım (TL). Girilmezse "
                                            "yatırım sızıntısı gösterilmez."));
-    form->addRow(QStringLiteral("Yatırım tutarı (%1):").arg(currencySymbol()), investment_);
+    form->addRow(T("Yatırım tutarı (%1):").arg(currencySymbol()), investment_);
 
     // Tampon 14b (S4): Seçili modülün yıllık işlem sayısı. Modüle ait olduğu için yalnızca
     // filtrede tek modül seçiliyken açık; boş = bilinmiyor (veriden tahmin edilir).
     annualVolume_ = new QLineEdit;
-    annualVolume_->setToolTip(QStringLiteral(
-        "Bu modülde yılda kaç iş yapılıyor (ERP raporlarından). Girilirse yıllık kayıp "
+    annualVolume_->setToolTip(T("Bu modülde yılda kaç iş yapılıyor (ERP raporlarından). Girilirse yıllık kayıp "
         "\"iş başına kayıp × bu sayı\" ile hesaplanır; boşsa sayı verideki geçmişten tahmin edilir. "
         "Kısa veride (bir yıldan az) yoğun ya da sakin bir ay yılı yanıltabilir."));
-    form->addRow(QStringLiteral("Yıllık işlem sayısı:"), annualVolume_);
+    form->addRow(T("Yıllık işlem sayısı:"), annualVolume_);
 
     // Güven katsayıları iki sütunlu ızgarada: Tampon 8'de 5. kaynak eklenince tek sütun
     // alt alanı uzatıp üstteki öncelik tablosunu sıkıştırıyordu.
@@ -87,16 +88,16 @@ AssumptionsPanel::AssumptionsPanel(IAssumptionsRepository& assumptions, IStructu
         weightsGrid->addWidget(label, row, column);
         weightsGrid->addWidget(weights_[i], row, column + 1);
     }
-    form->addRow(new QLabel(QStringLiteral("<b>Güven katsayıları</b> (0–1)")));
+    form->addRow(new QLabel(T("<b>Güven katsayıları</b> (0–1)")));
     form->addRow(weightsGrid);
     // Tampon 10 (karar 2): Değer değişti ama kaydedilmedi -> rakamlar ESKİ varsayımlarla.
     // Bunu söyleyen bir şey olmazsa kullanıcı "değiştirdim ama hiçbir şey olmadı" sanar.
-    unsavedLabel_ = new QLabel(QStringLiteral("● Kaydedilmemiş değişiklik var: rakamlar henüz eski varsayımlarla."));
+    unsavedLabel_ = new QLabel(T("● Kaydedilmemiş değişiklik var: rakamlar henüz eski varsayımlarla."));
     unsavedLabel_->setWordWrap(true);
     unsavedLabel_->setStyleSheet(QStringLiteral("color: %1; font-weight: bold;").arg(theme::kAmber.darker(130).name()));   // koyu turuncu: dikkat (metin + simge)
     unsavedLabel_->setVisible(false);
     form->addRow(unsavedLabel_);
-    saveButton_ = new QPushButton(QStringLiteral("Kaydet ve yeniden hesapla"));
+    saveButton_ = new QPushButton(T("Kaydet ve yeniden hesapla"));
     form->addRow(saveButton_);
 
     connect(saveButton_, &QPushButton::clicked, this, [this] { save(); });
@@ -161,10 +162,10 @@ void AssumptionsPanel::loadAnnualVolumeField()
     annualVolume_->setEnabled(moduleSelected);
     if (!moduleSelected) {
         annualVolume_->clear();
-        annualVolume_->setPlaceholderText(QStringLiteral("önce filtreden bir modül seçin"));
+        annualVolume_->setPlaceholderText(T("önce filtreden bir modül seçin"));
         return;
     }
-    annualVolume_->setPlaceholderText(QStringLiteral("boş = veriden tahmin (örn. 2.730)"));
+    annualVolume_->setPlaceholderText(T("boş = veriden tahmin (örn. 2.730)"));
     const std::optional<double> stored = storedAnnualVolume();
     annualVolume_->setText(stored ? formatNumber(*stored, 0) : QString());
 }
@@ -221,8 +222,8 @@ void AssumptionsPanel::save()
     bool investmentOk = false;
     const std::optional<double> investment = parseAmount(investment_->text(), investmentOk);
     if (!investmentOk) {
-        showError(QStringLiteral("Yatırım tutarı geçersiz"),
-                  QStringLiteral("Bir tutar girin (örn. 2.500.000) ya da \"bilinmiyor\" için boş bırakın."));
+        showError(T("Yatırım tutarı geçersiz"),
+                  T("Bir tutar girin (örn. 2.500.000) ya da \"bilinmiyor\" için boş bırakın."));
         return;
     }
     // Tampon 14b: Yıllık işlem sayısı (yalnızca tek modül seçiliyken). Boş = bilinmiyor.
@@ -230,8 +231,8 @@ void AssumptionsPanel::save()
     const std::optional<std::int64_t> volumeModule = annualVolume_->isEnabled() ? moduleId_ : std::nullopt;
     const std::optional<double> volume = volumeModule ? parseAmount(annualVolume_->text(), volumeOk) : std::nullopt;
     if (!volumeOk) {
-        showError(QStringLiteral("Yıllık işlem sayısı geçersiz"),
-                  QStringLiteral("Bir sayı girin (örn. 2.730) ya da \"veriden tahmin\" için boş bırakın."));
+        showError(T("Yıllık işlem sayısı geçersiz"),
+                  T("Bir sayı girin (örn. 2.730) ya da \"veriden tahmin\" için boş bırakın."));
         return;
     }
     const std::optional<double> previousVolume = storedAnnualVolume();
@@ -264,7 +265,7 @@ void AssumptionsPanel::save()
         assumptions_.save(organizationId_, updated);
         updateInvestmentCost(structure_, applicationId_, investment);   // İş birimi 5
     } catch (const std::exception& e) {
-        showError(QStringLiteral("Varsayımlar kaydedilemedi"), QString::fromUtf8(e.what()));
+        showError(T("Varsayımlar kaydedilemedi"), QString::fromUtf8(e.what()));
         return;
     }
     updateUnsavedState();   // kaydedildi: uyarı kalkar

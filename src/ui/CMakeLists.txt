@@ -112,3 +112,16 @@ if(APPPULSE_WINDEPLOYQT)
                   --no-system-d3d-compiler --no-opengl-sw --no-compiler-runtime
                   \"\${CMAKE_INSTALL_PREFIX}/apppulse_ui.exe\" COMMAND_ERROR_IS_FATAL ANY)")
 endif()
+
+# Tampon 21e-2: Çeviriler. translations/apppulse_<kod>.ts (tools/ceviri.py üretir) -> .qm. Program açılışta
+# <exe klasörü>/translations/apppulse_<kod>.qm dosyasını yükler; yoksa Türkçe (kaynak dil) görünür.
+find_package(Qt6 REQUIRED COMPONENTS LinguistTools)
+file(GLOB APPPULSE_TS_FILES "${PROJECT_SOURCE_DIR}/translations/apppulse_*.ts")
+if(APPPULSE_TS_FILES)
+    qt_add_lrelease(apppulse_ui TS_FILES ${APPPULSE_TS_FILES} QM_FILES_OUTPUT_VARIABLE APPPULSE_QM_FILES)
+    add_custom_command(TARGET apppulse_ui POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:apppulse_ui>/translations"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${APPPULSE_QM_FILES} "$<TARGET_FILE_DIR:apppulse_ui>/translations"
+        COMMENT "Çeviri dosyaları (.qm) programın yanına kopyalanıyor")
+    install(FILES ${APPPULSE_QM_FILES} DESTINATION translations)
+endif()

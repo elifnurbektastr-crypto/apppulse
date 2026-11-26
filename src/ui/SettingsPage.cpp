@@ -1,5 +1,7 @@
 #include "ui/SettingsPage.h"
 
+#include "ui/Translate.h"
+
 #include "ui/Languages.h"
 #include "ui/OverviewPage.h"
 #include "ui/Theme.h"
@@ -50,7 +52,7 @@ SettingsPage::SettingsPage(AppSettings current, QWidget* parent)
     row->setSpacing(16);
 
     // --- Dil ve görünüm --------------------------------------------------------
-    Card look = createCard(tr("Dil ve görünüm"));
+    Card look = createCard(T("Dil ve görünüm"));
     auto* form = new QFormLayout;
     form->setVerticalSpacing(12);
     language_ = new QComboBox;
@@ -58,44 +60,44 @@ SettingsPage::SettingsPage(AppSettings current, QWidget* parent)
         language_->addItem(lang.nativeName, lang.code);
     }
     selectData(language_, current_.language);
-    form->addRow(tr("Dil:"), language_);
+    form->addRow(T("Dil:"), language_);
 
     theme_ = new QComboBox;
-    theme_->addItem(tr("Açık"), false);
-    theme_->addItem(tr("Koyu"), true);
+    theme_->addItem(T("Açık"), false);
+    theme_->addItem(T("Koyu"), true);
     selectData(theme_, current_.dark);
-    form->addRow(tr("Tema:"), theme_);
+    form->addRow(T("Tema:"), theme_);
 
     accent_ = new QComboBox;
     const std::pair<QString, QColor> accents[] = {
-        {tr("Mor"), QColor(0x6c, 0x5c, 0xe7)},     {tr("Mavi"), QColor(0x2f, 0x80, 0xed)},
-        {tr("Yeşil"), QColor(0x1f, 0x9d, 0x6b)},   {tr("Turuncu"), QColor(0xe8, 0x83, 0x3a)},
-        {tr("Pembe"), QColor(0xd6, 0x45, 0x7f)},   {tr("Lacivert"), QColor(0x3b, 0x4a, 0x8f)},
+        {T("Mor"), QColor(0x6c, 0x5c, 0xe7)},     {T("Mavi"), QColor(0x2f, 0x80, 0xed)},
+        {T("Yeşil"), QColor(0x1f, 0x9d, 0x6b)},   {T("Turuncu"), QColor(0xe8, 0x83, 0x3a)},
+        {T("Pembe"), QColor(0xd6, 0x45, 0x7f)},   {T("Lacivert"), QColor(0x3b, 0x4a, 0x8f)},
     };
     for (const auto& [name, color] : accents) {
         accent_->addItem(swatch(color), name, color.name());
     }
     selectData(accent_, current_.accent.name());
-    form->addRow(tr("Vurgu rengi:"), accent_);
+    form->addRow(T("Vurgu rengi:"), accent_);
 
     fontSize_ = new QComboBox;
-    fontSize_->addItem(tr("Küçük"), 12);
-    fontSize_->addItem(tr("Normal"), 13);
-    fontSize_->addItem(tr("Büyük"), 15);
-    fontSize_->addItem(tr("Çok büyük"), 17);
+    fontSize_->addItem(T("Küçük"), 12);
+    fontSize_->addItem(T("Normal"), 13);
+    fontSize_->addItem(T("Büyük"), 15);
+    fontSize_->addItem(T("Çok büyük"), 17);
     selectData(fontSize_, current_.fontPx);
-    form->addRow(tr("Yazı boyutu:"), fontSize_);
+    form->addRow(T("Yazı boyutu:"), fontSize_);
 
     currency_ = new QComboBox;
     for (const QString& symbol : {QStringLiteral("TL"), QStringLiteral("$"), QStringLiteral("€"), QStringLiteral("£")}) {
         currency_->addItem(symbol, symbol);
     }
     selectData(currency_, current_.currency);
-    currency_->setToolTip(tr("Yalnızca simge değişir: hesaplar, saatlik maliyeti hangi para biriminde girdiyseniz "
+    currency_->setToolTip(T("Yalnızca simge değişir: hesaplar, saatlik maliyeti hangi para biriminde girdiyseniz "
                              "o para birimindedir. Kur çevrimi yapılmaz."));
-    form->addRow(tr("Para birimi:"), currency_);
+    form->addRow(T("Para birimi:"), currency_);
     look.body->addLayout(form);
-    auto* currencyNote = new QLabel(tr("Para birimi yalnızca simgeyi değiştirir; kur çevrimi yapılmaz."));
+    auto* currencyNote = new QLabel(T("Para birimi yalnızca simgeyi değiştirir; kur çevrimi yapılmaz."));
     currencyNote->setWordWrap(true);
     currencyNote->setStyleSheet(mutedStyle());
     look.body->addWidget(currencyNote);
@@ -103,8 +105,8 @@ SettingsPage::SettingsPage(AppSettings current, QWidget* parent)
     row->addWidget(look.frame, 1);
 
     // --- Genel bakış kartları -----------------------------------------------------
-    Card cards = createCard(tr("Genel bakışta görünen kartlar"),
-                            tr("İşareti kaldırılan kart Genel bakış sayfasında gösterilmez. Rakamlar değişmez; "
+    Card cards = createCard(T("Genel bakışta görünen kartlar"),
+                            T("İşareti kaldırılan kart Genel bakış sayfasında gösterilmez. Rakamlar değişmez; "
                                "ilgili ayrıntı diğer sayfalarda durur."));
     auto* grid = new QGridLayout;
     grid->setVerticalSpacing(10);
@@ -123,7 +125,7 @@ SettingsPage::SettingsPage(AppSettings current, QWidget* parent)
 
     auto* buttons = new QHBoxLayout;
     buttons->addStretch();
-    auto* save = new QPushButton(tr("Kaydet ve yeniden başlat"));
+    auto* save = new QPushButton(T("Kaydet ve yeniden başlat"));
     buttons->addWidget(save);
     root->addLayout(buttons);
     root->addStretch(1);

@@ -1,5 +1,7 @@
 #include "ui/ChartWidget.h"
 
+#include "ui/Translate.h"
+
 #include <QFont>
 #include <QFontMetricsF>
 #include <QMouseEvent>
@@ -18,7 +20,7 @@ constexpr double kCornerRadius = 4.0;
 
 ChartWidget::ChartWidget(QWidget* parent)
     : QWidget(parent)
-    , emptyText_(QStringLiteral("Gösterilecek veri yok"))
+    , emptyText_(T("Gösterilecek veri yok"))
 {
     // Fare düğmeye basılmadan da hareket olayı gelsin (üzerine gelince ipucu).
     setMouseTracking(true);

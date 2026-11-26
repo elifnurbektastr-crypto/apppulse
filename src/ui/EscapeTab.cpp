@@ -1,5 +1,7 @@
 #include "ui/EscapeTab.h"
 
+#include "ui/Translate.h"
+
 #include "ui/UiText.h"
 #include "ui/UiWidgets.h"
 
@@ -19,13 +21,12 @@ EscapeTab::EscapeTab(const EscapeCheckService& escapes, QWidget* parent)
     , escapes_(escapes)
 {
     auto* layout = new QVBoxLayout(this);
-    table_ = createTable({QStringLiteral("Modül"), QStringLiteral("İş türü"), QStringLiteral("Cevap bekleyen"),
-                          QStringLiteral("Evet"), QStringLiteral("Hayır"), QStringLiteral("Kullanılan araçlar"),
-                          QStringLiteral("Sistem dışında ort. süre")});
+    table_ = createTable({T("Modül"), T("İş türü"), T("Cevap bekleyen"),
+                          T("Evet"), T("Hayır"), T("Kullanılan araçlar"),
+                          T("Sistem dışında ort. süre")});
     table_->horizontalHeader()->setSectionResizeMode(5, QHeaderView::Stretch);
     layout->addWidget(table_, 1);
-    layout->addWidget(createNote(QStringLiteral(
-        "Ajan kullanılmıyorsa sistem, çalışanın başka araca geçtiğini göremez; hata sonrası terk edilen ya da beklenenin 2 katından uzun "
+    layout->addWidget(createNote(T("Ajan kullanılmıyorsa sistem, çalışanın başka araca geçtiğini göremez; hata sonrası terk edilen ya da beklenenin 2 katından uzun "
         "süren işleri işaretler ve çalışana kendi ekranında \"Bu işi başka yolla mı yaptın?\" diye sorar. "
         "Teyit edilmemiş şüphe düşük güvenle (0,30) hesaba girer. Bu tablo kimlik içermez (KVKK); 3'ten az \"evet\" "
         "olan iş türünde araç ve süre gizlenir ki tek kişinin cevabı geri çıkarılamasın. "
@@ -63,18 +64,18 @@ void EscapeTab::showData(const DashboardData& dashboard)
             tools = QStringLiteral("—");   // kaçış teyit edilmedi: gizlenecek bir şey yok
             average = QStringLiteral("—");
         } else if (r.summary.detailsHidden) {
-            tools = QStringLiteral("az teyit (gizlendi)");
+            tools = T("az teyit (gizlendi)");
             average = QStringLiteral("—");
         } else {
             for (const auto& [tool, count] : r.summary.tools) {
                 tools += (tools.isEmpty() ? QString() : QStringLiteral(", ")) + toQString(tool) + QLatin1Char(' ')
                        + QString::number(count);
             }
-            average = formatNumber(*r.summary.averageMinutes, 0) + QStringLiteral(" dk");
+            average = formatNumber(*r.summary.averageMinutes, 0) + T(" dk");
         }
         auto* toolItem = textItem(tools);
         if (r.summary.detailsHidden && r.summary.confirmed > 0) {
-            toolItem->setToolTip(QStringLiteral("Küçük grup koruması: 3'ten az \"evet\" cevabı olan iş türünde araç ve "
+            toolItem->setToolTip(T("Küçük grup koruması: 3'ten az \"evet\" cevabı olan iş türünde araç ve "
                                                 "süre gösterilmez; tek kişinin cevabı toplu rakamdan geri çıkarılamasın."));
         }
         table_->setItem(row, 5, toolItem);

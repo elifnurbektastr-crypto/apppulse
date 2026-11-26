@@ -9,6 +9,8 @@
 // servisler onlara referans tutar; main bitene kadar hepsi geçerlidir.
 
 #include "application/AnalyticsService.h"
+
+#include "ui/Translate.h"
 #include "application/DashboardService.h"
 #include "application/EscapeCheckService.h"
 #include "application/FallbackBaselineCalculator.h"
@@ -36,12 +38,15 @@
 #include "ui/MainWindow.h"
 #include "ui/Theme.h"
 #include "ui/AppSettings.h"
+#include "ui/Languages.h"
 #include "ui/UiText.h"
 
 #include <QApplication>
 #include <QDir>
 #include <QDateTime>
 #include <QFileInfo>
+#include <QLibraryInfo>
+#include <QTranslator>
 
 #include <stdexcept>
 #include <QMessageBox>
@@ -54,6 +59,7 @@
 using namespace apppulse;
 using namespace apppulse::application;
 using namespace apppulse::infrastructure;
+using apppulse::ui::T;   // Tampon 21e-2: çevrilebilir metin
 
 namespace {
 
@@ -122,16 +128,16 @@ ui::ImportOutcome importDataFolder(SqliteDatabase& database, const QString& fold
     // görünüyordu; veriyi üreten, klasöre bunu yazar. Alternatif (kullanıcıya sormak) her yüklemede soru demekti.
     identity.simulated = simulatedFolder;
     if (identity.simulated) {
-        identity.sourceName += QStringLiteral(" · simülasyon");
+        identity.sourceName += T(" · simülasyon");
     }
     identity.periodStart = summary.period.start;
     identity.periodEnd = summary.period.end;
     identity.fullMonthPeriod = summary.period.fullMonth;
     outcome.identity = identity;
-    outcome.summary = QStringLiteral("%1 deneme, %2 modül, %3 sorun").arg(summary.attemptCount).arg(summary.moduleCount)
+    outcome.summary = T("%1 deneme, %2 modül, %3 sorun").arg(summary.attemptCount).arg(summary.moduleCount)
                           .arg(summary.issueCount)
                     + (summary.defaultedIssueCount > 0
-                           ? QStringLiteral(" (%1'i sorunlar.csv'de yok: varsayılanla)").arg(summary.defaultedIssueCount)
+                           ? T(" (%1'i sorunlar.csv'de yok: varsayılanla)").arg(summary.defaultedIssueCount)
                            : QString());
     return outcome;
 }
@@ -155,6 +161,24 @@ int main(int argc, char* argv[])
     appearance.fontPx = settings.fontPx;
     ui::theme::applyAppearance(appearance);
     ui::setCurrencySymbol(settings.currency);
+    // Tampon 21e-2: Dil. Türkçe kaynak dildir (çeviri dosyası gerekmez). Diğer dillerde AppPulse çevirisi ve Qt'nin
+    // kendi düğme metinleri ("Evet/Hayır") yüklenir; Arapçada arayüz sağdan sola aynalanır.
+    ui::setUiLanguage(settings.language);
+    static QTranslator appTranslator;
+    static QTranslator qtTranslator;
+    const QString translations = QCoreApplication::applicationDirPath() + QStringLiteral("/translations");
+    if (settings.language != QStringLiteral("tr")
+        && appTranslator.load(QStringLiteral("apppulse_") + settings.language, translations)) {
+        QCoreApplication::installTranslator(&appTranslator);
+    }
+    if (qtTranslator.load(QStringLiteral("qtbase_") + settings.language, translations)
+        || qtTranslator.load(QStringLiteral("qtbase_") + settings.language,
+                             QLibraryInfo::path(QLibraryInfo::TranslationsPath))) {
+        QCoreApplication::installTranslator(&qtTranslator);
+    }
+    if (const ui::LanguageInfo* language = ui::findLanguage(settings.language); language && language->rightToLeft) {
+        QApplication::setLayoutDirection(Qt::RightToLeft);
+    }
     QGuiApplication::styleHints()->setColorScheme(Qt::ColorScheme::Light);
     QApplication::setStyle(QStringLiteral("Fusion"));
     QApplication::setPalette(QApplication::style()->standardPalette());
@@ -229,7 +253,7 @@ int main(int argc, char* argv[])
                 entry.attemptCount = info.attemptCount;
                 if (info.organizationId == demo.organizationId) {
                     entry.identity = toIdentity(demo);
-                    entry.label = QStringLiteral("Demo");
+                    entry.label = T("Demo");
                 } else {
                     if (!info.firstAttempt) {
                         continue;   // denemesi olmayan kurum gösterilmez (analiz edilecek bir şey yok)
@@ -240,7 +264,7 @@ int main(int argc, char* argv[])
                     entry.identity.organizationName = ui::toQString(info.organizationName);
                     entry.identity.applicationName = ui::toQString(info.applicationName);
                     entry.identity.sourceName = ui::toQString(info.organizationName)
-                                              + (info.simulated ? QStringLiteral(" · simülasyon") : QString());
+                                              + (info.simulated ? T(" · simülasyon") : QString());
                     entry.identity.simulated = info.simulated;
                     entry.identity.periodStart = period.start;
                     entry.identity.periodEnd = period.end;

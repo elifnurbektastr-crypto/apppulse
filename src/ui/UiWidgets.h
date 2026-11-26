@@ -6,7 +6,10 @@
 // taşınınca hepsi aynı tablo/kart/metin yardımcılarını kullanabilsin diye burada.
 // Yalnızca görünüm: İş kuralı yok (o application katmanında).
 
+#include "application/DashboardService.h"
 #include "application/ScenarioAnalyzer.h"
+
+#include "ui/Translate.h"
 
 #include <QColor>
 #include <QString>
@@ -39,6 +42,11 @@ QLabel* createNote(const QString& text);
 QColor robustnessColor(application::Robustness robustness);
 
 // Birden çok parçada aynı açıklama (öncelik listesi ve Sorunlar sekmesi).
+// Tampon 21e-2: Satır uyarıları ve yıllık hacim kaynağı arayüzde, çevrilebilir kurulur (içlerinde sayı geçtiği
+// için hesap katmanının Türkçe metni doğrudan çevrilemez). Mantık application::rowWarnings ile aynıdır.
+QString rowWarningTextUi(const application::DashboardRow& row);
+QString volumeSourceUi(const application::AnnualVolume& volume);
+
 QString unseparatedTooltip();   // Tampon 13 (S2): "Kayıp ayrıştırılamadı"
 QString adjustedTooltip();      // Tampon 15 (S3): "Karşılaştırmalı tahminle düzeltildi"
 
