@@ -32,7 +32,9 @@
 #include <QFont>
 #include <QDateTime>
 #include <QTime>
+#include <QDateEdit>
 #include <QDialog>
+#include <QDialogButtonBox>
 #include <QDir>
 #include <QDoubleSpinBox>
 #include <QFileDialog>
@@ -175,6 +177,13 @@ void MainWindow::buildUi()
     auto* decisionsLayout = new QVBoxLayout(decisions);
     decisionsLayout->setContentsMargins(0, 0, 0, 0);
     auto* sortRow = new QHBoxLayout;
+    if (actions_.markFixApplied) {
+        auto* applied = new QPushButton(QStringLiteral("✓ Uygulandı olarak işaretle…"));
+        applied->setToolTip(QStringLiteral("Bir düzeltme yapıldıysa kaydedin: sorun çözülür ve Önce / sonra sayfasında "
+                                           "tahmini tasarruf ile gerçekleşen karşılaştırılır."));
+        connect(applied, &QPushButton::clicked, this, [this] { recordFix(); });
+        sortRow->addWidget(applied);
+    }
     sortRow->addStretch();
     sortRow->addWidget(new QLabel(QStringLiteral("Sırala:")));
     sortOrder_ = new QComboBox;
@@ -237,6 +246,7 @@ void MainWindow::buildUi()
     navLayout->addWidget(addPage(QStringLiteral(u"\uE8FD"), QStringLiteral("Kararlar"), decisions));
     navLayout->addWidget(addPage(QStringLiteral(u"\uE8EF"), QStringLiteral("B\u00FCt\u00E7e plan\u0131"), budgetPage));
     navLayout->addWidget(addPage(QStringLiteral(u"\uE9D2"), QStringLiteral("Analiz"), inCard(analysis)));
+    impactPageIndex_ = pages_->count();
     navLayout->addWidget(addPage(QStringLiteral(u"\uE81C"), QStringLiteral("Önce / sonra"), inCard(impactTab)));
     const int escapeIndex = pages_->count();
     navLayout->addWidget(addPage(QStringLiteral(u"\uE8AB"), QStringLiteral("Kaçış teyitleri"), inCard(escapeTab)));
@@ -383,6 +393,64 @@ std::unique_ptr<QDialog> MainWindow::createExplainDialog()
     connect(close, &QPushButton::clicked, dialog.get(), &QDialog::accept);
     layout->addWidget(close, 0, Qt::AlignRight);
     return dialog;
+}
+
+void MainWindow::recordFix()
+{
+    if (!lastView_ || lastView_->priorities.empty()) {
+        showError(QStringLiteral("Açık sorun yok"), QStringLiteral("Bu seçimde düzeltmesi kaydedilecek açık sorun yok."));
+        return;
+    }
+    QDialog dialog(this);
+    dialog.setWindowTitle(QStringLiteral("Düzeltme uygulandı"));
+    dialog.setStyleSheet(QStringLiteral("QDialog { background: #ffffff; }"));
+    auto* layout = new QVBoxLayout(&dialog);
+    layout->setContentsMargins(24, 20, 24, 20);
+    auto* form = new QFormLayout;
+    auto* issueBox = new QComboBox;
+    for (const DashboardRow& row : lastView_->priorities) {
+        issueBox->addItem(toQString(row.moduleName) + QStringLiteral(" · ") + toQString(row.item.title),
+                          QVariant::fromValue<qlonglong>(row.item.issueId));
+    }
+    auto* dateEdit = new QDateEdit(QDate::currentDate());
+    dateEdit->setCalendarPopup(true);
+    dateEdit->setMaximumDate(QDate::currentDate());   // gelecekte uygulanmış düzeltme olmaz
+    dateEdit->setDisplayFormat(QStringLiteral("dd.MM.yyyy"));
+    auto* noteEdit = new QLineEdit;
+    noteEdit->setPlaceholderText(QStringLiteral("ör. ekran sadeleştirildi (isteğe bağlı)"));
+    form->addRow(QStringLiteral("Sorun:"), issueBox);
+    form->addRow(QStringLiteral("Uygulama tarihi:"), dateEdit);
+    form->addRow(QStringLiteral("Not:"), noteEdit);
+    layout->addLayout(form);
+    auto* info = new QLabel(QStringLiteral("Sorun \"çözüldü\" olur ve öncelik listesinden çıkar. Önce / sonra sayfası bu "
+                                           "tarihten önceki ve sonraki kaybı karşılaştırır. Kayıt sonradan değiştirilemez."));
+    info->setWordWrap(true);
+    info->setStyleSheet(QStringLiteral("color: #8a8fa3; font-size: 12px;"));
+    layout->addWidget(info);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    buttons->button(QDialogButtonBox::Ok)->setText(QStringLiteral("Kaydet"));
+    buttons->button(QDialogButtonBox::Cancel)->setText(QStringLiteral("Vazgeç"));
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    layout->addWidget(buttons);
+    if (dialog.exec() != QDialog::Accepted) {
+        statusBar()->showMessage(QStringLiteral("Düzeltme kaydı iptal edildi."), 5000);
+        return;
+    }
+    const QDate date = dateEdit->date();
+    const QString title = issueBox->currentText();
+    try {
+        actions_.markFixApplied(issueBox->currentData().toLongLong(), DateTime(date.year(), date.month(), date.day()),
+                                noteEdit->text());
+    } catch (const std::exception& e) {
+        showError(QStringLiteral("Kaydedilemedi"), QString::fromUtf8(e.what()));
+        return;
+    }
+    refresh();
+    showPage(impactPageIndex_);
+    statusBar()->showMessage(QStringLiteral("Kaydedildi: %1 uygulandı (%2). Önce / sonra karşılaştırması aşağıda; "
+                                            "sonrası için yeterli veri biriktikçe netleşir.")
+                                 .arg(title, date.toString(QStringLiteral("dd.MM.yyyy"))));
 }
 
 void MainWindow::showPage(int index)

@@ -45,6 +45,8 @@ target_sources(apppulse_core PRIVATE
     DashboardService.cpp
     RootCauseAdvisor.h
     RootCauseAdvisor.cpp
+    FixRecording.h
+    FixRecording.cpp
     IssueClassification.h
     IssueClassification.cpp
     ScenarioAnalyzer.h

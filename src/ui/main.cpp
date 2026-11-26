@@ -17,7 +17,9 @@
 #include "application/MedianBaselineCalculator.h"
 #include "application/NetBenefitStrategy.h"
 #include "application/TimeBasedCostCalculator.h"
+#include "application/FixRecording.h"
 #include "infrastructure/ActivityLog.h"
+#include "infrastructure/SqliteTransaction.h"
 #include "infrastructure/CsvImport.h"
 #include "infrastructure/CsvImporter.h"
 #include "infrastructure/DemoScenario.h"
@@ -34,6 +36,7 @@
 
 #include <QApplication>
 #include <QDir>
+#include <QDateTime>
 #include <QFileInfo>
 
 #include <stdexcept>
@@ -187,6 +190,20 @@ int main(int argc, char* argv[])
         };
         actions.importAgentFolder = [&database](const QString& folder, std::int64_t copyFrom) {
             return importDataFolder(database, folder, copyFrom, SourceKind::Agent);
+        };
+        // Tampon 20c: iki yazma (iyileştirme kaydı + sorun durumu) tek işlemde: ya ikisi ya hiçbiri.
+        actions.markFixApplied = [&database](std::int64_t issueId, const domain::DateTime& appliedAt,
+                                             const QString& note) {
+            SqliteTransaction transaction(database);
+            SqliteIssueRepository fixIssues(database);
+            SqliteInterventionRepository fixes(database);
+            const QDateTime clock = QDateTime::currentDateTime();
+            const domain::DateTime now(clock.date().year(), clock.date().month(), clock.date().day(), clock.time().hour(),
+                               clock.time().minute());
+            markFixApplied(fixIssues, fixes, issueId, appliedAt,
+                           note.trimmed().isEmpty() ? std::nullopt : std::optional<std::string>(note.toStdString()),
+                           now);
+            transaction.commit();
         };
         // Klasör seçimi data/import'ta açılsın (yoksa data/): kendi verin burada, depoya girmez.
         actions.importStartFolder =

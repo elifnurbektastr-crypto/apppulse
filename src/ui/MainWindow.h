@@ -95,6 +95,9 @@ struct DataSourceActions {
     std::function<ImportOutcome(const QString& folder, std::int64_t copyAssumptionsFrom)> importFolder;
     // Tampon 18d: "Ajan günlüklerini yükle": ortak klasördeki <kod>.csv günlükleri (+ isteğe bağlı sorunlar.csv).
     std::function<ImportOutcome(const QString& folder, std::int64_t copyAssumptionsFrom)> importAgentFolder;
+    // Tampon 20c: "Uygulandı olarak işaretle": iyileştirme kaydı + sorun çözüldü (tek işlemde). Kural
+    // ihlalinde istisna fırlatır (mesajı kullanıcıya gösterilir), hiçbir şey yazılmaz.
+    std::function<void(std::int64_t issueId, const domain::DateTime& appliedAt, const QString& note)> markFixApplied;
     QString importStartFolder;   // klasör seçim penceresinin açılacağı yer (data/import)
 };
 
@@ -137,6 +140,7 @@ private:
     enum class ImportKind { Csv, Agent };
     void importFolder(ImportKind kind);
     void returnToDemo();         // Tampon 17c: Dosya -> Demo verisine dön
+    void recordFix();            // Tampon 20c: Kararlar -> "Uygulandı olarak işaretle…"
     void applyIdentity(DataIdentity identity);   // veri kaynağı değişti: formu, filtreyi ve rakamları yenile
     void changeRootCause(std::int64_t issueId, domain::RootCause cause);
     // Tampon 16c: Varsayımlar kaydedildi -> yeniden hesapla, "önce → sonra" mesajını yaz.
@@ -157,6 +161,7 @@ private:
     DataIdentity identity_;
     DataSourceActions actions_;
     QAction* returnToDemoAction_ = nullptr;   // yalnızca içe aktarılan veri gösterilirken açık
+    int impactPageIndex_ = 0;                 // Tampon 20c: kayıttan sonra Önce / sonra sayfasına geçilir
 
     // Bileşenler (sahibi Qt ebeveyn zinciri; yukarıdaki nota bakın)
     // Tampon 19a: Üst çubuk (sayfa adı, kaynak, dönem, SİMÜLE VERİ etiketi) ve sol menülü sayfalar.
