@@ -136,6 +136,23 @@ struct DashboardData {
 // birden çok modül: kaç modülde dönem tipik olmayabilir. Mevsimsellik uyarısı varsa başında "⚠".
 std::string annualVolumeNote(const std::vector<ModuleVolume>& volumes);
 
+// Tampon 19a: Genel bakış ekranının eğilim verisi (kartlardaki küçük grafikler, "geçen aya göre").
+// Hesap build() ile AYNI kayıp kurallarıdır (AnalyticsService); yalnızca dönem farklıdır.
+struct TrendWeek {
+    domain::DateTime start;            // haftanın başı (dahil); bitiş = start + 7 gün (hariç)
+    int attemptCount = 0;              // haftada başlayan denemeler (0: o hafta veri yok)
+    double lostHours = 0.0;            // ölçülen + tahmini kayıp süre
+    double weightedLossTl = 0.0;       // güven ağırlıklı TL (o hafta, yıllıklandırılmamış)
+};
+
+struct DashboardTrend {
+    std::vector<TrendWeek> weeks;      // eskiden yeniye; son hafta dönem sonunda biter
+    // Önceki dönem: dönem tam bir takvim ayıysa önceki ay, değilse hemen önceki aynı uzunlukta dönem.
+    // O dönemde hiç deneme yoksa değerler BOŞ (karşılaştırma uydurulmaz).
+    std::optional<double> previousAnnualLossTl;
+    std::optional<double> previousLostHours;
+};
+
 class DashboardService {
 public:
 
@@ -152,6 +169,13 @@ public:
                         const domain::DateTime& periodStart, const domain::DateTime& periodEnd,
                         const domain::Assumptions& assumptions,
                         PriorityOrder order = PriorityOrder::NetBenefit) const;
+
+    // Tampon 19a: Son `weekCount` hafta (dönem sonuna kadar) ve önceki dönemin özeti.
+    // Neden ayrı fonksiyon (build'e eklenmedi)? build() her filtre/sıralama değişikliğinde çalışır ve
+    // testleri tek dönemi denetler; eğilim ek dönemler analiz ettiği için yalnızca gerektiğinde istenir.
+    DashboardTrend buildTrend(std::int64_t applicationId, std::optional<std::int64_t> moduleId,
+                              const domain::DateTime& periodStart, const domain::DateTime& periodEnd,
+                              const domain::Assumptions& assumptions, int weekCount = 8) const;
 
 private:
     const AnalyticsService& analytics_;

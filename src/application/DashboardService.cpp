@@ -9,6 +9,8 @@
 #include <algorithm>
 #include <map>
 #include <iterator>
+#include <string>
+#include <utility>
 
 namespace apppulse::application {
 
@@ -263,6 +265,80 @@ std::string annualVolumeNote(const std::vector<ModuleVolume>& volumes)
         note = "⚠ " + std::to_string(warnings) + " modülde dönem tipik olmayabilir. " + note;
     }
     return note;
+}
+
+namespace {
+
+// "2026-11-01T00:00:00" -> (2026, 11) ve ayın ilk anı mı?
+bool isMonthStart(const DateTime& t, int& year, int& month)
+{
+    const std::string text = t.toString();
+    year = std::stoi(text.substr(0, 4));
+    month = std::stoi(text.substr(5, 2));
+    return text.substr(8) == "01T00:00:00";
+}
+
+// Önceki dönem: [start, end) tam bir takvim ayıysa önceki ay; değilse aynı uzunlukta hemen önceki dönem.
+std::pair<DateTime, DateTime> previousPeriod(const DateTime& start, const DateTime& end)
+{
+    int y = 0;
+    int m = 0;
+    int ey = 0;
+    int em = 0;
+    if (isMonthStart(start, y, m) && isMonthStart(end, ey, em) && (ey * 12 + em) == (y * 12 + m) + 1) {
+        const int prevMonth = m == 1 ? 12 : m - 1;
+        const int prevYear = m == 1 ? y - 1 : y;
+        return {DateTime(prevYear, prevMonth, 1), start};
+    }
+    return {start.plusMinutes(-start.minutesUntil(end)), start};
+}
+
+} // namespace
+
+DashboardTrend DashboardService::buildTrend(std::int64_t applicationId, std::optional<std::int64_t> moduleId,
+                                            const DateTime& periodStart, const DateTime& periodEnd,
+                                            const Assumptions& assumptions, int weekCount) const
+{
+    constexpr double kWeekMinutes = 7.0 * 24.0 * 60.0;
+    std::vector<Module> modules;
+    for (const Module& module : structure_.findModulesByApplication(applicationId)) {
+        if (!moduleId.has_value() || *module.id() == *moduleId) {
+            modules.push_back(module);
+        }
+    }
+
+    DashboardTrend trend;
+    for (int i = weekCount; i >= 1; --i) {
+        TrendWeek week{periodEnd.plusMinutes(-kWeekMinutes * i)};
+        const DateTime weekEnd = week.start.plusMinutes(kWeekMinutes);
+        for (const Module& module : modules) {
+            const ModuleLossReport report = analytics_.analyzeModule(
+                *module.id(), week.start, weekEnd, assumptions,
+                AnnualizationInput{module.annualAttemptVolume(), std::nullopt});
+            week.attemptCount += report.attemptCount;
+            week.lostHours += report.total.totalMinutes() / 60.0;
+            week.weightedLossTl += report.total.weightedCostTl;
+        }
+        trend.weeks.push_back(week);
+    }
+
+    const auto [previousStart, previousEnd] = previousPeriod(periodStart, periodEnd);
+    int previousAttempts = 0;
+    double previousAnnual = 0.0;
+    double previousMinutes = 0.0;
+    for (const Module& module : modules) {
+        const ModuleLossReport report = analytics_.analyzeModule(
+            *module.id(), previousStart, previousEnd, assumptions,
+            AnnualizationInput{module.annualAttemptVolume(), std::nullopt});
+        previousAttempts += report.attemptCount;
+        previousAnnual += report.total.annualizedWeightedCostTl;
+        previousMinutes += report.total.totalMinutes();
+    }
+    if (previousAttempts > 0) {
+        trend.previousAnnualLossTl = previousAnnual;
+        trend.previousLostHours = previousMinutes / 60.0;
+    }
+    return trend;
 }
 
 } // namespace apppulse::application

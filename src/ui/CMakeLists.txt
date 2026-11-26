@@ -38,8 +38,16 @@ add_executable(apppulse_ui WIN32
     ImpactTab.cpp
     EscapeTab.h
     EscapeTab.cpp
-    SummaryCards.h
-    SummaryCards.cpp
+    Theme.h
+    Theme.cpp
+    Sparkline.h
+    Sparkline.cpp
+    AreaTrendChart.h
+    AreaTrendChart.cpp
+    DonutChart.h
+    DonutChart.cpp
+    OverviewPage.h
+    OverviewPage.cpp
     PriorityTable.h
     PriorityTable.cpp
     AssumptionsPanel.h

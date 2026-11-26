@@ -252,3 +252,59 @@ TEST_F(AcceptanceDataTest, WhereIsTheLossPlaces)
     EXPECT_EQ(330, depot.attemptCount);                     // 11/gün × 30
     EXPECT_EQ(std::vector<std::string>{"Barkod okuma hatası"}, depot.issueTitles);
 }
+
+// Tampon 19a: Genel bakışın eğilim verisi. Kabul verisi 1 Eylül – 30 Kasım, her gün 21 deneme.
+TEST_F(AcceptanceDataTest, TrendWeeksAndPreviousMonth)
+{
+    const SqliteTaskAttemptRepository attempts(db_);
+    const SqliteIssueRepository issues(db_);
+    const SqliteStructureRepository structure(db_);
+    const SqliteTaskBaselineRepository baselines(db_);
+    const ManualBaselineCalculator manual(baselines);
+    const MedianBaselineCalculator median;
+    const FallbackBaselineCalculator baseline(manual, median);
+    const TimeBasedCostCalculator cost;
+    const AnalyticsService analytics(attempts, baseline, cost);
+    const NetBenefitStrategy strategy;
+    const ImprovementPlanner planner(strategy);
+    const ScenarioAnalyzer scenarios(analytics);
+    const SqliteInterventionRepository interventions(db_);
+    const ImpactReportService impact(analytics, attempts, issues, interventions);
+    const DashboardService dashboard(analytics, planner, scenarios, impact, structure, issues);
+    const Assumptions assumptions = *SqliteAssumptionsRepository(db_).findByOrganization(summary_.organizationId);
+
+    const DashboardTrend trend = dashboard.buildTrend(summary_.applicationId, std::nullopt, summary_.period.start,
+                                                      summary_.period.end, assumptions);
+    ASSERT_EQ(8u, trend.weeks.size());
+    EXPECT_EQ(summary_.period.end, trend.weeks.back().start.plusMinutes(7 * 24 * 60));
+    int attemptsInWeeks = 0;
+    for (std::size_t i = 0; i < trend.weeks.size(); ++i) {
+        EXPECT_EQ(7 * 21, trend.weeks[i].attemptCount) << i;   // 8 haftanın hepsi veri içinde
+        attemptsInWeeks += trend.weeks[i].attemptCount;
+        if (i > 0) {
+            EXPECT_LT(trend.weeks[i - 1].start, trend.weeks[i].start);
+        }
+    }
+    EXPECT_EQ(56 * 21, attemptsInWeeks);
+
+    // Dönem tam ay (Kasım) -> önceki dönem Ekim; rakamlar Ekim için build() ile aynı.
+    const DashboardData october = dashboard.build(summary_.applicationId, std::nullopt, DateTime(2026, 10, 1),
+                                                  DateTime(2026, 11, 1), assumptions);
+    ASSERT_TRUE(trend.previousAnnualLossTl.has_value());
+    EXPECT_NEAR(october.annualizedWeightedLossTl, *trend.previousAnnualLossTl, 1e-6);
+    EXPECT_NEAR(october.periodLostHours, *trend.previousLostHours, 1e-9);
+
+    // Tam ay değilse: hemen önceki aynı uzunlukta dönem (8–15 Kasım -> 1–8 Kasım).
+    const DashboardTrend week = dashboard.buildTrend(summary_.applicationId, std::nullopt, DateTime(2026, 11, 8),
+                                                     DateTime(2026, 11, 15), assumptions, 1);
+    const DashboardData firstWeek = dashboard.build(summary_.applicationId, std::nullopt, DateTime(2026, 11, 1),
+                                                    DateTime(2026, 11, 8), assumptions);
+    ASSERT_TRUE(week.previousLostHours.has_value());
+    EXPECT_NEAR(firstWeek.periodLostHours, *week.previousLostHours, 1e-9);
+
+    // Verinin başlamasından önceki dönem: karşılaştırma uydurulmaz.
+    const DashboardTrend early = dashboard.buildTrend(summary_.applicationId, std::nullopt, DateTime(2026, 9, 1),
+                                                      DateTime(2026, 10, 1), assumptions);
+    EXPECT_FALSE(early.previousAnnualLossTl.has_value());
+    EXPECT_EQ(0, early.weeks.front().attemptCount);
+}

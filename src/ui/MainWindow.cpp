@@ -16,11 +16,15 @@
 #include "ui/PlacesTab.h"
 #include "ui/PriorityTable.h"
 #include "ui/RootCauseTab.h"
-#include "ui/SummaryCards.h"
+#include "ui/OverviewPage.h"
+#include "ui/Theme.h"
 #include "ui/UiText.h"
 #include "ui/UiWidgets.h"
 
 #include <QAction>
+#include <QButtonGroup>
+#include <QStackedWidget>
+#include <QToolButton>
 #include <QApplication>
 #include <QColor>
 #include <QComboBox>
@@ -82,90 +86,173 @@ MainWindow::MainWindow(const DashboardService& dashboard, IAssumptionsRepository
     refresh();
 }
 
+namespace {
+
+// Bir parçayı beyaz karta koyar (başlıksız: başlık zaten üst çubukta sayfa adı olarak var).
+QFrame* inCard(QWidget* content)
+{
+    auto* frame = new QFrame;
+    frame->setObjectName(QStringLiteral("card"));
+    auto* layout = new QVBoxLayout(frame);
+    layout->setContentsMargins(16, 12, 16, 12);
+    layout->addWidget(content);
+    return frame;
+}
+
+} // namespace
+
 void MainWindow::buildUi()
 {
+    // Tampon 19a: Sol menü + üst çubuk + sayfalar. Eskiden her şey tek ekrandaydı (kartlar, liste, sekmeler,
+    // varsayımlar); yönetici için fazla yazı ve kalabalıktı. Şimdi ilk ekran "Genel bakış" (rakam ve grafik),
+    // ayrıntılar menüdeki sayfalarda.
+    setStyleSheet(theme::styleSheet());
+    resize(1440, 900);
     auto* central = new QWidget;
-    auto* root = new QVBoxLayout(central);
+    auto* outer = new QHBoxLayout(central);
+    outer->setContentsMargins(0, 0, 0, 0);
+    outer->setSpacing(0);
 
-    // --- 1. Başlık şeridi: SİMÜLE VERİ etiketi (Bölüm 10) ---------------------
-    banner_ = new QLabel;
-    banner_->setStyleSheet("background: #f39c12; color: white; font-weight: bold; padding: 8px;"
-                           "border-radius: 4px; font-size: 13px;");
-    root->addWidget(banner_);
+    // --- Sol menü --------------------------------------------------------------
+    auto* nav = new QFrame;
+    nav->setObjectName(QStringLiteral("nav"));
+    nav->setFixedWidth(76);
+    auto* navLayout = new QVBoxLayout(nav);
+    navLayout->setContentsMargins(14, 18, 14, 18);
+    navLayout->setSpacing(10);
+    auto* logo = new QLabel(QStringLiteral("AP"));
+    logo->setObjectName(QStringLiteral("logo"));
+    logo->setFixedSize(48, 48);
+    logo->setAlignment(Qt::AlignCenter);
+    logo->setToolTip(QStringLiteral("AppPulse"));
+    navLayout->addWidget(logo);
+    navLayout->addSpacing(20);
+    outer->addWidget(nav);
 
-    // --- 2. Gösterge kartları (Tampon 16b: kendi sınıfı) -------------------------
-    auto* cards = new SummaryCards;
-    root->addWidget(cards);
-
-    // --- 3. Modül seçimi + öncelik listesi ------------------------------------
-    auto* filterRow = new QHBoxLayout;
-    filterRow->addWidget(new QLabel(QStringLiteral("Modül:")));
+    // --- Sağ taraf: üst çubuk + sayfalar ----------------------------------------
+    auto* main = new QWidget;
+    main->setObjectName(QStringLiteral("page"));
+    auto* mainLayout = new QVBoxLayout(main);
+    mainLayout->setContentsMargins(28, 20, 28, 16);
+    mainLayout->setSpacing(16);
+    auto* top = new QHBoxLayout;
+    top->setSpacing(12);
+    auto* titles = new QVBoxLayout;
+    titles->setSpacing(2);
+    pageTitle_ = new QLabel;
+    pageTitle_->setObjectName(QStringLiteral("pageTitle"));
+    pageSubtitle_ = new QLabel;
+    pageSubtitle_->setObjectName(QStringLiteral("pageSubtitle"));
+    titles->addWidget(pageTitle_);
+    titles->addWidget(pageSubtitle_);
+    top->addLayout(titles);
+    top->addStretch();
+    simulatedChip_ = createChip(QStringLiteral("SİMÜLE VERİ"), theme::kAmber, theme::kWarnSoft);
+    simulatedChip_->setToolTip(QStringLiteral("Bu rakamlar simülasyon verisinden; gerçek ölçüm değil (Bölüm 10)."));
+    top->addWidget(simulatedChip_);
+    periodChip_ = new QLabel;
+    periodChip_->setStyleSheet(QStringLiteral("QLabel { background: #ffffff; border: 1px solid #e3e5ee; border-radius: 8px;"
+                                              " padding: 6px 12px; font-weight: 600; }"));
+    top->addWidget(periodChip_);
     moduleFilter_ = new QComboBox;
-    moduleFilter_->setMinimumWidth(220);
-    filterRow->addWidget(moduleFilter_);
-    filterRow->addSpacing(24);
+    moduleFilter_->setMinimumWidth(200);
+    moduleFilter_->setToolTip(QStringLiteral("Modül: bütün sayfalar bu seçime göre"));
+    top->addWidget(moduleFilter_);
+    mainLayout->addLayout(top);
+    pages_ = new QStackedWidget;
+    mainLayout->addWidget(pages_, 1);
+    outer->addWidget(main, 1);
 
-    // İş birimi 4: sıralama ölçütü. "Önerilir" etiketinin anlamı ölçütten bağımsız.
-    filterRow->addWidget(new QLabel(QStringLiteral("Sırala:")));
+    // --- Sayfalar (Tampon 16a: her parça kendi sınıfı, IDashboardView) ------------
+    overview_ = new OverviewPage;
+    auto* placesTab = new PlacesTab;   // Tampon 18d: "Nerede kaybediliyor?" (modül × ekran)
+
+    // Kararlar: öncelik listesi + sıralama ölçütü (İş birimi 4: "Önerilir" etiketi ölçütten bağımsız).
+    auto* decisions = new QWidget;
+    auto* decisionsLayout = new QVBoxLayout(decisions);
+    decisionsLayout->setContentsMargins(0, 0, 0, 0);
+    auto* sortRow = new QHBoxLayout;
+    sortRow->addStretch();
+    sortRow->addWidget(new QLabel(QStringLiteral("Sırala:")));
     sortOrder_ = new QComboBox;
     sortOrder_->addItem(QStringLiteral("Net fayda (ilk yıl)"), static_cast<int>(PriorityOrder::NetBenefit));
     sortOrder_->addItem(QStringLiteral("Geri ödeme süresi (kısa önce)"), static_cast<int>(PriorityOrder::Payback));
-    filterRow->addWidget(sortOrder_);
-    filterRow->addStretch();
-    root->addLayout(filterRow);
-
-    // Tampon 16b: Öncelik listesi kendi sınıfı. Kök neden değişikliğini sinyalle bildirir;
-    // kaydı ve yeniden hesabı MainWindow yapar (changeRootCause, olay kuyruğu üzerinden).
+    sortRow->addWidget(sortOrder_);
+    decisionsLayout->addLayout(sortRow);
+    // Öncelik listesi kök neden değişikliğini sinyalle bildirir; kaydı ve yeniden hesabı MainWindow yapar.
     auto* priorityTable = new PriorityTable;
     connect(priorityTable, &PriorityTable::rootCauseChanged, this,
             [this](std::int64_t issueId, RootCause cause) { changeRootCause(issueId, cause); });
-    root->addWidget(priorityTable, 3);   // 3: dikeyde en çok yeri bu alan alsın
+    decisionsLayout->addWidget(inCard(priorityTable), 1);
 
-    // --- 4. Alt satır: sekmeler (sorunlar | kök neden | önce/sonra) | varsayımlar ---
-    // Neden sekme? Her yeni çözümleme (İş birimi 2, Tampon, ileride grafikler) yan yana
-    // bir kutu daha ekleyince ekran sığmıyordu. Sekmeler alanı paylaştırır; varsayımlar
-    // formu her zaman görünür kalır (rakamları değiştiren şey o).
-    auto* bottom = new QHBoxLayout;
-    auto* insights = new QTabWidget;
-
-    // Tampon 16a: Her sekme kendi sınıfı (IDashboardView); MainWindow yalnızca yerleştirir.
+    // Analiz: sorunlar, net fayda, kök neden (grafikler) tek sayfada sekmelerle.
     auto* issuesTab = new IssuesTab;
     auto* netBenefitTab = new NetBenefitTab;
     auto* rootCauseTab = new RootCauseTab;
+    auto* analysis = new QTabWidget;
+    analysis->addTab(issuesTab, QStringLiteral("Sorunlar"));
+    analysis->addTab(netBenefitTab, QStringLiteral("Net fayda"));
+    analysis->addTab(rootCauseTab, QStringLiteral("Kök neden"));
+
     auto* impactTab = new ImpactTab;
     auto* escapeTab = new EscapeTab(escapes_);
-    auto* placesTab = new PlacesTab;   // Tampon 18d: "Nerede kaybediliyor?" (modül × ekran)
-    insights->addTab(placesTab, QStringLiteral("Nerede kaybediliyor?"));
-    insights->addTab(issuesTab, QStringLiteral("Sorunlar (yıllık kayba göre)"));
-    insights->addTab(netBenefitTab, QStringLiteral("Net fayda"));
-    insights->addTab(rootCauseTab, QStringLiteral("Kök nedene göre kayıp"));
-    insights->addTab(impactTab, QStringLiteral("Önce / sonra"));
-    const int escapeTabIndex = insights->addTab(escapeTab, QStringLiteral("Kaçış teyitleri"));
-    views_ = {cards, priorityTable, placesTab, issuesTab, netBenefitTab, rootCauseTab, impactTab, escapeTab};
 
-    // Sekme adı sekme çubuğuna ait: Kaçış sekmesi yalnızca bekleyen SAYIYI bildirir (karar 3).
-    connect(escapeTab, &EscapeTab::pendingCountChanged, this, [insights, escapeTabIndex](int pending) {
-        insights->setTabText(escapeTabIndex, pending == 0
-                                                 ? QStringLiteral("Kaçış teyitleri")
-                                                 : QStringLiteral("Kaçış teyitleri (%1 bekliyor)").arg(pending));
-    });
-
-    bottom->addWidget(insights, 2);
-
-    // Tampon 16c: Varsayımlar formu ve kaydetme kendi sınıfında. Kaydedince sinyal gelir;
-    // yeniden hesap ve "önce → sonra" mesajı burada (yıllık kaybın önceki değeri burada).
+    // Varsayımlar: kaydedince sinyal gelir; yeniden hesap ve "önce → sonra" mesajı burada (Tampon 16c).
     assumptionsPanel_ = new AssumptionsPanel(assumptions_, structure_);
     assumptionsPanel_->setContext(identity_.organizationId, identity_.applicationId);
     connect(assumptionsPanel_, &AssumptionsPanel::saved, this,
             [this](const QStringList& changes, bool hadPrevious) { showSaveResult(changes, hadPrevious); });
-    bottom->addWidget(assumptionsPanel_, 1);
+    auto* assumptionsPage = new QWidget;
+    auto* assumptionsLayout = new QHBoxLayout(assumptionsPage);
+    assumptionsLayout->setContentsMargins(0, 0, 0, 0);
+    assumptionsLayout->addWidget(inCard(assumptionsPanel_), 1);
+    assumptionsLayout->addStretch(1);
 
-    root->addLayout(bottom, 2);
+    views_ = {overview_, priorityTable, placesTab, issuesTab, netBenefitTab, rootCauseTab, impactTab, escapeTab};
+
+    // Menü düğmeleri: simge (Segoe MDL2 Assets) + ipucunda sayfa adı.
+    auto* group = new QButtonGroup(this);
+    group->setExclusive(true);
+    const auto addPage = [&](const QString& glyph, const QString& title, QWidget* page) {
+        const int index = pages_->addWidget(page);
+        pageTitles_ << title;
+        auto* button = new QToolButton;
+        button->setObjectName(QStringLiteral("navButton"));
+        button->setText(glyph);
+        button->setToolTip(title);
+        button->setCheckable(true);
+        button->setFixedSize(48, 48);
+        button->setCursor(Qt::PointingHandCursor);
+        group->addButton(button, index);
+        navButtons_.push_back(button);
+        connect(button, &QToolButton::clicked, this, [this, index] { showPage(index); });
+        return button;
+    };
+    navLayout->addWidget(addPage(QStringLiteral(u"\uE80F"), QStringLiteral("Genel bakış"), overview_));
+    navLayout->addWidget(addPage(QStringLiteral(u"\uE707"), QStringLiteral("Nerede kaybediliyor?"), inCard(placesTab)));
+    navLayout->addWidget(addPage(QStringLiteral(u"\uE8FD"), QStringLiteral("Kararlar"), decisions));
+    navLayout->addWidget(addPage(QStringLiteral(u"\uE9D2"), QStringLiteral("Analiz"), inCard(analysis)));
+    navLayout->addWidget(addPage(QStringLiteral(u"\uE81C"), QStringLiteral("Önce / sonra"), inCard(impactTab)));
+    const int escapeIndex = pages_->count();
+    navLayout->addWidget(addPage(QStringLiteral(u"\uE8AB"), QStringLiteral("Kaçış teyitleri"), inCard(escapeTab)));
+    navLayout->addStretch();
+    navLayout->addWidget(addPage(QStringLiteral(u"\uE713"), QStringLiteral("Varsayımlar"), assumptionsPage));
+
+    // Kaçış sayfası yalnızca bekleyen SAYIYI bildirir (karar 3); adı ve menü ipucu burada güncellenir.
+    connect(escapeTab, &EscapeTab::pendingCountChanged, this, [this, escapeIndex](int pending) {
+        const QString title = pending == 0 ? QStringLiteral("Kaçış teyitleri")
+                                           : QStringLiteral("Kaçış teyitleri (%1 bekliyor)").arg(pending);
+        pageTitles_[escapeIndex] = title;
+        navButtons_[static_cast<std::size_t>(escapeIndex)]->setToolTip(title);
+        if (pages_->currentIndex() == escapeIndex) {
+            pageTitle_->setText(title);
+        }
+    });
+
     setCentralWidget(central);   // pencere, central'ın (ve tüm çocuklarının) sahibi olur
+    showPage(0);
 
     // --- Sinyal/slot bağlantıları -------------------------------------------
-    // connect(gönderen, sinyal, alıcı, işlev): "Bu olay olunca şunu çalıştır."
-    // Lambda kullanıyoruz; this'i yakalıyor. Pencere yok olunca bağlantı da kopar.
     // Tampon 10 (karar 4): Her eylemin kendi mesajı. Mesaj refresh'ten SONRA yazılır: refresh
     // durum çubuğuna "Hesaplandı …" yazar; eylem mesajı onun üzerine gelir, ezilmez.
     connect(moduleFilter_, &QComboBox::currentIndexChanged, this, [this](int) {
@@ -178,7 +265,7 @@ void MainWindow::buildUi()
                                      .arg(count));
     });
     connect(sortOrder_, &QComboBox::currentIndexChanged, this, [this](int) {
-        refresh();
+        refresh(false);   // sıralama kaybı değiştirmez: eğilim yeniden hesaplanmaz
         const auto order = static_cast<PriorityOrder>(sortOrder_->currentData().toInt());
         statusBar()->showMessage(order == PriorityOrder::Payback
             ? QStringLiteral("Sıralandı: geri ödeme süresine göre (en hızlı geri ödenen üstte). "
@@ -186,7 +273,24 @@ void MainWindow::buildUi()
             : QStringLiteral("Sıralandı: ilk yıl net faydaya göre (en yüksek üstte). "
                              "\"ÖNERİLİR\" etiketleri değişmez."));
     });
+}
 
+void MainWindow::saveScreenshots(const QString& folder)
+{
+    QDir().mkpath(folder);
+    for (int i = 0; i < pages_->count(); ++i) {
+        showPage(i);
+        QCoreApplication::processEvents();
+        grab().save(QDir(folder).filePath(QStringLiteral("sayfa_%1.png").arg(i + 1)));
+    }
+    showPage(0);
+}
+
+void MainWindow::showPage(int index)
+{
+    pages_->setCurrentIndex(index);
+    pageTitle_->setText(pageTitles_[index]);
+    navButtons_[static_cast<std::size_t>(index)]->setChecked(true);
 }
 
 void MainWindow::buildMenu()
@@ -246,14 +350,18 @@ std::optional<std::int64_t> MainWindow::selectedModuleId() const
     return selected.toLongLong();
 }
 
-void MainWindow::refresh()
+void MainWindow::refresh(bool withTrend)
 {
-    banner_->setText((identity_.simulated ? QStringLiteral("⚠ SİMÜLE VERİ — ") : QString())
-                     + identity_.organizationName + QStringLiteral(" · ") + identity_.applicationName
-                     + QStringLiteral(" · Dönem: ") + formatDate(identity_.periodStart) + QStringLiteral(" – ")
-                     + formatDate(identity_.periodEnd.plusMinutes(-1))
-                     + (identity_.fullMonthPeriod ? QString() : QStringLiteral(" (⚠ veride tam ay yok: verinin tamamı)"))
-                     + QStringLiteral(" · Kaynak: ") + identity_.sourceName);
+    // Üst çubuk: kaynak ve dönem (eski turuncu şeridin yerine; SİMÜLE VERİ etiketi Bölüm 10 gereği duruyor).
+    pageSubtitle_->setText(identity_.organizationName + QStringLiteral(" · ") + identity_.applicationName
+                           + QStringLiteral(" · Kaynak: ") + identity_.sourceName);
+    simulatedChip_->setVisible(identity_.simulated);
+    periodChip_->setText(formatDate(identity_.periodStart) + QStringLiteral(" – ")
+                         + formatDate(identity_.periodEnd.plusMinutes(-1))
+                         + (identity_.fullMonthPeriod ? QString() : QStringLiteral("  ⚠")));
+    periodChip_->setToolTip(identity_.fullMonthPeriod
+                                ? QStringLiteral("Analiz dönemi")
+                                : QStringLiteral("Veride tam ay yok: dönem verinin tamamı"));
 
     const std::optional<Assumptions> assumptions = assumptions_.findByOrganization(identity_.organizationId);
     if (!assumptions.has_value()) {
@@ -271,6 +379,12 @@ void MainWindow::refresh()
         QApplication::setOverrideCursor(Qt::WaitCursor);
         const auto order = static_cast<PriorityOrder>(sortOrder_->currentData().toInt());
         view = dashboard_.build(identity_.applicationId, moduleId, identity_.periodStart, identity_.periodEnd, *assumptions, order);
+        if (withTrend) {
+            overview_->setTrend(dashboard_.buildTrend(identity_.applicationId, moduleId, identity_.periodStart,
+                                                      identity_.periodEnd, *assumptions),
+                                identity_.fullMonthPeriod ? QStringLiteral("önceki aya göre")
+                                                          : QStringLiteral("önceki döneme göre"));
+        }
         QApplication::restoreOverrideCursor();
     } catch (const std::exception& e) {
         QApplication::restoreOverrideCursor();

@@ -48,6 +48,8 @@ class QDoubleSpinBox;
 class QLabel;
 class QLineEdit;
 class QPushButton;
+class QStackedWidget;
+class QToolButton;
 class QTabWidget;
 class QTableWidget;
 
@@ -55,6 +57,7 @@ namespace apppulse::ui {
 
 class AssumptionsPanel;
 class IDashboardView;
+class OverviewPage;
 
 // Panelin hangi veriyi gösterdiği (başlık şeridi ve hesap parametreleri).
 struct DataIdentity {
@@ -107,6 +110,10 @@ public:
                DataSourceActions actions,
                QWidget* parent = nullptr);
 
+    // Tampon 19a (geliştirici aracı): Her sayfayı PNG olarak kaydeder (sayfa_1.png ...). Panel ekranda
+    // görünmeden çizilir; belge ve kontrol için, kullanıcının ekranına dokunmadan. main.cpp: --ekran-goruntusu.
+    void saveScreenshots(const QString& folder);
+
 private:
     // Kurulum (yalnızca kurucuda bir kez)
     void buildUi();
@@ -114,7 +121,10 @@ private:
 
     // Veri -> ekran
     void reloadModules();        // modül seçim kutusunu doldurur
-    void refresh();              // tüm rakamları yeniden hesaplayıp gösterir
+    // Tüm rakamları yeniden hesaplayıp gösterir. withTrend: Genel bakışın haftalık eğilimi ve önceki dönem de
+    // yeniden hesaplansın mı? (Tampon 19a) Yalnızca sıralama değişince gerekmez: o, kaybı değiştirmez.
+    void refresh(bool withTrend = true);
+    void showPage(int index);    // Tampon 19a: sol menüden sayfa seçimi
 
     // Kullanıcı eylemleri
     void regenerateDemo();
@@ -144,7 +154,15 @@ private:
     QAction* returnToDemoAction_ = nullptr;   // yalnızca içe aktarılan veri gösterilirken açık
 
     // Bileşenler (sahibi Qt ebeveyn zinciri; yukarıdaki nota bakın)
-    QLabel* banner_ = nullptr;
+    // Tampon 19a: Üst çubuk (sayfa adı, kaynak, dönem, SİMÜLE VERİ etiketi) ve sol menülü sayfalar.
+    QLabel* pageTitle_ = nullptr;
+    QLabel* pageSubtitle_ = nullptr;
+    QLabel* simulatedChip_ = nullptr;
+    QLabel* periodChip_ = nullptr;
+    QStackedWidget* pages_ = nullptr;
+    std::vector<QToolButton*> navButtons_;
+    QStringList pageTitles_;
+    OverviewPage* overview_ = nullptr;
     QComboBox* moduleFilter_ = nullptr;
     QComboBox* sortOrder_ = nullptr;
     // Tampon 16: Veriyi gösteren ekran parçaları (kartlar, öncelik listesi, sekmeler). Sahipleri Qt ebeveyn zinciri;

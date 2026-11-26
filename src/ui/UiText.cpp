@@ -4,6 +4,8 @@
 
 #include <QLocale>
 
+#include <cmath>
+
 namespace apppulse::ui {
 
 using namespace apppulse::domain;
@@ -33,6 +35,18 @@ QString formatNumber(double value, int decimals)
 QString formatTl(double value)
 {
     return formatNumber(value, 0) + QStringLiteral(" TL");
+}
+
+QString formatCompactTl(double value)
+{
+    const double magnitude = std::abs(value);
+    if (magnitude >= 1e6) {
+        return formatNumber(value / 1e6, 1) + QStringLiteral(" mn");
+    }
+    if (magnitude >= 1e3) {
+        return formatNumber(value / 1e3, magnitude < 1e4 ? 1 : 0) + QStringLiteral(" bin");
+    }
+    return formatNumber(value, 0);
 }
 
 QString formatPercent(std::optional<double> ratio, int decimals)

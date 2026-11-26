@@ -12,7 +12,6 @@
 #include <QString>
 #include <QStringList>
 
-class QHBoxLayout;
 class QLabel;
 class QTableWidget;
 class QTableWidgetItem;
@@ -31,12 +30,6 @@ QLabel* createNote(const QString& text);
 
 // Gösterge kartı: başlık (küçük), değer (büyük), açıklama (küçük, gri). Değer ve açıklama
 // etiketlerini döndürür ki sonradan güncellenebilsinler.
-struct CardLabels {
-    QLabel* value;
-    QLabel* note;
-};
-CardLabels addCard(QHBoxLayout* row, const QString& title, const QString& note);
-
 // Sağlamlık etiketinin rengi: sağlam yeşil, varsayıma bağlı turuncu, diğerleri gri.
 QColor robustnessColor(application::Robustness robustness);
 

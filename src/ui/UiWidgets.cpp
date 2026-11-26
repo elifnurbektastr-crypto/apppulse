@@ -44,38 +44,15 @@ QLabel* createNote(const QString& text)
     return note;
 }
 
-CardLabels addCard(QHBoxLayout* row, const QString& title, const QString& note)
-{
-    auto* card = new QFrame;   // ebeveyni, layout'a eklenince pencere olur
-    card->setFrameShape(QFrame::StyledPanel);
-    card->setStyleSheet("QFrame { background: #f7f7f9; border: 1px solid #d8d8e0; border-radius: 6px; }"
-                        "QLabel { border: none; }");
-    auto* layout = new QVBoxLayout(card);
-
-    auto* titleLabel = new QLabel(title);
-    titleLabel->setStyleSheet("color: #555; font-size: 11px;");
-    auto* value = new QLabel(QStringLiteral("—"));
-    value->setStyleSheet("font-size: 20px; font-weight: bold; color: #1d2b4f;");
-    auto* noteLabel = new QLabel(note);
-    noteLabel->setStyleSheet("color: #888; font-size: 10px;");
-    noteLabel->setWordWrap(true);
-
-    layout->addWidget(titleLabel);
-    layout->addWidget(value);
-    layout->addWidget(noteLabel);
-    row->addWidget(card);
-    return {value, noteLabel};
-}
-
 QColor robustnessColor(Robustness robustness)
 {
     switch (robustness) {
-    case Robustness::Robust:              return QColor("#1e7b34");
-    case Robustness::AssumptionDependent: return QColor("#c87500");
+    case Robustness::Robust:              return QColor("#1f9d6b");   // tema: iyi (yeşil)
+    case Robustness::AssumptionDependent: return QColor("#e08a12");   // turuncu
     case Robustness::OptimisticOnly:
-    case Robustness::NotProfitable:       return QColor("#999999");
+    case Robustness::NotProfitable:       return QColor("#a3a7b8");   // gri
     }
-    return QColor("#999999");
+    return QColor("#a3a7b8");
 }
 
 QString unseparatedTooltip()

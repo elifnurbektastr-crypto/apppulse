@@ -20,6 +20,7 @@ namespace apppulse::ui {
 QString toQString(const std::string& utf8);          // std::string (UTF-8) -> QString
 
 QString formatTl(double value);                        // "273.932 TL"
+QString formatCompactTl(double value);                 // Tampon 19a: eksen/kart için kısa: "274 bin", "1,2 mn"
 QString formatNumber(double value, int decimals);      // "1,33"
 QString formatPercent(std::optional<double> ratio, int decimals = 0);   // 0,83 -> "%83"; boşsa "—"
 

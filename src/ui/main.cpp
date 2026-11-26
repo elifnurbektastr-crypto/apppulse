@@ -184,6 +184,17 @@ int main(int argc, char* argv[])
             QDir(data + QStringLiteral("/import")).exists() ? data + QStringLiteral("/import") : data;
 
         ui::MainWindow window(dashboard, assumptions, issues, structure, escapes, toIdentity(demo), std::move(actions));
+        // Tampon 19a (geliştirici aracı): --ekran-goruntusu <klasör> -> her sayfanın PNG'si, sonra çıkış.
+        // WA_DontShowOnScreen: pencere normal çizilir ama ekranda görünmez (kullanıcının çalışmasını bölmez).
+        const QStringList arguments = QCoreApplication::arguments();
+        const qsizetype shotIndex = arguments.indexOf(QStringLiteral("--ekran-goruntusu"));
+        if (shotIndex >= 0 && shotIndex + 1 < arguments.size()) {
+            window.setAttribute(Qt::WA_DontShowOnScreen);
+            window.resize(1600, 960);
+            window.show();
+            window.saveScreenshots(arguments.at(shotIndex + 1));
+            return 0;
+        }
         window.show();
         return app.exec();   // olay döngüsü: pencere kapanana kadar burada beklenir
     } catch (const std::exception& e) {

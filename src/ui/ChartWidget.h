@@ -27,13 +27,14 @@ class QPainter;
 namespace apppulse::ui {
 
 namespace chart_colors {
+// Tampon 19a: Renkler panel temasıyla aynı (ui/Theme.h); grafikler QSS'ten etkilenmediği için burada.
 inline const QColor kSurface{0xff, 0xff, 0xff};
-inline const QColor kTextPrimary{0x0b, 0x0b, 0x0b};
-inline const QColor kTextSecondary{0x52, 0x51, 0x4e};
-inline const QColor kMuted{0x89, 0x87, 0x81};       // eksen yazıları, boş durum
-inline const QColor kGrid{0xe1, 0xe0, 0xd9};        // yardımcı çizgiler (1 px, düz)
-inline const QColor kBaseline{0xc3, 0xc2, 0xb7};    // taban / sıfır çizgisi
-inline const QColor kSeries{0x2a, 0x78, 0xd6};      // tek seri: mavi
+inline const QColor kTextPrimary{0x1c, 0x20, 0x33};
+inline const QColor kTextSecondary{0x5a, 0x5f, 0x74};
+inline const QColor kMuted{0x8a, 0x8f, 0xa3};       // eksen yazıları, boş durum
+inline const QColor kGrid{0xee, 0xf0, 0xf6};        // yardımcı çizgiler (1 px, düz)
+inline const QColor kBaseline{0xd5, 0xd8, 0xe3};    // taban / sıfır çizgisi
+inline const QColor kSeries{0x6c, 0x5c, 0xe7};      // tek seri: mor (tema vurgusu)
 } // namespace chart_colors
 
 class ChartWidget : public QWidget {
