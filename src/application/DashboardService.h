@@ -105,6 +105,12 @@ struct DashboardData {
     std::optional<double> weightedToRawRatio;        // ağırlıklı TL / ağırlıksız TL (kayıp yoksa boş)
     std::optional<double> measuredShare;             // ölçüme dayanan dakika / toplam dakika
     double unclassifiedAnnualizedLossTl = 0.0;
+    // Tampon 20a: Dönem içinde kayıp alan ama artık çözülmüş (plana girmeyen) sorunların yıllık kaybı.
+    // Toplam = kök neden dilimleri + sınıflandırılmamış + bu. (Önceden hiçbir dilimde görünmüyordu.)
+    double resolvedAnnualizedLossTl = 0.0;
+    // Tampon 20a (hesap şeffaflığı): dönem içi TL, yıllıklandırmadan önce.
+    double periodRawLossTl = 0.0;        // dakika × saatlik maliyet
+    double periodWeightedLossTl = 0.0;   // güven katsayılarıyla ağırlıklı
 
     std::vector<DashboardRow> priorities;            // öncelik sırasında
     std::vector<DashboardRow> issuesByLoss;          // tüm açık sorunlar, yıllık kayba göre (büyükten küçüğe)
@@ -135,6 +141,21 @@ struct DashboardData {
 // Yıllık kayıp kartının hacim notu (Qt'siz, test edilebilir). Tek modül: hacim ve kaynağı;
 // birden çok modül: kaç modülde dönem tipik olmayabilir. Mevsimsellik uyarısı varsa başında "⚠".
 std::string annualVolumeNote(const std::vector<ModuleVolume>& volumes);
+
+// Tampon 20a: "Bu rakam nasıl hesaplandı?" Yıllık kaybın adım adım dökümü (panel ve test aynı kaynaktan).
+//   dönem kaybı (dk) ÷ 60 × saatlik maliyet = ağırlıksız TL
+//   × güven ağırlığı (ağırlıklı ÷ ağırlıksız) = ağırlıklı TL (dönem)
+//   × yıllık hacim çarpanı (yıllık iş ÷ dönemdeki iş; modül başına, burada ortalaması) = yıllık kayıp
+struct LossBreakdown {
+    double lostMinutes = 0.0;
+    double hourlyCostTl = 0.0;
+    double rawTl = 0.0;
+    std::optional<double> weightRatio;    // kayıp yoksa boş
+    double weightedTl = 0.0;
+    std::optional<double> annualFactor;   // dönem kaybı yoksa boş
+    double annualTl = 0.0;
+};
+LossBreakdown explainAnnualLoss(const DashboardData& data, const domain::Assumptions& assumptions);
 
 // Tampon 19a: Genel bakış ekranının eğilim verisi (kartlardaki küçük grafikler, "geçen aya göre").
 // Hesap build() ile AYNI kayıp kurallarıdır (AnalyticsService); yalnızca dönem farklıdır.

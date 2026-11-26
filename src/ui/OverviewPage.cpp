@@ -17,6 +17,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <functional>
 #include <cmath>
 #include <vector>
 
@@ -52,14 +53,24 @@ public:
         spark_ = new Sparkline;
         middle->addWidget(spark_, 0, Qt::AlignBottom);
         layout->addLayout(middle);
-        auto* footer = new QHBoxLayout;
+        footer_ = new QHBoxLayout;
         chip_ = createChip(QString(), theme::kMuted, theme::kTrack);
-        footer->addWidget(chip_);
+        footer_->addWidget(chip_);
         caption_ = new QLabel;
         caption_->setObjectName(QStringLiteral("muted"));
-        footer->addWidget(caption_);
-        footer->addStretch();
-        layout->addLayout(footer);
+        footer_->addWidget(caption_);
+        footer_->addStretch();
+        layout->addLayout(footer_);
+    }
+
+    // Tampon 20a: Kartın altına "Nasıl hesaplandı?" bağlantısı; tıklanınca verilen işlev çalışır.
+    void addExplainLink(std::function<void()> onClick)
+    {
+        auto* link = new QLabel(QStringLiteral("<a href='#' style='color:#6c5ce7; text-decoration:none'>"
+                                               "Nasıl hesaplandı?</a>"));
+        link->setTextInteractionFlags(Qt::LinksAccessibleByMouse);
+        QObject::connect(link, &QLabel::linkActivated, link, [onClick](const QString&) { onClick(); });
+        footer_->addWidget(link);
     }
 
     void setValue(const QString& value, const QString& tooltip)
@@ -81,6 +92,7 @@ private:
     Sparkline* spark_ = nullptr;
     QLabel* chip_ = nullptr;
     QLabel* caption_ = nullptr;
+    QHBoxLayout* footer_ = nullptr;
 };
 
 namespace {
@@ -139,6 +151,11 @@ OverviewPage::OverviewPage(QWidget* parent)
                               QStringLiteral("Önerilen düzeltmeler"));
     leakage_ = new KpiCard(QStringLiteral(u""), theme::kAmber, theme::kWarnSoft,
                            QStringLiteral("Yatırım sızıntısı"));
+    annualLoss_->addExplainLink([this] {
+        if (onExplainAnnualLoss_) {
+            onExplainAnnualLoss_();
+        }
+    });
     for (KpiCard* card : {annualLoss_, periodLoss_, netBenefit_, leakage_}) {
         kpis->addWidget(card, 1);
     }
@@ -155,8 +172,9 @@ OverviewPage::OverviewPage(QWidget* parent)
     trend.body->addWidget(trendChart_);
     middle->addWidget(trend.frame, 3);
     Card causes = createCard(QStringLiteral("Kayıp neden oluşuyor?"),
-                             QStringLiteral("Yıllık kaybın kök nedenlere dağılımı. \"Belirsiz\": sorunu bilinmeyen "
-                                            "(sınıflandırılmamış) kayıp; önce incelenmeli, plana girmez.\n"
+                             QStringLiteral("Yıllık kaybın parçaları; yüzdeler TOPLAM kayba göre (Analiz → Kök neden "
+                                            "\"Toplamdaki pay\" ile aynı). \"Belirsiz\": sorunu bilinmeyen kayıp; önce "
+                                            "incelenmeli. \"Çözülmüş\": dönemde kayıp yaratmış, artık çözülmüş sorunlar.\n"
                                             "Kök neden çözüm türünü belirler: teknik hata → yazılım düzeltmesi, "
                                             "eğitim eksiği → eğitim, kullanım zorluğu → tasarım, süreç → süreç."));
     causes_ = new DonutChart;
@@ -323,17 +341,23 @@ void OverviewPage::showData(const DashboardData& dashboard)
     // --- Eğilim ve nedenler -----------------------------------------------------
     trendChart_->setPoints(std::move(points));
 
+    // Tampon 20a: Dilimler toplamın PARÇALARIDIR (kök nedenler + belirsiz + çözülmüş = yıllık kayıp; testli).
+    // Lejanttaki pay toplama göre; ipucunda ayrıca "nedeni bilinende" pay (Analiz sayfasıyla aynı sayı).
     std::vector<DonutChart::Slice> slices;
     for (const RootCauseLoss& cause : dashboard.lossByRootCause) {
         slices.push_back({rootCauseLabel(cause.rootCause), cause.annualizedWeightedLossTl,
                           rootCauseColor(cause.rootCause),
-                          QStringLiteral("%1: %2 / yıl\nÖnerilen aksiyon: %3")
+                          QStringLiteral("%1: %2 / yıl\nNedeni bilinen kayıpta payı: %3\nÖnerilen aksiyon: %4")
                               .arg(rootCauseLabel(cause.rootCause), formatTl(cause.annualizedWeightedLossTl),
-                                   toQString(cause.action.title))});
+                                   formatPercent(cause.share), toQString(cause.action.title))});
     }
     slices.push_back({QStringLiteral("Belirsiz"), dashboard.unclassifiedAnnualizedLossTl, theme::kGray,
                       QStringLiteral("Sorunu bilinmeyen kayıp: %1 / yıl\nÖnce incelenip sınıflandırılmalı.")
                           .arg(formatTl(dashboard.unclassifiedAnnualizedLossTl))});
+    slices.push_back({QStringLiteral("Çözülmüş sorunlar"), dashboard.resolvedAnnualizedLossTl, QColor(0x9a, 0xd8, 0xbf),
+                      QStringLiteral("Dönem içinde kayıp yaratmış ama artık çözülmüş sorunlar: %1 / yıl\n"
+                                     "Karar gerektirmez; plana girmez.")
+                          .arg(formatTl(dashboard.resolvedAnnualizedLossTl))});
     causes_->setSlices(std::move(slices), formatCompactTl(dashboard.annualizedWeightedLossTl),
                        QStringLiteral("TL / yıl"));
 

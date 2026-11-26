@@ -31,6 +31,7 @@
 #include <QFont>
 #include <QDateTime>
 #include <QTime>
+#include <QDialog>
 #include <QDir>
 #include <QDoubleSpinBox>
 #include <QFileDialog>
@@ -165,6 +166,7 @@ void MainWindow::buildUi()
 
     // --- Sayfalar (Tampon 16a: her parça kendi sınıfı, IDashboardView) ------------
     overview_ = new OverviewPage;
+    overview_->setExplainAnnualLoss([this] { explainAnnualLoss(); });
     auto* placesTab = new PlacesTab;   // Tampon 18d: "Nerede kaybediliyor?" (modül × ekran)
 
     // Kararlar: öncelik listesi + sıralama ölçütü (İş birimi 4: "Önerilir" etiketi ölçütten bağımsız).
@@ -283,7 +285,101 @@ void MainWindow::saveScreenshots(const QString& folder)
         QCoreApplication::processEvents();
         grab().save(QDir(folder).filePath(QStringLiteral("sayfa_%1.png").arg(i + 1)));
     }
+    if (std::unique_ptr<QDialog> dialog = createExplainDialog()) {   // Tampon 20a: döküm penceresi
+        dialog->setAttribute(Qt::WA_DontShowOnScreen);
+        dialog->show();
+        QCoreApplication::processEvents();
+        dialog->grab().save(QDir(folder).filePath(QStringLiteral("hesap_dokumu.png")));
+    }
     showPage(0);
+}
+
+void MainWindow::explainAnnualLoss()
+{
+    std::unique_ptr<QDialog> dialog = createExplainDialog();
+    if (dialog) {
+        dialog->exec();
+    }
+}
+
+std::unique_ptr<QDialog> MainWindow::createExplainDialog()
+{
+    if (!lastView_ || !lastAssumptions_) {
+        return nullptr;
+    }
+    const DashboardData& d = *lastView_;
+    const LossBreakdown b = application::explainAnnualLoss(d, *lastAssumptions_);
+
+    auto dialog = std::make_unique<QDialog>(this);
+    dialog->setWindowTitle(QStringLiteral("Yıllık kayıp nasıl hesaplandı?"));
+    dialog->setStyleSheet(QStringLiteral("QDialog { background: #ffffff; }"));
+    auto* layout = new QVBoxLayout(dialog.get());
+    layout->setContentsMargins(24, 20, 24, 20);
+    auto* grid = new QGridLayout;
+    grid->setHorizontalSpacing(24);
+    grid->setVerticalSpacing(10);
+    int row = 0;
+    // Her satır: işlem işareti, ad, değer, kısa açıklama (gri).
+    const auto addRow = [&](const QString& op, const QString& name, const QString& value, const QString& note,
+                            bool result = false) {
+        auto* opLabel = new QLabel(op);
+        opLabel->setStyleSheet(QStringLiteral("color: #6c5ce7; font-weight: 700; font-size: 16px;"));
+        auto* nameLabel = new QLabel(name);
+        auto* valueLabel = new QLabel(value);
+        valueLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+        valueLabel->setStyleSheet(result ? QStringLiteral("font-weight: 700; font-size: 18px;")
+                                         : QStringLiteral("font-weight: 600;"));
+        auto* noteLabel = new QLabel(note);
+        noteLabel->setStyleSheet(QStringLiteral("color: #8a8fa3; font-size: 12px;"));
+        grid->addWidget(opLabel, row, 0);
+        grid->addWidget(nameLabel, row, 1);
+        grid->addWidget(valueLabel, row, 2);
+        grid->addWidget(noteLabel, row, 3);
+        ++row;
+    };
+    addRow(QString(), QStringLiteral("Dönem kaybı"),
+           formatNumber(b.lostMinutes / 60.0, 1) + QStringLiteral(" saat"),
+           QStringLiteral("%1 – %2, ölçülen + tahmini (%3 dk)")
+               .arg(formatDate(identity_.periodStart), formatDate(identity_.periodEnd.plusMinutes(-1)),
+                    formatNumber(b.lostMinutes, 0)));
+    addRow(QStringLiteral("×"), QStringLiteral("Saatlik iş gücü maliyeti"), formatTl(b.hourlyCostTl),
+           QStringLiteral("Varsayımlar sayfasından"));
+    addRow(QStringLiteral("="), QStringLiteral("Ağırlıksız kayıp (dönem)"), formatTl(b.rawTl), QString());
+    addRow(QStringLiteral("×"), QStringLiteral("Güven ağırlığı"), formatPercent(b.weightRatio),
+           QStringLiteral("Ölçüm %1, çalışan bildirimi %2 …: tahmine dayanan kısım daha az sayılır")
+               .arg(formatNumber(lastAssumptions_->confidenceWeight(DataSource::Otomatik), 2),
+                    formatNumber(lastAssumptions_->confidenceWeight(DataSource::CalisanBildirimi), 2)));
+    addRow(QStringLiteral("="), QStringLiteral("Ağırlıklı kayıp (dönem)"), formatTl(b.weightedTl), QString());
+    QString volumes;
+    for (const ModuleVolume& m : d.volumes) {
+        volumes += (volumes.isEmpty() ? QString() : QStringLiteral(", ")) + toQString(m.moduleName)
+                 + QStringLiteral(" ×") + formatNumber(m.volume.periodAttempts > 0
+                                                           ? m.volume.annualAttempts / m.volume.periodAttempts
+                                                           : 0.0, 1);
+    }
+    addRow(QStringLiteral("×"), QStringLiteral("Yıllık hacim çarpanı"),
+           b.annualFactor ? QStringLiteral("×") + formatNumber(*b.annualFactor, 2) : QStringLiteral("—"),
+           QStringLiteral("yıllık iş ÷ dönemdeki iş (modül başına: %1)").arg(volumes));
+    addRow(QStringLiteral("="), QStringLiteral("Yıllık kayıp"), formatTl(b.annualTl), QString(), true);
+    layout->addLayout(grid);
+
+    double causes = 0.0;
+    for (const RootCauseLoss& c : d.lossByRootCause) {
+        causes += c.annualizedWeightedLossTl;
+    }
+    auto* parts = new QLabel(QStringLiteral("Parçaları: kök nedenler %1 + belirsiz %2 + çözülmüş sorunlar %3 = %4.\n"
+                                            "Yuvarlama: ekrandaki TL'ler tam sayıya yuvarlanır; hesap yuvarlanmadan "
+                                            "yapılır, bu yüzden son basamakta 1 TL fark görülebilir.")
+                                 .arg(formatTl(causes), formatTl(d.unclassifiedAnnualizedLossTl),
+                                      formatTl(d.resolvedAnnualizedLossTl), formatTl(d.annualizedWeightedLossTl)));
+    parts->setStyleSheet(QStringLiteral("color: #8a8fa3; font-size: 12px;"));
+    parts->setWordWrap(true);
+    layout->addSpacing(8);
+    layout->addWidget(parts);
+    auto* close = new QPushButton(QStringLiteral("Tamam"));
+    connect(close, &QPushButton::clicked, dialog.get(), &QDialog::accept);
+    layout->addWidget(close, 0, Qt::AlignRight);
+    return dialog;
 }
 
 void MainWindow::showPage(int index)

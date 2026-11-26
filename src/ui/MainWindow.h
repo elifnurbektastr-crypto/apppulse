@@ -39,11 +39,13 @@
 #include <array>
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <vector>
 
 class QAction;
 class QComboBox;
+class QDialog;
 class QDoubleSpinBox;
 class QLabel;
 class QLineEdit;
@@ -126,6 +128,8 @@ private:
     // yeniden hesaplansın mı? (Tampon 19a) Yalnızca sıralama değişince gerekmez: o, kaybı değiştirmez.
     void refresh(bool withTrend = true);
     void showPage(int index);    // Tampon 19a: sol menüden sayfa seçimi
+    void explainAnnualLoss();    // Tampon 20a: yıllık kaybın adım adım dökümü (son hesaptan)
+    std::unique_ptr<QDialog> createExplainDialog();   // son hesap yoksa boş
 
     // Kullanıcı eylemleri
     void regenerateDemo();

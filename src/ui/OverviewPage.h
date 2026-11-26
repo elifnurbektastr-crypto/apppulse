@@ -15,6 +15,7 @@
 #include <QString>
 #include <QWidget>
 
+#include <functional>
 #include <optional>
 
 class QGridLayout;
@@ -36,6 +37,10 @@ public:
     void setTrend(const application::DashboardTrend& trend, const QString& comparisonCaption);
 
     void showData(const application::DashboardData& dashboard) override;
+
+    // Tampon 20a: Yıllık kayıp kartındaki "Nasıl hesaplandı?" tıklanınca (dökümü MainWindow gösterir:
+    // varsayımlar orada). std::function: sayfa, dökümün nasıl gösterildiğini bilmez.
+    void setExplainAnnualLoss(std::function<void()> handler) { onExplainAnnualLoss_ = std::move(handler); }
 
 private:
     struct Meter {
@@ -59,6 +64,7 @@ private:
 
     std::optional<application::DashboardTrend> trend_;
     QString comparisonCaption_;
+    std::function<void()> onExplainAnnualLoss_;
 };
 
 } // namespace apppulse::ui

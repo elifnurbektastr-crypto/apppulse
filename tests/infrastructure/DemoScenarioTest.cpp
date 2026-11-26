@@ -46,7 +46,7 @@ using apppulse::testing::queryInt;
 namespace {
 
 // Panel ve konsol demosuyla AYNI kompozisyon: şirket geneli öncelik listesi DashboardService'ten.
-std::vector<DashboardRow> companyWidePlan(SqliteDatabase& db, const DemoSummary& demo)
+DashboardData companyDashboard(SqliteDatabase& db, const DemoSummary& demo)
 {
     const SqliteTaskAttemptRepository attempts(db);
     const SqliteIssueRepository issues(db);
@@ -65,8 +65,12 @@ std::vector<DashboardRow> companyWidePlan(SqliteDatabase& db, const DemoSummary&
     const DashboardService dashboard(analytics, planner, scenarios, impact, structure, issues);
     const Assumptions assumptions = *SqliteAssumptionsRepository(db).findByOrganization(demo.organizationId);
 
-    return dashboard.build(demo.applicationId, std::nullopt, kDemoAnalysisStart, kDemoAnalysisEnd, assumptions)
-        .priorities;   // değerle dönen vektörü TAŞIYARAK döndürüyoruz (sarkan referans yok)
+    return dashboard.build(demo.applicationId, std::nullopt, kDemoAnalysisStart, kDemoAnalysisEnd, assumptions);
+}
+
+std::vector<DashboardRow> companyWidePlan(SqliteDatabase& db, const DemoSummary& demo)
+{
+    return companyDashboard(db, demo).priorities;   // değerle dönen vektör TAŞINIR (sarkan referans yok)
 }
 
 const DashboardRow& findRow(const std::vector<DashboardRow>& rows, const std::string& title)
@@ -405,4 +409,38 @@ TEST(DemoScenarioPathTest, SchemaIsReadFromAFolderWithTurkishCharacters)
     const DemoSummary demo = openOrCreateDemo(db, schemaPath);
     EXPECT_GT(demo.attemptCount, 0u);
     std::filesystem::remove_all(folder);
+}
+
+// Tampon 20a: Ekranlar arası tutarlılık. Genel bakıştaki halka (kök nedenler + belirsiz + çözülmüş) ve
+// yerler, yıllık kayıp kartının parçalarıdır: toplamları kartla AYNI olmalı.
+TEST_F(DemoScenarioTest, LossPartsAddUpToTheAnnualTotal)
+{
+    const DashboardData d = companyDashboard(*db_, *demo_);
+    double causes = 0.0;
+    for (const RootCauseLoss& c : d.lossByRootCause) {
+        causes += c.annualizedWeightedLossTl;
+    }
+    // Demoda barkod sorunu 9 Kasım'da çözüldü: dönemin başındaki kaybı "çözülmüş" kısımda.
+    EXPECT_GT(d.resolvedAnnualizedLossTl, 0.0);
+    EXPECT_NEAR(d.annualizedWeightedLossTl, causes + d.unclassifiedAnnualizedLossTl + d.resolvedAnnualizedLossTl, 1e-6);
+    double places = 0.0;
+    for (const PlaceLoss& p : d.lossByPlace) {
+        places += p.annualizedWeightedLossTl;
+    }
+    EXPECT_NEAR(d.annualizedWeightedLossTl, places, 1e-6);
+}
+
+// Tampon 20a: "Nasıl hesaplandı?" dökümünün her adımı bir öncekinden çıkar ve sonuç karttaki rakamdır.
+TEST_F(DemoScenarioTest, AnnualLossBreakdownReproducesTheCard)
+{
+    const DashboardData d = companyDashboard(*db_, *demo_);
+    const Assumptions assumptions = *SqliteAssumptionsRepository(*db_).findByOrganization(demo_->organizationId);
+    const LossBreakdown b = explainAnnualLoss(d, assumptions);
+    EXPECT_NEAR(b.lostMinutes / 60.0 * b.hourlyCostTl, b.rawTl, 1e-6);
+    ASSERT_TRUE(b.weightRatio.has_value());
+    ASSERT_TRUE(b.annualFactor.has_value());
+    EXPECT_NEAR(b.rawTl * *b.weightRatio, b.weightedTl, 1e-6);
+    EXPECT_NEAR(b.weightedTl * *b.annualFactor, d.annualizedWeightedLossTl, 1e-6);
+    EXPECT_GT(*b.weightRatio, 0.0);
+    EXPECT_LE(*b.weightRatio, 1.0);
 }

@@ -44,7 +44,8 @@ DashboardData DashboardService::build(std::int64_t applicationId, std::optional<
     double measuredMinutes = 0.0;
     double totalMinutes = 0.0;
     std::vector<std::int64_t> selectedModules;
-    std::map<std::int64_t, double> manualVolumes;   // Tampon 14b: elle girilen yıllık işlem sayıları
+    std::map<std::int64_t, double> manualVolumes;
+    std::map<std::int64_t, double> issueAnnualLoss;   // sorun -> yıllık ağırlıklı kayıp (çözülmüşler dahil)   // Tampon 14b: elle girilen yıllık işlem sayıları
 
     for (const Module& module : structure_.findModulesByApplication(applicationId)) {
         if (moduleId.has_value() && *module.id() != *moduleId) {
@@ -83,6 +84,9 @@ DashboardData DashboardService::build(std::int64_t applicationId, std::optional<
         data.annualLossRangeTl.expected += scenarios.totalAnnualLossTl.expected;
         data.annualLossRangeTl.optimistic += scenarios.totalAnnualLossTl.optimistic;
         data.unclassifiedAnnualizedLossTl += plan.unclassifiedAnnualizedLossTl;
+        for (const IssueLoss& issueLoss : report.issues) {   // Tampon 20a: çözülmüş sorunların kaybı için
+            issueAnnualLoss[issueLoss.issueId] += issueLoss.totals.annualizedWeightedCostTl;
+        }
         rawTl += report.total.costTl;
         weightedTl += report.total.weightedCostTl;
         measuredMinutes += report.total.measuredMinutes;
@@ -139,6 +143,8 @@ DashboardData DashboardService::build(std::int64_t applicationId, std::optional<
     }
 
     data.periodLostHours = totalMinutes / 60.0;
+    data.periodRawLossTl = rawTl;
+    data.periodWeightedLossTl = weightedTl;
     if (rawTl > 0.0) {
         data.weightedToRawRatio = weightedTl / rawTl;
     }
@@ -200,6 +206,16 @@ DashboardData DashboardService::build(std::int64_t applicationId, std::optional<
         }
         data.nonTechnicalShare = nonTechnicalTotal / classifiedTotal;
     }
+    // Tampon 20a: Plana girmeyen (çözülmüş) sorunların dönem kaybı. Kök neden dağılımı yalnızca açık
+    // sorunları sayar (karar bunlar için); bu kayıp ayrı tutulur ki parçalar toplamı versin.
+    for (const auto& [issueId, loss] : issueAnnualLoss) {
+        const bool planned = std::any_of(data.priorities.begin(), data.priorities.end(),
+                                         [id = issueId](const DashboardRow& r) { return r.item.issueId == id; });
+        if (!planned) {
+            data.resolvedAnnualizedLossTl += loss;
+        }
+    }
+
     // stable_sort: Kaybı eşit nedenler (örn. ikisi de 0) yukarıdaki sabit sırada kalsın.
     std::stable_sort(data.lossByRootCause.begin(), data.lossByRootCause.end(),
                      [](const RootCauseLoss& a, const RootCauseLoss& b) {
@@ -339,6 +355,23 @@ DashboardTrend DashboardService::buildTrend(std::int64_t applicationId, std::opt
         trend.previousLostHours = previousMinutes / 60.0;
     }
     return trend;
+}
+
+LossBreakdown explainAnnualLoss(const DashboardData& data, const Assumptions& assumptions)
+{
+    LossBreakdown b;
+    b.lostMinutes = data.periodLostHours * 60.0;
+    b.hourlyCostTl = assumptions.hourlyCost();
+    b.rawTl = data.periodRawLossTl;
+    b.weightedTl = data.periodWeightedLossTl;
+    b.annualTl = data.annualizedWeightedLossTl;
+    if (b.rawTl > 0.0) {
+        b.weightRatio = b.weightedTl / b.rawTl;
+    }
+    if (b.weightedTl > 0.0) {
+        b.annualFactor = b.annualTl / b.weightedTl;
+    }
+    return b;
 }
 
 } // namespace apppulse::application
