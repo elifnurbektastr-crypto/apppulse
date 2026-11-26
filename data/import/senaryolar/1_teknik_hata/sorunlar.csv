@@ -1,0 +1,5 @@
+﻿modul;sorun;kok_neden;cozum_maliyeti;giderilebilir_oran
+Depo;Kayıt zaman aşımı;TEKNIK_HATA;8000;0,8
+Depo;Barkod okuyucu donması;TEKNIK_HATA;5000;0,7
+Fatura;Yazdırma hatası;TEKNIK_HATA;3000;0,6
+Fatura;Menü karmaşası;KULLANIM_ZORLUGU;6000;0,5

@@ -39,9 +39,10 @@ bırakıp başka araca (Excel vb.) kaçtığını görünür yapar ve **hangi d�
 | Dağıtım paketi | Kurulumsuz zip (Release, Qt ve VC++ DLL'leri, şema, örnekler); Türkçe karakterli klasörlerde de çalışır | ✅ Tamam |
 | Ölçüm ajanı | Herhangi bir sisteme bağlanır: kurallarla ekranları tanır, süreyi ölçer, ortak klasöre anonim günlük yazar; KVKK korumaları (`docs/AJAN.md`) | ✅ Tamam |
 | Nerede kaybediliyor? | Kayıp modül × ekran / iş türü başına; yerlerin toplamı = yıllık kayıp; kişi bazında bilgi yok | ✅ Tamam |
+| Karar desteği | Hesap dökümü, bütçe planlayıcı (en iyi düzeltme kombinasyonu), düzeltme kaydı (önce/sonra); 5 şirket senaryosuyla doğrulandı (`docs/TEST_RAPORU.md`) | ✅ Tamam |
 | Yönetici arayüzü | Sol menü, "Genel bakış" (kartlar, haftalık eğilim, nedenler, yerler, ilk 3 karar); açıklamalar ⓘ ipuçlarında | ✅ Tamam |
 
-466 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
+484 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
 
 **Demonun ana mesajları:**
 1. **En pahalı sorun en öncelikli olan değildir.** Demo verisinde "Stok kaydında zaman aşımı" yıllık kaybı en yüksek
@@ -231,6 +232,7 @@ Her sınıfın başında "bu neden böyle? / alternatif" notları vardır.
 - [`docs/VARSAYIMLAR.md`](docs/VARSAYIMLAR.md) — rakamların dayandığı tüm varsayımlar ve bilinen sınırlar
 - [`docs/DOGRULAMA.md`](docs/DOGRULAMA.md) — yöntemin gerçek kaybı bilinen senaryolarla sınanması: nerede doğru,
   nerede yanılıyor, karşılaştırmalı kontrol neyi yakalıyor
+- [`docs/TEST_RAPORU.md`](docs/TEST_RAPORU.md) — karar doğrulaması: 5 şirket senaryosu, beklenen ↔ gerçekleşen kararlar
 - [`docs/AJAN.md`](docs/AJAN.md) — ölçüm ajanı: KVKK (ne kaydedilir / kaydedilmez), kurulum, kural yazma, sınırlar
 - [`docs/ICE_AKTARMA.md`](docs/ICE_AKTARMA.md) — kendi verini CSV ile yükleme: dosya biçimi, denetim, dönem, sınırlar
 - [`docs/SINIF_DIYAGRAMI.md`](docs/SINIF_DIYAGRAMI.md) — koddaki güncel sınıf diyagramı ve özetteki diyagramdan farklar

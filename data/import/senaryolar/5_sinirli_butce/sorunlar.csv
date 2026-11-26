@@ -1,0 +1,7 @@
+﻿modul;sorun;kok_neden;cozum_maliyeti;giderilebilir_oran
+Satın Alma;Tedarikçi ekranı yavaş;TEKNIK_HATA;18000;0,7
+Satın Alma;Onay bildirimi gelmiyor;TEKNIK_HATA;8000;0,6
+Satın Alma;Sipariş formu uzun;KULLANIM_ZORLUGU;10000;0,5
+Stok;Sayım ekranı bilinmiyor;EGITIM_EKSIGI;3000;0,7
+Stok;El terminali kopuyor;TEKNIK_HATA;6000;0,6
+Stok;Lokasyon kodu karışıklığı;SUREC_UYUMSUZLUGU;9000;0,3

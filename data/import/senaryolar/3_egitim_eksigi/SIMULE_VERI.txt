@@ -1,0 +1,1 @@
+Bu klasördeki veri SİMÜLASYONDUR (tools/senaryo_uret.py, karar doğrulaması 20d).
