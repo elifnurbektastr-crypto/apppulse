@@ -19,6 +19,9 @@ namespace apppulse::ui {
 
 QString toQString(const std::string& utf8);          // std::string (UTF-8) -> QString
 
+// Tampon 21e: Para birimi simgesi (ayarlardan; varsayılan "TL"). Yalnızca simge: kur çevrimi yapılmaz.
+void setCurrencySymbol(const QString& symbol);
+const QString& currencySymbol();
 QString formatTl(double value);                        // "273.932 TL"
 QString formatCompactTl(double value);                 // Tampon 19a: eksen/kart için kısa: "274 bin", "1,2 mn"
 QString formatNumber(double value, int decimals);      // "1,33"

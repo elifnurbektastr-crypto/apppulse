@@ -22,8 +22,8 @@ ImpactTab::ImpactTab(QWidget* parent)
     chart_->setLegend(QStringLiteral("Düzeltmeden önce"), QStringLiteral("Düzeltmeden sonra"));
     chart_->setEmptyText(QStringLiteral("Seçili modüllerde uygulanmış iyileştirme yok"));
     layout->addWidget(chart_, 3);
-    table_ = createTable({QStringLiteral("Sorun"), QStringLiteral("Uygulama"), QStringLiteral("Önce (TL/yıl)"),
-                          QStringLiteral("Sonra (TL/yıl)"), QStringLiteral("Gerçekleşen tasarruf"),
+    table_ = createTable({QStringLiteral("Sorun"), QStringLiteral("Uygulama"), QStringLiteral("Önce (%1/yıl)").arg(currencySymbol()),
+                          QStringLiteral("Sonra (%1/yıl)").arg(currencySymbol()), QStringLiteral("Gerçekleşen tasarruf"),
                           QStringLiteral("Tahmini tasarruf"), QStringLiteral("Gerçekleşme")});
     table_->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
     table_->setSelectionBehavior(QAbstractItemView::SelectRows);
@@ -90,8 +90,8 @@ void ImpactTab::showTrend(int row)
         return;
     }
     const InterventionImpact& impact = interventions_[static_cast<std::size_t>(row)];
-    chart_->setTitle(QStringLiteral("Haftalık kayıp: %1 (TL, güven ağırlıklı, tam haftalar)")
-                         .arg(toQString(impact.issueTitle)));
+    chart_->setTitle(QStringLiteral("Haftalık kayıp: %1 (%2, güven ağırlıklı, tam haftalar)")
+                         .arg(toQString(impact.issueTitle), currencySymbol()));
 
     constexpr double kMinutesPerWeek = 7.0 * 24.0 * 60.0;
     std::vector<WeeklyTrendChart::Point> points;

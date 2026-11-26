@@ -1,5 +1,6 @@
 #include "ui/AssumptionsPanel.h"
 
+#include "ui/Theme.h"
 #include "application/AnnualVolume.h"
 #include "application/AssumptionChanges.h"
 #include "application/InvestmentLeakage.h"
@@ -35,7 +36,7 @@ AssumptionsPanel::AssumptionsPanel(IAssumptionsRepository& assumptions, IStructu
     hourlyCost_->setRange(0.0, 100000.0);
     hourlyCost_->setDecimals(0);
     hourlyCost_->setSingleStep(25.0);
-    hourlyCost_->setSuffix(QStringLiteral(" TL/saat"));
+    hourlyCost_->setSuffix(QStringLiteral(" %1/saat").arg(currencySymbol()));
     form->addRow(QStringLiteral("Saatlik maliyet:"), hourlyCost_);
 
     slownessThreshold_ = new QDoubleSpinBox;
@@ -60,7 +61,7 @@ AssumptionsPanel::AssumptionsPanel(IAssumptionsRepository& assumptions, IStructu
     investment_->setPlaceholderText(QStringLiteral("boş = bilinmiyor (örn. 2.500.000)"));
     investment_->setToolTip(QStringLiteral("Yazılıma yapılan tek seferlik yatırım (TL). Girilmezse "
                                            "yatırım sızıntısı gösterilmez."));
-    form->addRow(QStringLiteral("Yatırım tutarı (TL):"), investment_);
+    form->addRow(QStringLiteral("Yatırım tutarı (%1):").arg(currencySymbol()), investment_);
 
     // Tampon 14b (S4): Seçili modülün yıllık işlem sayısı. Modüle ait olduğu için yalnızca
     // filtrede tek modül seçiliyken açık; boş = bilinmiyor (veriden tahmin edilir).
@@ -92,7 +93,7 @@ AssumptionsPanel::AssumptionsPanel(IAssumptionsRepository& assumptions, IStructu
     // Bunu söyleyen bir şey olmazsa kullanıcı "değiştirdim ama hiçbir şey olmadı" sanar.
     unsavedLabel_ = new QLabel(QStringLiteral("● Kaydedilmemiş değişiklik var: rakamlar henüz eski varsayımlarla."));
     unsavedLabel_->setWordWrap(true);
-    unsavedLabel_->setStyleSheet("color: #b45309; font-weight: bold;");   // koyu turuncu: dikkat (metin + simge)
+    unsavedLabel_->setStyleSheet(QStringLiteral("color: %1; font-weight: bold;").arg(theme::kAmber.darker(130).name()));   // koyu turuncu: dikkat (metin + simge)
     unsavedLabel_->setVisible(false);
     form->addRow(unsavedLabel_);
     saveButton_ = new QPushButton(QStringLiteral("Kaydet ve yeniden hesapla"));

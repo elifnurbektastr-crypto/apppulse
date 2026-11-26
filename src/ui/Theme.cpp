@@ -1,64 +1,172 @@
 #include "ui/Theme.h"
 
+#include "ui/ChartWidget.h"
+
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QVBoxLayout>
 
+#include <map>
+
 namespace apppulse::ui {
 
 namespace theme {
 
+namespace {
+
+Appearance g_appearance;
+
+// İki rengi karıştırır (t = 0: a, t = 1: b). Vurgu renginin açık/koyu zemindeki yumuşak tonu için.
+QColor mix(const QColor& a, const QColor& b, double t)
+{
+    return QColor::fromRgbF(static_cast<float>(a.redF() + (b.redF() - a.redF()) * t),
+                            static_cast<float>(a.greenF() + (b.greenF() - a.greenF()) * t),
+                            static_cast<float>(a.blueF() + (b.blueF() - a.blueF()) * t));
+}
+
+} // namespace
+
+void applyAppearance(const Appearance& appearance)
+{
+    g_appearance = appearance;
+    const bool dark = appearance.dark;
+    kAccent = appearance.accent;
+    if (dark) {
+        kBackground = QColor(0x14, 0x17, 0x2a);
+        kCard = QColor(0x1e, 0x22, 0x38);
+        kBorder = QColor(0x2c, 0x31, 0x50);
+        kTrack = QColor(0x2a, 0x2f, 0x4a);
+        kNav = QColor(0x0f, 0x12, 0x22);
+        kText = QColor(0xe7, 0xe9, 0xf3);
+        kMuted = QColor(0x98, 0x9e, 0xb8);
+        kGray = QColor(0x5a, 0x60, 0x7d);
+        kGood = QColor(0x3c, 0xc4, 0x8d);
+        kBad = QColor(0xef, 0x6b, 0x6b);
+    } else {
+        kBackground = QColor(0xf4, 0xf5, 0xfa);
+        kCard = QColor(0xff, 0xff, 0xff);
+        kBorder = QColor(0xe8, 0xe9, 0xf1);
+        kTrack = QColor(0xee, 0xf0, 0xf6);
+        kNav = QColor(0x1f, 0x24, 0x40);
+        kText = QColor(0x1c, 0x20, 0x33);
+        kMuted = QColor(0x8a, 0x8f, 0xa3);
+        kGray = QColor(0xc9, 0xcc, 0xd8);
+        kGood = QColor(0x1f, 0x9d, 0x6b);
+        kBad = QColor(0xd6, 0x45, 0x45);
+    }
+    // Yumuşak tonlar: rengin zemine doğru karıştırılması (koyu temada zemin koyu olduğu için otomatik koyulaşır).
+    kAccentSoft = mix(kAccent, kCard, dark ? 0.75 : 0.88);
+    kGoodSoft = mix(kGood, kCard, dark ? 0.75 : 0.87);
+    kBadSoft = mix(kBad, kCard, dark ? 0.75 : 0.90);
+    kWarnSoft = mix(kAmber, kCard, dark ? 0.75 : 0.85);
+    kTealSoft = mix(kTeal, kCard, dark ? 0.75 : 0.87);
+    kResolved = mix(kGood, kCard, dark ? 0.35 : 0.45);
+
+    // Eski grafikler (ChartWidget ailesi) da aynı renkleri kullansın.
+    chart_colors::kSurface = kCard;
+    chart_colors::kTextPrimary = kText;
+    chart_colors::kTextSecondary = mix(kText, kMuted, 0.5);
+    chart_colors::kMuted = kMuted;
+    chart_colors::kGrid = kTrack;
+    chart_colors::kBaseline = mix(kTrack, kMuted, 0.4);
+    chart_colors::kSeries = kAccent;
+}
+
+const Appearance& currentAppearance()
+{
+    return g_appearance;
+}
+
 QString styleSheet()
 {
-    return QStringLiteral(R"(
-QMainWindow, QWidget#page, QStackedWidget { background: #f4f5fa; }
-QWidget { font-family: 'Segoe UI'; font-size: 13px; color: #1c2033; }
-QFrame#card { background: #ffffff; border: 1px solid #e8e9f1; border-radius: 14px; }
-QFrame#card QLabel { background: transparent; border: none; }
-QLabel#cardTitle { font-size: 14px; font-weight: 600; }
-QLabel#info { color: #a3a7b8; font-size: 13px; }
-QLabel#kpiTitle { color: #8a8fa3; font-size: 12px; font-weight: 600; }
-QLabel#kpiValue { font-size: 26px; font-weight: 700; }
-QLabel#muted { color: #8a8fa3; font-size: 12px; }
-QLabel#pageTitle { font-size: 22px; font-weight: 700; }
-QLabel#pageSubtitle { color: #8a8fa3; font-size: 12px; }
-QFrame#nav { background: #1f2440; border: none; }
-QLabel#logo { background: #6c5ce7; color: #ffffff; border-radius: 12px; font-weight: 700; font-size: 15px; }
+    QString qss = QStringLiteral(R"(
+QMainWindow, QWidget#page, QStackedWidget, QDialog, QMessageBox { background: {bg}; }
+QWidget { font-family: 'Segoe UI'; font-size: {fs}px; color: {text}; }
+QFrame#card { background: {card}; border: 1px solid {border}; border-radius: 14px; }
+QFrame#card QLabel, QFrame#card QCheckBox, QFrame#card QRadioButton { background: transparent; border: none; }
+QLabel#cardTitle { font-size: {fsCard}px; font-weight: 600; }
+QLabel#info { color: {muted}; font-size: {fs}px; }
+QLabel#kpiTitle { color: {muted}; font-size: {fsSmall}px; font-weight: 600; }
+QLabel#kpiValue { font-size: {fsKpi}px; font-weight: 700; }
+QLabel#muted { color: {muted}; font-size: {fsSmall}px; }
+QLabel#pageTitle { font-size: {fsTitle}px; font-weight: 700; }
+QLabel#pageSubtitle { color: {muted}; font-size: {fsSmall}px; }
+QFrame#nav { background: {nav}; border: none; }
+QLabel#logo { background: {accent}; color: #ffffff; border-radius: 12px; font-weight: 700; font-size: 15px; }
 QToolButton#navButton { color: #8b90b0; background: transparent; border: none; border-radius: 12px;
                         font-family: 'Segoe MDL2 Assets'; font-size: 18px; }
 QToolButton#navButton:hover { background: #2c3256; color: #ffffff; }
-QToolButton#navButton:checked { background: #6c5ce7; color: #ffffff; }
-QComboBox { background: #ffffff; border: 1px solid #e3e5ee; border-radius: 8px; padding: 5px 10px; min-height: 22px; }
+QToolButton#navButton:checked { background: {accent}; color: #ffffff; }
+QComboBox { background: {card}; border: 1px solid {border}; border-radius: 8px; padding: 5px 10px; min-height: 22px; }
 QComboBox::drop-down { border: none; width: 22px; }
-QComboBox QAbstractItemView { background: #ffffff; border: 1px solid #e3e5ee; selection-background-color: #eeecfd;
-                              selection-color: #1c2033; }
-QTableWidget { background: #ffffff; border: none; gridline-color: #eef0f6; alternate-background-color: #fafbfe;
-               selection-background-color: #eeecfd; selection-color: #1c2033; }
-QHeaderView::section { background: #ffffff; color: #8a8fa3; border: none; border-bottom: 1px solid #eef0f6;
+QComboBox QAbstractItemView { background: {card}; border: 1px solid {border}; selection-background-color: {accentSoft};
+                              selection-color: {text}; }
+QTableWidget { background: {card}; border: none; gridline-color: {track}; alternate-background-color: {alt};
+               selection-background-color: {accentSoft}; selection-color: {text}; }
+QTableWidget QLineEdit { background: {card}; color: {text}; }
+QHeaderView::section { background: {card}; color: {muted}; border: none; border-bottom: 1px solid {track};
                        padding: 6px; font-weight: 600; }
+QTableCornerButton::section { background: {card}; border: none; }
 QTabWidget::pane { border: none; }
-QTabBar::tab { background: transparent; color: #8a8fa3; padding: 8px 14px; border: none;
+QTabBar::tab { background: transparent; color: {muted}; padding: 8px 14px; border: none;
                border-bottom: 2px solid transparent; font-weight: 600; }
-QTabBar::tab:selected { color: #6c5ce7; border-bottom: 2px solid #6c5ce7; }
-QPushButton { background: #6c5ce7; color: #ffffff; border: none; border-radius: 8px; padding: 7px 14px; font-weight: 600; }
-QPushButton:hover { background: #5b4bd6; }
-QPushButton:disabled { background: #c9cce0; }
-QLineEdit { background: #ffffff; border: 1px solid #e3e5ee; border-radius: 8px; padding: 4px 8px; }
+QTabBar::tab:selected { color: {accent}; border-bottom: 2px solid {accent}; }
+QPushButton { background: {accent}; color: #ffffff; border: none; border-radius: 8px; padding: 7px 14px; font-weight: 600; }
+QPushButton:hover { background: {accentHover}; }
+QPushButton:disabled { background: {gray}; }
+QLineEdit { background: {card}; border: 1px solid {border}; border-radius: 8px; padding: 4px 8px; color: {text}; }
+QDoubleSpinBox, QSpinBox, QDateEdit { background: {card}; color: {text}; }
 QGroupBox { border: none; font-weight: 600; margin-top: 22px; }
 QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; left: 0px; padding: 0px 0px 4px 0px; }
-QMenuBar { background: #ffffff; border-bottom: 1px solid #e8e9f1; }
-QMenuBar::item:selected { background: #eeecfd; }
-QMenu { background: #ffffff; border: 1px solid #e3e5ee; }
-QMenu::item:selected { background: #eeecfd; color: #1c2033; }
-QStatusBar { background: #ffffff; color: #8a8fa3; border-top: 1px solid #e8e9f1; }
+QMenuBar { background: {card}; border-bottom: 1px solid {border}; }
+QMenuBar::item:selected { background: {accentSoft}; }
+QMenu { background: {card}; border: 1px solid {border}; }
+QMenu::item:selected { background: {accentSoft}; color: {text}; }
+QStatusBar { background: {card}; color: {muted}; border-top: 1px solid {border}; }
 QToolTip { background: #1f2440; color: #ffffff; border: none; padding: 6px; }
-QProgressBar { border: none; background: #eef0f6; border-radius: 4px; max-height: 8px; min-height: 8px; }
+QProgressBar { border: none; background: {track}; border-radius: 4px; max-height: 8px; min-height: 8px; }
 QScrollArea { border: none; background: transparent; }
+QCheckBox, QRadioButton { spacing: 8px; }
+QCheckBox::indicator { width: 16px; height: 16px; border: 1px solid {muted}; border-radius: 4px; background: {card}; }
+QCheckBox::indicator:checked { background: {accent}; border: 1px solid {accent}; }
+QTableWidget::indicator { width: 16px; height: 16px; border: 1px solid {muted}; border-radius: 4px; background: {card}; }
+QTableWidget::indicator:checked { background: {accent}; border: 1px solid {accent}; }
 )");
+    const Appearance& a = g_appearance;
+    const std::map<QString, QString> tokens = {
+        {QStringLiteral("{bg}"), kBackground.name()},
+        {QStringLiteral("{card}"), kCard.name()},
+        {QStringLiteral("{border}"), kBorder.name()},
+        {QStringLiteral("{track}"), kTrack.name()},
+        {QStringLiteral("{alt}"), mix(kCard, kTrack, 0.35).name()},
+        {QStringLiteral("{nav}"), kNav.name()},
+        {QStringLiteral("{text}"), kText.name()},
+        {QStringLiteral("{muted}"), kMuted.name()},
+        {QStringLiteral("{gray}"), kGray.name()},
+        {QStringLiteral("{accent}"), kAccent.name()},
+        {QStringLiteral("{accentSoft}"), kAccentSoft.name()},
+        {QStringLiteral("{accentHover}"), kAccent.darker(112).name()},
+        {QStringLiteral("{fs}"), QString::number(a.fontPx)},
+        {QStringLiteral("{fsSmall}"), QString::number(a.fontPx - 1)},
+        {QStringLiteral("{fsCard}"), QString::number(a.fontPx + 1)},
+        {QStringLiteral("{fsTitle}"), QString::number(a.fontPx + 9)},
+        {QStringLiteral("{fsKpi}"), QString::number(a.fontPx + 13)},
+    };
+    for (const auto& [token, value] : tokens) {
+        qss.replace(token, value);
+    }
+    return qss;
 }
 
 } // namespace theme
+
+QString mutedStyle(int extraPx)
+{
+    return QStringLiteral("color: %1; font-size: %2px;")
+        .arg(theme::kMuted.name())
+        .arg(theme::currentAppearance().fontPx + extraPx);
+}
 
 Card createCard(const QString& title, const QString& info)
 {

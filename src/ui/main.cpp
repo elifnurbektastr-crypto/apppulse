@@ -34,6 +34,8 @@
 #include "infrastructure/SqliteTaskAttemptRepository.h"
 #include "infrastructure/SqliteTaskBaselineRepository.h"
 #include "ui/MainWindow.h"
+#include "ui/Theme.h"
+#include "ui/AppSettings.h"
 #include "ui/UiText.h"
 
 #include <QApplication>
@@ -145,6 +147,14 @@ int main(int argc, char* argv[])
     // kartlardaki renkler de bu açık temaya göre seçildi.
     // Not: Qt 6.8'de Fusion stili de Windows'un koyu modunu izler; bu yüzden açık
     // renk şemasını AYRICA istiyoruz (setColorScheme, Qt 6.8 ile geldi).
+    // Tampon 21e: Kullanıcı tercihleri (tema, vurgu, yazı boyutu, para birimi) pencereler oluşmadan uygulanır.
+    const ui::AppSettings settings = ui::AppSettings::load();
+    ui::theme::Appearance appearance;
+    appearance.dark = settings.dark;
+    appearance.accent = settings.accent;
+    appearance.fontPx = settings.fontPx;
+    ui::theme::applyAppearance(appearance);
+    ui::setCurrencySymbol(settings.currency);
     QGuiApplication::styleHints()->setColorScheme(Qt::ColorScheme::Light);
     QApplication::setStyle(QStringLiteral("Fusion"));
     QApplication::setPalette(QApplication::style()->standardPalette());
@@ -260,7 +270,16 @@ int main(int argc, char* argv[])
             }
             startIdentity = *loaded.identity;
         }
-        ui::MainWindow window(dashboard, assumptions, issues, structure, escapes, startIdentity, std::move(actions));
+        // Tampon 21e: --ajan-yukle yoksa en son bakılan veri kaynağına dön (yeniden başlatmada kaybolmasın).
+        if (loadIndex < 0 && settings.lastSource && actions.listSources) {
+            for (const ui::DataSourceEntry& entry : actions.listSources()) {
+                if (entry.identity.organizationId == *settings.lastSource) {
+                    startIdentity = entry.identity;
+                }
+            }
+        }
+        ui::MainWindow window(dashboard, assumptions, issues, structure, escapes, startIdentity, std::move(actions),
+                              settings);
         // Tampon 19a (geliştirici aracı): --ekran-goruntusu <klasör> -> her sayfanın PNG'si, sonra çıkış.
         // WA_DontShowOnScreen: pencere normal çizilir ama ekranda görünmez (kullanıcının çalışmasını bölmez).
         const qsizetype shotIndex = arguments.indexOf(QStringLiteral("--ekran-goruntusu"));

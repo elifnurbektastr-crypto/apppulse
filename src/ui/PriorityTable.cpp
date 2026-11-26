@@ -1,5 +1,6 @@
 #include "ui/PriorityTable.h"
 
+#include "ui/Theme.h"
 #include "application/DisplayNames.h"
 #include "ui/UiText.h"
 #include "ui/UiWidgets.h"
@@ -72,7 +73,7 @@ PriorityTable::PriorityTable(QWidget* parent)
         }
         const std::int64_t issueId = table_->item(item->row(), ColRank)->data(Qt::UserRole).toLongLong();
         QString text = item->text().trimmed();
-        text.remove(QStringLiteral("TL")).remove(QLatin1Char('%')).remove(QStringLiteral("✎"));
+        text.remove(currencySymbol()).remove(QStringLiteral("TL")).remove(QLatin1Char('%')).remove(QStringLiteral("✎"));
         const bool percent = item->text().contains(QLatin1Char('%'));
         bool ok = false;
         const std::optional<double> value = parseAmount(text.trimmed(), ok);
@@ -220,7 +221,7 @@ void PriorityTable::showData(const DashboardData& dashboard)
         QFont font = status->font();
         font.setBold(item.recommended);
         status->setFont(font);
-        const QColor color = item.recommended ? QColor("#1f9d6b") : QColor("#a3a7b8");
+        const QColor color = item.recommended ? theme::kGood : theme::kMuted;
         for (int col = 0; col < PriorityColumnCount; ++col) {
             if (col == ColStatus || !item.recommended) {
                 table_->item(row, col)->setForeground(color);

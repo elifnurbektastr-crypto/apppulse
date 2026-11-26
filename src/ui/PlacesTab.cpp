@@ -1,5 +1,6 @@
 #include "ui/PlacesTab.h"
 
+#include "ui/Theme.h"
 #include "ui/RankedBarChart.h"
 #include "ui/UiText.h"
 #include "ui/UiWidgets.h"
@@ -54,7 +55,7 @@ PlacesTab::PlacesTab(QWidget* parent)
     right->addWidget(table_);
     summary_ = new QLabel;
     summary_->setWordWrap(true);
-    summary_->setStyleSheet("font-weight: bold; color: #1d2b4f;");
+    summary_->setStyleSheet("font-weight: bold;");
     right->addWidget(summary_);
     right->addWidget(createNote(QStringLiteral(
         "Yer: Kaybın gerçekleştiği modül ve ekran / iş türü (ajanın eşlediği ekranlar ya da CSV'deki iş türü). "

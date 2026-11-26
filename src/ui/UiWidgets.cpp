@@ -1,5 +1,6 @@
 #include "ui/UiWidgets.h"
 
+#include "ui/Theme.h"
 #include <QAbstractItemView>
 #include <QFrame>
 #include <QHBoxLayout>
@@ -58,19 +59,19 @@ QLabel* createNote(const QString& text)
     auto* note = new QLabel(QStringLiteral("ⓘ  Nasıl okunur?"));
     note->setToolTip(text);
     note->setCursor(Qt::WhatsThisCursor);
-    note->setStyleSheet("color: #8a8fa3; font-size: 12px;");
+    note->setStyleSheet(mutedStyle());
     return note;
 }
 
 QColor robustnessColor(Robustness robustness)
 {
     switch (robustness) {
-    case Robustness::Robust:              return QColor("#1f9d6b");   // tema: iyi (yeşil)
-    case Robustness::AssumptionDependent: return QColor("#e08a12");   // turuncu
+    case Robustness::Robust:              return theme::kGood;            // tema: iyi (yeşil)
+    case Robustness::AssumptionDependent: return theme::kAmber.darker(110);   // turuncu
     case Robustness::OptimisticOnly:
-    case Robustness::NotProfitable:       return QColor("#a3a7b8");   // gri
+    case Robustness::NotProfitable:       return theme::kMuted;           // gri
     }
-    return QColor("#a3a7b8");
+    return theme::kMuted;
 }
 
 QString unseparatedTooltip()

@@ -66,7 +66,7 @@ BudgetPage::BudgetPage(QWidget* parent)
     budgetInput_->setPlaceholderText(QStringLiteral("ör. 10.000"));
     budgetInput_->setMinimumWidth(140);
     inputRow->addWidget(budgetInput_);
-    inputRow->addWidget(new QLabel(QStringLiteral("TL")));
+    inputRow->addWidget(new QLabel(currencySymbol()));
     auto* best = new QPushButton(QStringLiteral("En iyisini seç"));
     inputRow->addWidget(best);
     input.body->addLayout(inputRow);
@@ -185,7 +185,7 @@ void BudgetPage::updateSummary()
 
     selectedValue_->setText(QString::number(mine.issueIds.size()));
     selectedNote_->setText(QStringLiteral("%1 / bütçe %2").arg(formatTl(mine.costTl), formatTl(limit)));
-    selectedNote_->setStyleSheet(mine.withinBudget ? QString() : QStringLiteral("color: #d64545; font-weight: 600;"));
+    selectedNote_->setStyleSheet(mine.withinBudget ? QString() : QStringLiteral("color: %1; font-weight: 600;").arg(theme::kBad.name()));
     netValue_->setText((mine.netBenefitTl.expected >= 0.0 ? QStringLiteral("+") : QString())
                        + formatTl(mine.netBenefitTl.expected));
     netNote_->setText(QStringLiteral("aralık %1 … %2")

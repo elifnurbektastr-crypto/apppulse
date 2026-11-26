@@ -13,10 +13,14 @@
 #include "ui/IDashboardView.h"
 
 #include <QString>
+#include <QStringList>
 #include <QWidget>
 
 #include <functional>
+#include <map>
 #include <optional>
+#include <utility>
+#include <vector>
 
 class QGridLayout;
 class QLabel;
@@ -42,6 +46,10 @@ public:
     // varsayımlar orada). std::function: sayfa, dökümün nasıl gösterildiğini bilmez.
     void setExplainAnnualLoss(std::function<void()> handler) { onExplainAnnualLoss_ = std::move(handler); }
 
+    // Tampon 21e: Kartlar (kimlik, başlık) — Ayarlar sayfası listeler; gizlenenler gösterilmez.
+    static std::vector<std::pair<QString, QString>> cardTitles();
+    void setHiddenCards(const QStringList& ids);
+
 private:
     struct Meter {
         QProgressBar* bar = nullptr;
@@ -65,6 +73,7 @@ private:
     std::optional<application::DashboardTrend> trend_;
     QString comparisonCaption_;
     std::function<void()> onExplainAnnualLoss_;
+    std::map<QString, QWidget*> cardWidgets_;   // Tampon 21e: kimlik -> kart
 };
 
 } // namespace apppulse::ui

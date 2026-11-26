@@ -50,6 +50,12 @@ add_executable(apppulse_ui WIN32
     OverviewPage.cpp
     BudgetPage.h
     BudgetPage.cpp
+    AppSettings.h
+    AppSettings.cpp
+    Languages.h
+    Languages.cpp
+    SettingsPage.h
+    SettingsPage.cpp
     PriorityTable.h
     PriorityTable.cpp
     AssumptionsPanel.h

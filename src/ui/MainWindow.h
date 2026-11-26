@@ -114,6 +114,8 @@ struct DataSourceActions {
     QString importStartFolder;   // klasör seçim penceresinin açılacağı yer (data/import)
 };
 
+struct AppSettings;
+
 class MainWindow : public QMainWindow {
     Q_OBJECT
 
@@ -127,6 +129,7 @@ public:
                application::EscapeCheckService& escapes,   // Tampon 8: şüpheli kaçış soruları
                DataIdentity identity,
                DataSourceActions actions,
+               const AppSettings& settings,   // Tampon 21e: görünüm, gizli kartlar, Ayarlar sayfası
                QWidget* parent = nullptr);
 
     // Tampon 19a (geliştirici aracı): Her sayfayı PNG olarak kaydeder (sayfa_1.png ...). Panel ekranda
@@ -196,6 +199,8 @@ private:
     std::vector<QToolButton*> navButtons_;
     QStringList pageTitles_;
     OverviewPage* overview_ = nullptr;
+    QStringList hiddenCards_;    // Tampon 21e
+    class SettingsPage* settingsPage_ = nullptr;
     QComboBox* moduleFilter_ = nullptr;
     QComboBox* sortOrder_ = nullptr;
     // Tampon 16: Veriyi gösteren ekran parçaları (kartlar, öncelik listesi, sekmeler). Sahipleri Qt ebeveyn zinciri;

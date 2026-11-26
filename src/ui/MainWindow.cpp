@@ -19,10 +19,13 @@
 #include "ui/RootCauseTab.h"
 #include "ui/OverviewPage.h"
 #include "ui/Theme.h"
+#include "ui/AppSettings.h"
+#include "ui/SettingsPage.h"
 #include "ui/UiText.h"
 #include "ui/UiWidgets.h"
 
 #include <QAction>
+#include <QProcess>
 #include <QLocale>
 #include <QDate>
 #include <QButtonGroup>
@@ -73,7 +76,8 @@ using namespace apppulse::domain;
 
 MainWindow::MainWindow(const DashboardService& dashboard, IAssumptionsRepository& assumptions,
                        IIssueRepository& issues, IStructureRepository& structure, EscapeCheckService& escapes,
-                       DataIdentity identity, DataSourceActions actions, QWidget* parent)
+                       DataIdentity identity, DataSourceActions actions, const AppSettings& settings,
+                       QWidget* parent)
     : QMainWindow(parent)
     , dashboard_(dashboard)
     , assumptions_(assumptions)
@@ -82,7 +86,9 @@ MainWindow::MainWindow(const DashboardService& dashboard, IAssumptionsRepository
     , escapes_(escapes)
     , identity_(std::move(identity))
     , actions_(std::move(actions))
+    , hiddenCards_(settings.hiddenCards)
 {
+    settingsPage_ = new SettingsPage(settings);
     setWindowTitle(QStringLiteral("AppPulse — Yazılım yatırımı karar destek paneli"));
     resize(1280, 800);
     buildUi();
@@ -184,6 +190,7 @@ void MainWindow::buildUi()
     // --- Sayfalar (Tampon 16a: her parça kendi sınıfı, IDashboardView) ------------
     overview_ = new OverviewPage;
     overview_->setExplainAnnualLoss([this] { explainAnnualLoss(); });
+    overview_->setHiddenCards(hiddenCards_);   // Tampon 21e
     auto* placesTab = new PlacesTab;   // Tampon 18d: "Nerede kaybediliyor?" (modül × ekran)
 
     // Kararlar: öncelik listesi + sıralama ölçütü (İş birimi 4: "Önerilir" etiketi ölçütten bağımsız).
@@ -273,6 +280,12 @@ void MainWindow::buildUi()
     const int escapeIndex = pages_->count();
     navLayout->addWidget(addPage(QStringLiteral(u"\uE8AB"), QStringLiteral("Kaçış teyitleri"), inCard(escapeTab)));
     navLayout->addStretch();
+    navLayout->addWidget(addPage(QStringLiteral(u"\uE771"), QStringLiteral("Ayarlar"), settingsPage_));
+    settingsPage_->setOnRestart([] {
+        // Tampon 21e: Ayar kaydedildi -> kendini yeniden aç (argümansız: açılışta tekrar içe aktarma yapılmasın).
+        QProcess::startDetached(QCoreApplication::applicationFilePath(), {});
+        QCoreApplication::quit();
+    });
     navLayout->addWidget(addPage(QStringLiteral(u"\uE713"), QStringLiteral("Varsayımlar"), assumptionsPage));
 
     // Kaçış sayfası yalnızca bekleyen SAYIYI bildirir (karar 3); adı ve menü ipucu burada güncellenir.
@@ -370,7 +383,7 @@ std::unique_ptr<QDialog> MainWindow::createExplainDialog()
 
     auto dialog = std::make_unique<QDialog>(this);
     dialog->setWindowTitle(QStringLiteral("Yıllık kayıp nasıl hesaplandı?"));
-    dialog->setStyleSheet(QStringLiteral("QDialog { background: #ffffff; }"));
+    dialog->setStyleSheet(QStringLiteral("QDialog { background: %1; }").arg(theme::kCard.name()));
     auto* layout = new QVBoxLayout(dialog.get());
     layout->setContentsMargins(24, 20, 24, 20);
     auto* grid = new QGridLayout;
@@ -381,14 +394,14 @@ std::unique_ptr<QDialog> MainWindow::createExplainDialog()
     const auto addRow = [&](const QString& op, const QString& name, const QString& value, const QString& note,
                             bool result = false) {
         auto* opLabel = new QLabel(op);
-        opLabel->setStyleSheet(QStringLiteral("color: #6c5ce7; font-weight: 700; font-size: 16px;"));
+        opLabel->setStyleSheet(QStringLiteral("color: %1; font-weight: 700; font-size: 16px;").arg(theme::kAccent.name()));
         auto* nameLabel = new QLabel(name);
         auto* valueLabel = new QLabel(value);
         valueLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
         valueLabel->setStyleSheet(result ? QStringLiteral("font-weight: 700; font-size: 18px;")
                                          : QStringLiteral("font-weight: 600;"));
         auto* noteLabel = new QLabel(note);
-        noteLabel->setStyleSheet(QStringLiteral("color: #8a8fa3; font-size: 12px;"));
+        noteLabel->setStyleSheet(mutedStyle());
         grid->addWidget(opLabel, row, 0);
         grid->addWidget(nameLabel, row, 1);
         grid->addWidget(valueLabel, row, 2);
@@ -430,7 +443,7 @@ std::unique_ptr<QDialog> MainWindow::createExplainDialog()
                                             "yapılır, bu yüzden son basamakta 1 TL fark görülebilir.")
                                  .arg(formatTl(causes), formatTl(d.unclassifiedAnnualizedLossTl),
                                       formatTl(d.resolvedAnnualizedLossTl), formatTl(d.annualizedWeightedLossTl)));
-    parts->setStyleSheet(QStringLiteral("color: #8a8fa3; font-size: 12px;"));
+    parts->setStyleSheet(mutedStyle());
     parts->setWordWrap(true);
     layout->addSpacing(8);
     layout->addWidget(parts);
@@ -448,7 +461,7 @@ void MainWindow::recordFix()
     }
     QDialog dialog(this);
     dialog.setWindowTitle(QStringLiteral("Düzeltme uygulandı"));
-    dialog.setStyleSheet(QStringLiteral("QDialog { background: #ffffff; }"));
+    dialog.setStyleSheet(QStringLiteral("QDialog { background: %1; }").arg(theme::kCard.name()));
     auto* layout = new QVBoxLayout(&dialog);
     layout->setContentsMargins(24, 20, 24, 20);
     auto* form = new QFormLayout;
@@ -470,7 +483,7 @@ void MainWindow::recordFix()
     auto* info = new QLabel(QStringLiteral("Sorun \"çözüldü\" olur ve öncelik listesinden çıkar. Önce / sonra sayfası bu "
                                            "tarihten önceki ve sonraki kaybı karşılaştırır. Kayıt sonradan değiştirilemez."));
     info->setWordWrap(true);
-    info->setStyleSheet(QStringLiteral("color: #8a8fa3; font-size: 12px;"));
+    info->setStyleSheet(mutedStyle());
     layout->addWidget(info);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     buttons->button(QDialogButtonBox::Ok)->setText(QStringLiteral("Kaydet"));
@@ -682,6 +695,10 @@ void MainWindow::applyIdentity(DataIdentity identity)
     reloadSources();
     reloadPeriods();
     refresh();
+    // Tampon 21e: yeniden açılışta (ör. ayar değişince) aynı veri kaynağına dönülsün.
+    AppSettings remembered = AppSettings::load();
+    remembered.lastSource = identity_.organizationId;
+    remembered.save();
 }
 
 namespace {

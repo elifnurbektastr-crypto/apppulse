@@ -32,9 +32,28 @@ QString formatNumber(double value, int decimals)
     return turkish().toString(value, 'f', decimals);
 }
 
+namespace {
+QString& currencyStorage()
+{
+    static QString symbol = QStringLiteral("TL");
+    return symbol;
+}
+} // namespace
+
+void setCurrencySymbol(const QString& symbol)
+{
+    currencyStorage() = symbol.isEmpty() ? QStringLiteral("TL") : symbol;
+}
+
+const QString& currencySymbol()
+{
+    return currencyStorage();
+}
+
 QString formatTl(double value)
 {
-    return formatNumber(value, 0) + QStringLiteral(" TL");
+    // "TL" ve "£" gibi simgeler sayıdan sonra boşlukla yazılır (Türkçe yazım); hepsi için aynı kural.
+    return formatNumber(value, 0) + QLatin1Char(' ') + currencySymbol();
 }
 
 QString formatCompactTl(double value)

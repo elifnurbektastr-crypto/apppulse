@@ -66,8 +66,8 @@ public:
     // Tampon 20a: Kartın altına "Nasıl hesaplandı?" bağlantısı; tıklanınca verilen işlev çalışır.
     void addExplainLink(std::function<void()> onClick)
     {
-        auto* link = new QLabel(QStringLiteral("<a href='#' style='color:#6c5ce7; text-decoration:none'>"
-                                               "Nasıl hesaplandı?</a>"));
+        auto* link = new QLabel(QStringLiteral("<a href='#' style='color:%1; text-decoration:none'>Nasıl hesaplandı?</a>")
+                                    .arg(theme::kAccent.name()));
         link->setTextInteractionFlags(Qt::LinksAccessibleByMouse);
         QObject::connect(link, &QLabel::linkActivated, link, [onClick](const QString&) { onClick(); });
         footer_->addWidget(link);
@@ -145,7 +145,7 @@ OverviewPage::OverviewPage(QWidget* parent)
     kpis->setSpacing(16);
     annualLoss_ = new KpiCard(QStringLiteral(u""), theme::kAccent, theme::kAccentSoft,
                               QStringLiteral("Yıllık kayıp"));
-    periodLoss_ = new KpiCard(QStringLiteral(u""), theme::kTeal, QColor(0xe2, 0xf6, 0xf3),
+    periodLoss_ = new KpiCard(QStringLiteral(u""), theme::kTeal, theme::kTealSoft,
                               QStringLiteral("Bu dönem kayıp"));
     netBenefit_ = new KpiCard(QStringLiteral(u""), theme::kGood, theme::kGoodSoft,
                               QStringLiteral("Önerilen düzeltmeler"));
@@ -156,6 +156,10 @@ OverviewPage::OverviewPage(QWidget* parent)
             onExplainAnnualLoss_();
         }
     });
+    cardWidgets_[QStringLiteral("yillik")] = annualLoss_;
+    cardWidgets_[QStringLiteral("donem")] = periodLoss_;
+    cardWidgets_[QStringLiteral("oneri")] = netBenefit_;
+    cardWidgets_[QStringLiteral("sizinti")] = leakage_;
     for (KpiCard* card : {annualLoss_, periodLoss_, netBenefit_, leakage_}) {
         kpis->addWidget(card, 1);
     }
@@ -171,6 +175,7 @@ OverviewPage::OverviewPage(QWidget* parent)
     trendChart_->setEmptyText(QStringLiteral("Eğilim için en az 2 haftalık veri gerekir"));
     trend.body->addWidget(trendChart_);
     middle->addWidget(trend.frame, 3);
+    cardWidgets_[QStringLiteral("haftalik")] = trend.frame;
     Card causes = createCard(QStringLiteral("Kayıp neden oluşuyor?"),
                              QStringLiteral("Yıllık kaybın parçaları; yüzdeler TOPLAM kayba göre (Analiz → Kök neden "
                                             "\"Toplamdaki pay\" ile aynı). \"Belirsiz\": sorunu bilinmeyen kayıp; önce "
@@ -180,6 +185,7 @@ OverviewPage::OverviewPage(QWidget* parent)
     causes_ = new DonutChart;
     causes.body->addWidget(causes_);
     middle->addWidget(causes.frame, 2);
+    cardWidgets_[QStringLiteral("neden")] = causes.frame;
     root->addLayout(middle, 3);
 
     // --- 3. Nerede? | veri güveni | ilk 3 karar --------------------------------
@@ -192,6 +198,7 @@ OverviewPage::OverviewPage(QWidget* parent)
     places_->setEmptyText(QStringLiteral("Kayıp yok"));
     where.body->addWidget(places_);
     bottom->addWidget(where.frame, 1);
+    cardWidgets_[QStringLiteral("nerede")] = where.frame;
 
     Card trust = createCard(QStringLiteral("Veri güveni"),
                             QStringLiteral("Rakamlara ne kadar güvenilebilir?\n"
@@ -210,6 +217,7 @@ OverviewPage::OverviewPage(QWidget* parent)
     trust.body->addLayout(meters);
     trust.body->addStretch();
     bottom->addWidget(trust.frame, 1);
+    cardWidgets_[QStringLiteral("guven")] = trust.frame;
 
     Card decisions = createCard(QStringLiteral("İlk 3 karar"),
                                 QStringLiteral("Öncelik sırasına göre ilk 3 sorun ve ilk yıl net faydası.\n"
@@ -222,7 +230,30 @@ OverviewPage::OverviewPage(QWidget* parent)
     decisions.body->addLayout(decisions_);
     decisions.body->addStretch();
     bottom->addWidget(decisions.frame, 1);
+    cardWidgets_[QStringLiteral("karar")] = decisions.frame;
     root->addLayout(bottom, 2);
+}
+
+std::vector<std::pair<QString, QString>> OverviewPage::cardTitles()
+{
+    return {
+        {QStringLiteral("yillik"), QStringLiteral("Yıllık kayıp")},
+        {QStringLiteral("donem"), QStringLiteral("Bu dönem kayıp")},
+        {QStringLiteral("oneri"), QStringLiteral("Önerilen düzeltmeler")},
+        {QStringLiteral("sizinti"), QStringLiteral("Yatırım sızıntısı")},
+        {QStringLiteral("haftalik"), QStringLiteral("Haftalık kayıp")},
+        {QStringLiteral("neden"), QStringLiteral("Kayıp neden oluşuyor?")},
+        {QStringLiteral("nerede"), QStringLiteral("Nerede kaybediliyor?")},
+        {QStringLiteral("guven"), QStringLiteral("Veri güveni")},
+        {QStringLiteral("karar"), QStringLiteral("İlk 3 karar")},
+    };
+}
+
+void OverviewPage::setHiddenCards(const QStringList& ids)
+{
+    for (const auto& [id, widget] : cardWidgets_) {
+        widget->setVisible(!ids.contains(id));
+    }
 }
 
 OverviewPage::Meter OverviewPage::addMeter(QGridLayout* grid, int row, const QString& label, const QString& tooltip)
@@ -354,12 +385,12 @@ void OverviewPage::showData(const DashboardData& dashboard)
     slices.push_back({QStringLiteral("Belirsiz"), dashboard.unclassifiedAnnualizedLossTl, theme::kGray,
                       QStringLiteral("Sorunu bilinmeyen kayıp: %1 / yıl\nÖnce incelenip sınıflandırılmalı.")
                           .arg(formatTl(dashboard.unclassifiedAnnualizedLossTl))});
-    slices.push_back({QStringLiteral("Çözülmüş sorunlar"), dashboard.resolvedAnnualizedLossTl, QColor(0x9a, 0xd8, 0xbf),
+    slices.push_back({QStringLiteral("Çözülmüş sorunlar"), dashboard.resolvedAnnualizedLossTl, theme::kResolved,
                       QStringLiteral("Dönem içinde kayıp yaratmış ama artık çözülmüş sorunlar: %1 / yıl\n"
                                      "Karar gerektirmez; plana girmez.")
                           .arg(formatTl(dashboard.resolvedAnnualizedLossTl))});
     causes_->setSlices(std::move(slices), formatCompactTl(dashboard.annualizedWeightedLossTl),
-                       QStringLiteral("TL / yıl"));
+                       currencySymbol() + QStringLiteral(" / yıl"));
 
     // --- Yerler -------------------------------------------------------------------
     std::vector<RankedBarChart::Bar> bars;
@@ -394,7 +425,8 @@ void OverviewPage::showData(const DashboardData& dashboard)
         }
         auto* dot = new QLabel(QStringLiteral("●"));
         dot->setStyleSheet(QStringLiteral("color: %1; font-size: 16px;").arg(robustnessColor(item.robustness).name()));
-        auto* title = new QLabel(QStringLiteral("<b>%1</b><br><span style='color:#8a8fa3;font-size:11px'>%2 · %3</span>")
+        auto* title = new QLabel((QStringLiteral("<b>%1</b><br><span style='color:") + theme::kMuted.name()
+                                 + QStringLiteral(";font-size:11px'>%2 · %3</span>"))
                                      .arg(toQString(item.item.title).toHtmlEscaped(),
                                           toQString(item.moduleName).toHtmlEscaped(),
                                           toQString(robustnessLabel(item.robustness)).toHtmlEscaped()
