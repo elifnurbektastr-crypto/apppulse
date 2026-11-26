@@ -8,6 +8,7 @@
 #include "application/InvestmentLeakage.h"
 #include "application/IssueClassification.h"
 #include "ui/AssumptionsPanel.h"
+#include "ui/BudgetPage.h"
 #include "ui/EmployeeEscapeDialog.h"
 #include "ui/EscapeTab.h"
 #include "ui/ImpactTab.h"
@@ -197,6 +198,7 @@ void MainWindow::buildUi()
     analysis->addTab(rootCauseTab, QStringLiteral("Kök neden"));
 
     auto* impactTab = new ImpactTab;
+    auto* budgetPage = new BudgetPage;   // Tampon 20b: bütçe kısıtlı düzeltme seçimi
     auto* escapeTab = new EscapeTab(escapes_);
 
     // Varsayımlar: kaydedince sinyal gelir; yeniden hesap ve "önce → sonra" mesajı burada (Tampon 16c).
@@ -210,7 +212,7 @@ void MainWindow::buildUi()
     assumptionsLayout->addWidget(inCard(assumptionsPanel_), 1);
     assumptionsLayout->addStretch(1);
 
-    views_ = {overview_, priorityTable, placesTab, issuesTab, netBenefitTab, rootCauseTab, impactTab, escapeTab};
+    views_ = {overview_, budgetPage, priorityTable, placesTab, issuesTab, netBenefitTab, rootCauseTab, impactTab, escapeTab};
 
     // Menü düğmeleri: simge (Segoe MDL2 Assets) + ipucunda sayfa adı.
     auto* group = new QButtonGroup(this);
@@ -233,6 +235,7 @@ void MainWindow::buildUi()
     navLayout->addWidget(addPage(QStringLiteral(u"\uE80F"), QStringLiteral("Genel bakış"), overview_));
     navLayout->addWidget(addPage(QStringLiteral(u"\uE707"), QStringLiteral("Nerede kaybediliyor?"), inCard(placesTab)));
     navLayout->addWidget(addPage(QStringLiteral(u"\uE8FD"), QStringLiteral("Kararlar"), decisions));
+    navLayout->addWidget(addPage(QStringLiteral(u"\uE8EF"), QStringLiteral("B\u00FCt\u00E7e plan\u0131"), budgetPage));
     navLayout->addWidget(addPage(QStringLiteral(u"\uE9D2"), QStringLiteral("Analiz"), inCard(analysis)));
     navLayout->addWidget(addPage(QStringLiteral(u"\uE81C"), QStringLiteral("Önce / sonra"), inCard(impactTab)));
     const int escapeIndex = pages_->count();

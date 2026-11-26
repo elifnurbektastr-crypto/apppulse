@@ -40,6 +40,8 @@ target_sources(apppulse_core PRIVATE
     ImprovementPlanner.h
     ImprovementPlanner.cpp
     DashboardService.h
+    BudgetPlanner.h
+    BudgetPlanner.cpp
     DashboardService.cpp
     RootCauseAdvisor.h
     RootCauseAdvisor.cpp

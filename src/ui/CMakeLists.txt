@@ -48,6 +48,8 @@ add_executable(apppulse_ui WIN32
     DonutChart.cpp
     OverviewPage.h
     OverviewPage.cpp
+    BudgetPage.h
+    BudgetPage.cpp
     PriorityTable.h
     PriorityTable.cpp
     AssumptionsPanel.h

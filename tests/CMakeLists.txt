@@ -54,6 +54,7 @@ add_executable(apppulse_tests
     application/AnnualVolumeTest.cpp
     application/AnalysisPeriodTest.cpp
     application/AnalyticsServiceTest.cpp
+    application/BudgetPlannerTest.cpp
     application/ImprovementPlannerTest.cpp
     infrastructure/SimulatorAdapterTest.cpp
     infrastructure/DemoScenarioTest.cpp
