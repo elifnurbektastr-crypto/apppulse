@@ -45,6 +45,28 @@ using apppulse::testing::queryInt;
 
 namespace {
 
+// Demo planındaki kesin rakamlar MSVC ile üretildi. C++ standardı std::normal_distribution gibi
+// dağılımların algoritmasını sabitlemediği için (SimulatorAdapter.h, SINIR) aynı tohum GCC/Clang'da
+// biraz farklı veri üretir: rakamlar birkaç yüzde kayar, hikâye (sıralama, sağlamlık, teknik olmayan
+// pay) değişmez. Kesin değerler MSVC'de dar, diğer derleyicilerde geniş toleransla denetlenir.
+#if defined(_MSC_VER)
+constexpr double kPaybackTolerance = 0.05;   // ay
+constexpr double kLeakageTolerance = 0.001;  // oran
+#else
+constexpr double kPaybackTolerance = 0.10;   // göreli (%10)
+constexpr double kLeakageTolerance = 0.005;  // oran
+#endif
+
+double paybackTolerance(double plannedMonths)
+{
+#if defined(_MSC_VER)
+    (void)plannedMonths;
+    return kPaybackTolerance;
+#else
+    return kPaybackTolerance * plannedMonths;
+#endif
+}
+
 // Panel ve konsol demosuyla AYNI kompozisyon: şirket geneli öncelik listesi DashboardService'ten.
 DashboardData companyDashboard(SqliteDatabase& db, const DemoSummary& demo)
 {
@@ -181,10 +203,10 @@ TEST_F(DemoScenarioTest, PaybackMonthsMatchThePlan)
     // Tampon 14 (hacme göre yıllıklandırma): Ekim biraz daha sakin olduğu için yıllık kayıplar
     // %0,7 artar -> zaman aşımı 9,05, onay akışı 34,19 ay.
     const std::vector<DashboardRow> rows = companyWidePlan(*db_, *demo_);
-    EXPECT_NEAR(1.51, findRow(rows, "Sayım ekranı bilinmiyor").item.payback.months, 0.05);
-    EXPECT_NEAR(1.81, findRow(rows, "Fatura ekranı karmaşık").item.payback.months, 0.05);
-    EXPECT_NEAR(9.05, findRow(rows, "Stok kaydında zaman aşımı").item.payback.months, 0.05);
-    EXPECT_NEAR(34.19, findRow(rows, "Onay akışı süreçle uyumsuz").item.payback.months, 0.05);
+    EXPECT_NEAR(1.51, findRow(rows, "Sayım ekranı bilinmiyor").item.payback.months, paybackTolerance(1.51));
+    EXPECT_NEAR(1.81, findRow(rows, "Fatura ekranı karmaşık").item.payback.months, paybackTolerance(1.81));
+    EXPECT_NEAR(9.05, findRow(rows, "Stok kaydında zaman aşımı").item.payback.months, paybackTolerance(9.05));
+    EXPECT_NEAR(34.19, findRow(rows, "Onay akışı süreçle uyumsuz").item.payback.months, paybackTolerance(34.19));
 
     // "Kârlı değil" (ilk yıl) ama "geri ödenmez" değil: yaklaşık 3 yılda geri öder.
     EXPECT_EQ(PaybackKind::Months, findRow(rows, "Onay akışı süreçle uyumsuz").item.payback.kind);
@@ -222,9 +244,9 @@ TEST_F(DemoScenarioTest, MostOfTheClassifiedLossIsNotTechnical)
     // (Dört hikâye sorununun rakamları değişmedi; yalnızca toplama yeni kayıplar eklendi.)
     // Tampon 14 (hacme göre yıllıklandırma): 339.338 TL, %13,57 (sınır içinde).
     ASSERT_TRUE(data.leakage.has_value());
-    EXPECT_NEAR(0.1353, data.leakage->expected, 0.001);
-    EXPECT_NEAR(0.1189, data.leakage->pessimistic, 0.001);
-    EXPECT_NEAR(0.1518, data.leakage->optimistic, 0.001);
+    EXPECT_NEAR(0.1353, data.leakage->expected, kLeakageTolerance);
+    EXPECT_NEAR(0.1189, data.leakage->pessimistic, kLeakageTolerance);
+    EXPECT_NEAR(0.1518, data.leakage->optimistic, kLeakageTolerance);
 
     // Sorunlar sekmesi: dört açık sorunun hepsi, yıllık kayba göre. En pahalısı (zaman aşımı)
     // öncelik listesinde 3. sırada: "en pahalı ≠ en öncelikli".
