@@ -6,6 +6,8 @@
 
 C++17 · Qt 6 · SQLite · CMake · 491 otomatik test · Windows
 
+**İndir:** [Windows için kurulumsuz paket (zip)](https://github.com/elifnurbektastr-crypto/apppulse/releases/latest): aç, `apppulse_ui.exe` dosyasını çalıştır.
+
 [English README](README.en.md)
 
 ## Problem
@@ -250,6 +252,7 @@ Her sınıfın başında "bu neden böyle? / alternatif" notları vardır.
   nerede yanılıyor, karşılaştırmalı kontrol neyi yakalıyor
 - **Çeviriler:** `translations/kaynak/<dil>.json` (Türkçe metin -> çeviri). `python tools/ceviri.py kaynak` çevrilecek metinleri, `derle` Qt `.ts` dosyalarını ve kapsama raporunu üretir; derleme `.qm` dosyalarına çevirir. Kurum, modül ve sorun adları veridir, çevrilmez.
 - [`docs/TEST_RAPORU.md`](docs/TEST_RAPORU.md) — karar doğrulaması: 5 şirket senaryosu, beklenen ↔ gerçekleşen kararlar
+- [`docs/OZ_DENEME.md`](docs/OZ_DENEME.md) — ölçüm ajanının gerçek bir bilgisayarda kendi üzerinde denenmesi: neyi yakaladı, nerede yetersiz kaldı
 - [`docs/AJAN.md`](docs/AJAN.md) — ölçüm ajanı: KVKK (ne kaydedilir / kaydedilmez), kurulum, kural yazma, sınırlar
 - [`docs/ICE_AKTARMA.md`](docs/ICE_AKTARMA.md) — kendi verini CSV ile yükleme: dosya biçimi, denetim, dönem, sınırlar
 - [`docs/SINIF_DIYAGRAMI.md`](docs/SINIF_DIYAGRAMI.md) — koddaki güncel sınıf diyagramı ve özetteki diyagramdan farklar

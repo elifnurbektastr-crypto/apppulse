@@ -6,6 +6,8 @@
 
 C++17 · Qt 6 · SQLite · CMake · 491 automated tests · Windows
 
+**Download:** [portable Windows package (zip)](https://github.com/elifnurbektastr-crypto/apppulse/releases/latest): unzip and run `apppulse_ui.exe`.
+
 [Türkçe README](README.md)
 
 ## The problem
@@ -209,6 +211,8 @@ ui ──▶ application ──▶ domain ◀── infrastructure
 | **Table lookup (deliberately NO inheritance)** | `RootCauseAdvisor` (root cause → action), `Enums.cpp` | No difference in behaviour, only in text and owner; no unnecessary pattern added. |
 
 Every class starts with a note explaining why it is built this way and what the alternative was.
+
+**Self-study:** The measurement agent was also run on the developer's own computer with real usage. What it captured well and where it fell short (in Turkish): [`docs/OZ_DENEME.md`](docs/OZ_DENEME.md).
 
 ---
 
