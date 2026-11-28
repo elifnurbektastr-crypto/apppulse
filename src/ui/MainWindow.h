@@ -167,7 +167,8 @@ private:
     void changeEconomics(std::int64_t issueId, std::optional<double> solutionCost, std::optional<double> ratio);
     // Tampon 16c: Varsayımlar kaydedildi -> yeniden hesapla, "önce → sonra" mesajını yaz.
     void showSaveResult(const QStringList& changes, bool hadPrevious);
-    void exportPriorityCsv();        // Dosya menüsü: ekrandaki öncelik listesini CSV'ye yazar
+    void exportPriorityCsv();
+    void exportManagerReport();   // Tampon 21f: Dosya -> Yönetici raporu (PDF)        // Dosya menüsü: ekrandaki öncelik listesini CSV'ye yazar
     void openEmployeeScreen();                                            // Dosya menüsü: çalışan ekranı (simülasyon)
 
     // Filtrede seçili modül (boş = tüm modüller).

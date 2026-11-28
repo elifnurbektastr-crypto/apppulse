@@ -399,5 +399,11 @@
  "ⓘ  Nasıl okunur?": "ⓘ  ¿Cómo se lee?",
  "● Kaydedilmemiş değişiklik var: rakamlar henüz eski varsayımlarla.": "● Cambios sin guardar: las cifras aún usan los supuestos anteriores.",
  "✓ Bu bütçeyle en iyi seçim%1.": "✓ La mejor opción para este presupuesto%1.",
- "✓ Uygulandı olarak işaretle…": "✓ Marcar como aplicada…"
+ "✓ Uygulandı olarak işaretle…": "✓ Marcar como aplicada…",
+ "&Yönetici raporu (PDF)…": "&Informe para dirección (PDF)…",
+ "Analiz dönemi": "Período de análisis",
+ "Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. Aralık: kötümser ve iyimser senaryo sınırları, olasılık değil.": "Beneficio neto = pérdida anual × proporción corregible − coste de la solución. Rango: límites de los escenarios pesimista y optimista, no probabilidades.",
+ "PDF dosyası (*.pdf)": "Archivo PDF (*.pdf)",
+ "Rapor kaydedildi: %1": "Informe guardado: %1",
+ "Yönetici raporu (PDF)": "Informe para dirección (PDF)"
 }

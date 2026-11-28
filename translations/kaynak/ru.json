@@ -399,5 +399,11 @@
  "ⓘ  Nasıl okunur?": "ⓘ  Как читать?",
  "● Kaydedilmemiş değişiklik var: rakamlar henüz eski varsayımlarla.": "● Есть несохранённые изменения: показатели пока рассчитаны по старым допущениям.",
  "✓ Bu bütçeyle en iyi seçim%1.": "✓ Лучший выбор для этого бюджета%1.",
- "✓ Uygulandı olarak işaretle…": "✓ Отметить как внедрённое…"
+ "✓ Uygulandı olarak işaretle…": "✓ Отметить как внедрённое…",
+ "&Yönetici raporu (PDF)…": "&Отчёт для руководства (PDF)…",
+ "Analiz dönemi": "Период анализа",
+ "Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. Aralık: kötümser ve iyimser senaryo sınırları, olasılık değil.": "Чистая выгода = годовые потери × устранимая доля − стоимость решения. Диапазон: границы пессимистичного и оптимистичного сценариев, а не вероятности.",
+ "PDF dosyası (*.pdf)": "Файл PDF (*.pdf)",
+ "Rapor kaydedildi: %1": "Отчёт сохранён: %1",
+ "Yönetici raporu (PDF)": "Отчёт для руководства (PDF)"
 }

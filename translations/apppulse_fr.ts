@@ -320,6 +320,10 @@ Action recommandée : %4</translation>
         <translation>&amp;Fichier</translation>
     </message>
     <message>
+        <source>&amp;Yönetici raporu (PDF)…</source>
+        <translation>&amp;Rapport de direction (PDF)…</translation>
+    </message>
+    <message>
         <source>. Her yavaşlık "kodu düzeltin" demek değildir.</source>
         <translation>. Tout ralentissement ne veut pas dire « corriger le code ».</translation>
     </message>
@@ -374,6 +378,10 @@ Action recommandée : %4</translation>
     <message>
         <source>Analiz</source>
         <translation>Analyse</translation>
+    </message>
+    <message>
+        <source>Analiz dönemi</source>
+        <translation>Période d'analyse</translation>
     </message>
     <message>
         <source>Analiz dönemi (ay). Beklenen süre ve yıllık hacim tüm geçmişten hesaplanır.</source>
@@ -1024,6 +1032,10 @@ Tentatives dans le module : %4
         <translation>Bénéfice net (première année)</translation>
     </message>
     <message>
+        <source>Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. Aralık: kötümser ve iyimser senaryo sınırları, olasılık değil.</source>
+        <translation>Bénéfice net = perte annuelle × part corrigeable − coût de la solution. Plage : bornes des scénarios pessimiste et optimiste, pas des probabilités.</translation>
+    </message>
+    <message>
         <source>Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. En pahalı sorun en öncelikli olmayabilir: ucuz ve etkili çözümler öne çıkar. Kök neden önceliği değil, önerilen aksiyonu belirler.
 Senaryolar: güven katsayıları ± delta ve oran düşük/yüksek. Kötümser, ikisinin birlikte kötü gittiği durumdur: bir olasılık değil, kötü durum sınırıdır.</source>
         <translation>Bénéfice net = perte annuelle × taux éliminable − coût de correction. Le problème le plus coûteux n'est pas forcément prioritaire : les corrections peu chères et efficaces passent d'abord. La cause racine détermine l'action recommandée, pas la priorité.
@@ -1052,6 +1064,10 @@ Scénarios : pondérations de confiance ± delta et taux bas/haut. Le pessimiste
     <message>
         <source>Otomatik ölçüm</source>
         <translation>Mesure automatique</translation>
+    </message>
+    <message>
+        <source>PDF dosyası (*.pdf)</source>
+        <translation>Fichier PDF (*.pdf)</translation>
     </message>
     <message>
         <source>Para birimi yalnızca simgeyi değiştirir; kur çevrimi yapılmaz.</source>
@@ -1088,6 +1104,10 @@ Nedeni bilinen: kaybın bir soruna atanmış kısmı.</source>
 Fondé sur la mesure : la part de la perte mesurée directement (le reste est une estimation de repli).
 Pondération de confiance : montant pondéré ÷ montant non pondéré.
 Cause connue : la part de la perte attribuée à un problème.</translation>
+    </message>
+    <message>
+        <source>Rapor kaydedildi: %1</source>
+        <translation>Rapport enregistré : %1</translation>
     </message>
     <message>
         <source>Saatlik iş gücü maliyeti</source>
@@ -1378,6 +1398,10 @@ Cause connue : la part de la perte attribuée à un problème.</translation>
     <message>
         <source>Yeşil</source>
         <translation>Vert</translation>
+    </message>
+    <message>
+        <source>Yönetici raporu (PDF)</source>
+        <translation>Rapport de direction (PDF)</translation>
     </message>
     <message>
         <source>Yönetici tahmini</source>

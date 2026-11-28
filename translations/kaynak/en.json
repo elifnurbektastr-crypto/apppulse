@@ -399,5 +399,11 @@
  "Atama yüksek olabilir": "Assignment may be high",
  "Atama düşük olabilir": "Assignment may be low",
  "Yetersiz veri": "Insufficient data",
- "Belirsiz (birlikte görülüyor)": "Unclear (seen together)"
+ "Belirsiz (birlikte görülüyor)": "Unclear (seen together)",
+ "&Yönetici raporu (PDF)…": "&Manager report (PDF)…",
+ "Analiz dönemi": "Analysis period",
+ "Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. Aralık: kötümser ve iyimser senaryo sınırları, olasılık değil.": "Net benefit = annual loss × fixable ratio − solution cost. Range: pessimistic and optimistic scenario bounds, not probabilities.",
+ "PDF dosyası (*.pdf)": "PDF file (*.pdf)",
+ "Rapor kaydedildi: %1": "Report saved: %1",
+ "Yönetici raporu (PDF)": "Manager report (PDF)"
 }

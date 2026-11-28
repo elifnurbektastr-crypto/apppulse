@@ -399,5 +399,11 @@
  "ⓘ  Nasıl okunur?": "ⓘ  Comment lire ceci ?",
  "● Kaydedilmemiş değişiklik var: rakamlar henüz eski varsayımlarla.": "● Modifications non enregistrées : les chiffres utilisent encore les anciennes hypothèses.",
  "✓ Bu bütçeyle en iyi seçim%1.": "✓ Meilleur choix pour ce budget%1.",
- "✓ Uygulandı olarak işaretle…": "✓ Marquer comme appliquée…"
+ "✓ Uygulandı olarak işaretle…": "✓ Marquer comme appliquée…",
+ "&Yönetici raporu (PDF)…": "&Rapport de direction (PDF)…",
+ "Analiz dönemi": "Période d'analyse",
+ "Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. Aralık: kötümser ve iyimser senaryo sınırları, olasılık değil.": "Bénéfice net = perte annuelle × part corrigeable − coût de la solution. Plage : bornes des scénarios pessimiste et optimiste, pas des probabilités.",
+ "PDF dosyası (*.pdf)": "Fichier PDF (*.pdf)",
+ "Rapor kaydedildi: %1": "Rapport enregistré : %1",
+ "Yönetici raporu (PDF)": "Rapport de direction (PDF)"
 }

@@ -399,5 +399,11 @@
  "ⓘ  Nasıl okunur?": "ⓘ  Wie liest man das?",
  "● Kaydedilmemiş değişiklik var: rakamlar henüz eski varsayımlarla.": "● Ungespeicherte Änderungen: Die Zahlen verwenden noch die alten Annahmen.",
  "✓ Bu bütçeyle en iyi seçim%1.": "✓ Beste Wahl für dieses Budget%1.",
- "✓ Uygulandı olarak işaretle…": "✓ Als umgesetzt markieren…"
+ "✓ Uygulandı olarak işaretle…": "✓ Als umgesetzt markieren…",
+ "&Yönetici raporu (PDF)…": "&Managementbericht (PDF)…",
+ "Analiz dönemi": "Analysezeitraum",
+ "Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. Aralık: kötümser ve iyimser senaryo sınırları, olasılık değil.": "Nettonutzen = Jahresverlust × behebbarer Anteil − Lösungskosten. Spanne: pessimistische und optimistische Szenariogrenzen, keine Wahrscheinlichkeiten.",
+ "PDF dosyası (*.pdf)": "PDF-Datei (*.pdf)",
+ "Rapor kaydedildi: %1": "Bericht gespeichert: %1",
+ "Yönetici raporu (PDF)": "Managementbericht (PDF)"
 }

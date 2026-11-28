@@ -399,5 +399,11 @@
  "ⓘ  Nasıl okunur?": "ⓘ  如何解读？",
  "● Kaydedilmemiş değişiklik var: rakamlar henüz eski varsayımlarla.": "● 有未保存的更改：数字仍基于旧的假设。",
  "✓ Bu bütçeyle en iyi seçim%1.": "✓ 此预算下的最佳选择%1。",
- "✓ Uygulandı olarak işaretle…": "✓ 标记为已实施…"
+ "✓ Uygulandı olarak işaretle…": "✓ 标记为已实施…",
+ "&Yönetici raporu (PDF)…": "管理层报告 (PDF)(&M)…",
+ "Analiz dönemi": "分析期间",
+ "Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. Aralık: kötümser ve iyimser senaryo sınırları, olasılık değil.": "净收益 = 年度损失 × 可修复比例 − 解决成本。范围：悲观与乐观情景的边界，而非概率。",
+ "PDF dosyası (*.pdf)": "PDF 文件 (*.pdf)",
+ "Rapor kaydedildi: %1": "报告已保存：%1",
+ "Yönetici raporu (PDF)": "管理层报告 (PDF)"
 }

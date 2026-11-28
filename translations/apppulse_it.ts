@@ -320,6 +320,10 @@ Azione consigliata: %4</translation>
         <translation>&amp;File</translation>
     </message>
     <message>
+        <source>&amp;Yönetici raporu (PDF)…</source>
+        <translation>&amp;Report per la direzione (PDF)…</translation>
+    </message>
+    <message>
         <source>. Her yavaşlık "kodu düzeltin" demek değildir.</source>
         <translation>. Non ogni rallentamento significa «correggere il codice».</translation>
     </message>
@@ -374,6 +378,10 @@ Azione consigliata: %4</translation>
     <message>
         <source>Analiz</source>
         <translation>Analisi</translation>
+    </message>
+    <message>
+        <source>Analiz dönemi</source>
+        <translation>Periodo di analisi</translation>
     </message>
     <message>
         <source>Analiz dönemi (ay). Beklenen süre ve yıllık hacim tüm geçmişten hesaplanır.</source>
@@ -1024,6 +1032,10 @@ Tentativi nel modulo: %4
         <translation>Beneficio netto (primo anno)</translation>
     </message>
     <message>
+        <source>Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. Aralık: kötümser ve iyimser senaryo sınırları, olasılık değil.</source>
+        <translation>Beneficio netto = perdita annua × quota risolvibile − costo della soluzione. Intervallo: limiti degli scenari pessimista e ottimista, non probabilità.</translation>
+    </message>
+    <message>
         <source>Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. En pahalı sorun en öncelikli olmayabilir: ucuz ve etkili çözümler öne çıkar. Kök neden önceliği değil, önerilen aksiyonu belirler.
 Senaryolar: güven katsayıları ± delta ve oran düşük/yüksek. Kötümser, ikisinin birlikte kötü gittiği durumdur: bir olasılık değil, kötü durum sınırıdır.</source>
         <translation>Beneficio netto = perdita annua × quota eliminabile − costo della correzione. Il problema più costoso non è necessariamente il più prioritario: prima vengono le correzioni economiche ed efficaci. La causa principale determina l'azione consigliata, non la priorità.
@@ -1052,6 +1064,10 @@ Scenari: pesi di affidabilità ± delta e quota bassa/alta. Il pessimistico è q
     <message>
         <source>Otomatik ölçüm</source>
         <translation>Misurazione automatica</translation>
+    </message>
+    <message>
+        <source>PDF dosyası (*.pdf)</source>
+        <translation>File PDF (*.pdf)</translation>
     </message>
     <message>
         <source>Para birimi yalnızca simgeyi değiştirir; kur çevrimi yapılmaz.</source>
@@ -1088,6 +1104,10 @@ Nedeni bilinen: kaybın bir soruna atanmış kısmı.</source>
 Basato su misurazione: la parte della perdita misurata direttamente (il resto è una stima di riserva).
 Peso di affidabilità: importo ponderato ÷ importo non ponderato.
 Causa nota: la parte della perdita attribuita a un problema.</translation>
+    </message>
+    <message>
+        <source>Rapor kaydedildi: %1</source>
+        <translation>Report salvato: %1</translation>
     </message>
     <message>
         <source>Saatlik iş gücü maliyeti</source>
@@ -1378,6 +1398,10 @@ Da analizzare e classificare prima.</translation>
     <message>
         <source>Yeşil</source>
         <translation>Verde</translation>
+    </message>
+    <message>
+        <source>Yönetici raporu (PDF)</source>
+        <translation>Report per la direzione (PDF)</translation>
     </message>
     <message>
         <source>Yönetici tahmini</source>

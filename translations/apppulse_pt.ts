@@ -320,6 +320,10 @@ Ação recomendada: %4</translation>
         <translation>&amp;Ficheiro</translation>
     </message>
     <message>
+        <source>&amp;Yönetici raporu (PDF)…</source>
+        <translation>&amp;Relatório para gestão (PDF)…</translation>
+    </message>
+    <message>
         <source>. Her yavaşlık "kodu düzeltin" demek değildir.</source>
         <translation>. Nem toda a lentidão significa «corrigir o código».</translation>
     </message>
@@ -374,6 +378,10 @@ Ação recomendada: %4</translation>
     <message>
         <source>Analiz</source>
         <translation>Análise</translation>
+    </message>
+    <message>
+        <source>Analiz dönemi</source>
+        <translation>Período de análise</translation>
     </message>
     <message>
         <source>Analiz dönemi (ay). Beklenen süre ve yıllık hacim tüm geçmişten hesaplanır.</source>
@@ -1024,6 +1032,10 @@ Tentativas no módulo: %4
         <translation>Benefício líquido (primeiro ano)</translation>
     </message>
     <message>
+        <source>Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. Aralık: kötümser ve iyimser senaryo sınırları, olasılık değil.</source>
+        <translation>Benefício líquido = perda anual × proporção corrigível − custo da solução. Intervalo: limites dos cenários pessimista e otimista, não probabilidades.</translation>
+    </message>
+    <message>
         <source>Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. En pahalı sorun en öncelikli olmayabilir: ucuz ve etkili çözümler öne çıkar. Kök neden önceliği değil, önerilen aksiyonu belirler.
 Senaryolar: güven katsayıları ± delta ve oran düşük/yüksek. Kötümser, ikisinin birlikte kötü gittiği durumdur: bir olasılık değil, kötü durum sınırıdır.</source>
         <translation>Benefício líquido = perda anual × proporção eliminável − custo da correção. O problema mais caro não é necessariamente o prioritário: primeiro vêm as correções baratas e eficazes. A causa raiz define a ação recomendada, não a prioridade.
@@ -1052,6 +1064,10 @@ Cenários: ponderações de confiança ± delta e proporção baixa/alta. O pess
     <message>
         <source>Otomatik ölçüm</source>
         <translation>Medição automática</translation>
+    </message>
+    <message>
+        <source>PDF dosyası (*.pdf)</source>
+        <translation>Arquivo PDF (*.pdf)</translation>
     </message>
     <message>
         <source>Para birimi yalnızca simgeyi değiştirir; kur çevrimi yapılmaz.</source>
@@ -1088,6 +1104,10 @@ Nedeni bilinen: kaybın bir soruna atanmış kısmı.</source>
 Baseado em medição: a parte da perda medida diretamente (o resto é uma estimativa de recurso).
 Ponderação de confiança: valor ponderado ÷ valor não ponderado.
 Causa conhecida: a parte da perda atribuída a um problema.</translation>
+    </message>
+    <message>
+        <source>Rapor kaydedildi: %1</source>
+        <translation>Relatório salvo: %1</translation>
     </message>
     <message>
         <source>Saatlik iş gücü maliyeti</source>
@@ -1378,6 +1398,10 @@ Deve ser analisada e classificada primeiro.</translation>
     <message>
         <source>Yeşil</source>
         <translation>Verde</translation>
+    </message>
+    <message>
+        <source>Yönetici raporu (PDF)</source>
+        <translation>Relatório para gestão (PDF)</translation>
     </message>
     <message>
         <source>Yönetici tahmini</source>

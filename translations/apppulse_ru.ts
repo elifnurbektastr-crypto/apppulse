@@ -320,6 +320,10 @@ Nedeni bilinen kayıpta payı: %3
         <translation>&amp;Файл</translation>
     </message>
     <message>
+        <source>&amp;Yönetici raporu (PDF)…</source>
+        <translation>&amp;Отчёт для руководства (PDF)…</translation>
+    </message>
+    <message>
         <source>. Her yavaşlık "kodu düzeltin" demek değildir.</source>
         <translation>. Не каждое замедление означает «исправить код».</translation>
     </message>
@@ -374,6 +378,10 @@ Nedeni bilinen kayıpta payı: %3
     <message>
         <source>Analiz</source>
         <translation>Анализ</translation>
+    </message>
+    <message>
+        <source>Analiz dönemi</source>
+        <translation>Период анализа</translation>
     </message>
     <message>
         <source>Analiz dönemi (ay). Beklenen süre ve yıllık hacim tüm geçmişten hesaplanır.</source>
@@ -1024,6 +1032,10 @@ Modüldeki deneme: %4
         <translation>Чистая выгода (первый год)</translation>
     </message>
     <message>
+        <source>Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. Aralık: kötümser ve iyimser senaryo sınırları, olasılık değil.</source>
+        <translation>Чистая выгода = годовые потери × устранимая доля − стоимость решения. Диапазон: границы пессимистичного и оптимистичного сценариев, а не вероятности.</translation>
+    </message>
+    <message>
         <source>Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. En pahalı sorun en öncelikli olmayabilir: ucuz ve etkili çözümler öne çıkar. Kök neden önceliği değil, önerilen aksiyonu belirler.
 Senaryolar: güven katsayıları ± delta ve oran düşük/yüksek. Kötümser, ikisinin birlikte kötü gittiği durumdur: bir olasılık değil, kötü durum sınırıdır.</source>
         <translation>Чистая выгода = годовые потери × устранимая доля − стоимость исправления. Самая дорогая проблема не обязательно приоритетна: первыми идут дешёвые и эффективные исправления. Первопричина определяет рекомендуемое действие, а не приоритет.
@@ -1052,6 +1064,10 @@ Senaryolar: güven katsayıları ± delta ve oran düşük/yüksek. Kötümser, 
     <message>
         <source>Otomatik ölçüm</source>
         <translation>Автоматическое измерение</translation>
+    </message>
+    <message>
+        <source>PDF dosyası (*.pdf)</source>
+        <translation>Файл PDF (*.pdf)</translation>
     </message>
     <message>
         <source>Para birimi yalnızca simgeyi değiştirir; kur çevrimi yapılmaz.</source>
@@ -1088,6 +1104,10 @@ Nedeni bilinen: kaybın bir soruna atanmış kısmı.</source>
 На основе измерений: часть потерь, измеренная напрямую (остальное — резервная оценка).
 Вес доверия: взвешенная сумма ÷ невзвешенная сумма.
 Известная причина: часть потерь, отнесённая к проблеме.</translation>
+    </message>
+    <message>
+        <source>Rapor kaydedildi: %1</source>
+        <translation>Отчёт сохранён: %1</translation>
     </message>
     <message>
         <source>Saatlik iş gücü maliyeti</source>
@@ -1378,6 +1398,10 @@ Nedeni bilinen: kaybın bir soruna atanmış kısmı.</source>
     <message>
         <source>Yeşil</source>
         <translation>Зелёный</translation>
+    </message>
+    <message>
+        <source>Yönetici raporu (PDF)</source>
+        <translation>Отчёт для руководства (PDF)</translation>
     </message>
     <message>
         <source>Yönetici tahmini</source>

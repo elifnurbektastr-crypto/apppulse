@@ -320,6 +320,10 @@ Nedeni bilinen kayıpta payı: %3
         <translation>文件(&amp;F)</translation>
     </message>
     <message>
+        <source>&amp;Yönetici raporu (PDF)…</source>
+        <translation>管理层报告 (PDF)(&amp;M)…</translation>
+    </message>
+    <message>
         <source>. Her yavaşlık "kodu düzeltin" demek değildir.</source>
         <translation>。并非每次变慢都意味着“修代码”。</translation>
     </message>
@@ -374,6 +378,10 @@ Nedeni bilinen kayıpta payı: %3
     <message>
         <source>Analiz</source>
         <translation>分析</translation>
+    </message>
+    <message>
+        <source>Analiz dönemi</source>
+        <translation>分析期间</translation>
     </message>
     <message>
         <source>Analiz dönemi (ay). Beklenen süre ve yıllık hacim tüm geçmişten hesaplanır.</source>
@@ -1024,6 +1032,10 @@ Modüldeki deneme: %4
         <translation>净收益（第一年）</translation>
     </message>
     <message>
+        <source>Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. Aralık: kötümser ve iyimser senaryo sınırları, olasılık değil.</source>
+        <translation>净收益 = 年度损失 × 可修复比例 − 解决成本。范围：悲观与乐观情景的边界，而非概率。</translation>
+    </message>
+    <message>
         <source>Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. En pahalı sorun en öncelikli olmayabilir: ucuz ve etkili çözümler öne çıkar. Kök neden önceliği değil, önerilen aksiyonu belirler.
 Senaryolar: güven katsayıları ± delta ve oran düşük/yüksek. Kötümser, ikisinin birlikte kötü gittiği durumdur: bir olasılık değil, kötü durum sınırıdır.</source>
         <translation>净收益 = 年度损失 × 可消除比例 − 修复成本。成本最高的问题不一定优先级最高：便宜且有效的修复排在前面。根本原因决定建议措施，而不是优先级。
@@ -1052,6 +1064,10 @@ Senaryolar: güven katsayıları ± delta ve oran düşük/yüksek. Kötümser, 
     <message>
         <source>Otomatik ölçüm</source>
         <translation>自动测量</translation>
+    </message>
+    <message>
+        <source>PDF dosyası (*.pdf)</source>
+        <translation>PDF 文件 (*.pdf)</translation>
     </message>
     <message>
         <source>Para birimi yalnızca simgeyi değiştirir; kur çevrimi yapılmaz.</source>
@@ -1088,6 +1104,10 @@ Nedeni bilinen: kaybın bir soruna atanmış kısmı.</source>
 基于测量：直接测量的损失部分（其余为备用估计）。
 置信权重：加权金额 ÷ 未加权金额。
 已知原因：分配给某个问题的损失部分。</translation>
+    </message>
+    <message>
+        <source>Rapor kaydedildi: %1</source>
+        <translation>报告已保存：%1</translation>
     </message>
     <message>
         <source>Saatlik iş gücü maliyeti</source>
@@ -1378,6 +1398,10 @@ Nedeni bilinen: kaybın bir soruna atanmış kısmı.</source>
     <message>
         <source>Yeşil</source>
         <translation>绿色</translation>
+    </message>
+    <message>
+        <source>Yönetici raporu (PDF)</source>
+        <translation>管理层报告 (PDF)</translation>
     </message>
     <message>
         <source>Yönetici tahmini</source>

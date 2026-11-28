@@ -320,6 +320,10 @@ Empfohlene Maßnahme: %4</translation>
         <translation>&amp;Datei</translation>
     </message>
     <message>
+        <source>&amp;Yönetici raporu (PDF)…</source>
+        <translation>&amp;Managementbericht (PDF)…</translation>
+    </message>
+    <message>
         <source>. Her yavaşlık "kodu düzeltin" demek değildir.</source>
         <translation>. Nicht jede Verlangsamung heißt „Code reparieren“.</translation>
     </message>
@@ -374,6 +378,10 @@ Empfohlene Maßnahme: %4</translation>
     <message>
         <source>Analiz</source>
         <translation>Analyse</translation>
+    </message>
+    <message>
+        <source>Analiz dönemi</source>
+        <translation>Analysezeitraum</translation>
     </message>
     <message>
         <source>Analiz dönemi (ay). Beklenen süre ve yıllık hacim tüm geçmişten hesaplanır.</source>
@@ -1024,6 +1032,10 @@ Versuche im Modul: %4
         <translation>Nettonutzen (erstes Jahr)</translation>
     </message>
     <message>
+        <source>Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. Aralık: kötümser ve iyimser senaryo sınırları, olasılık değil.</source>
+        <translation>Nettonutzen = Jahresverlust × behebbarer Anteil − Lösungskosten. Spanne: pessimistische und optimistische Szenariogrenzen, keine Wahrscheinlichkeiten.</translation>
+    </message>
+    <message>
         <source>Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. En pahalı sorun en öncelikli olmayabilir: ucuz ve etkili çözümler öne çıkar. Kök neden önceliği değil, önerilen aksiyonu belirler.
 Senaryolar: güven katsayıları ± delta ve oran düşük/yüksek. Kötümser, ikisinin birlikte kötü gittiği durumdur: bir olasılık değil, kötü durum sınırıdır.</source>
         <translation>Nettonutzen = Jahresverlust × behebbare Quote − Behebungskosten. Das teuerste Problem hat nicht unbedingt die höchste Priorität: günstige und wirksame Behebungen kommen zuerst. Die Ursache bestimmt die empfohlene Maßnahme, nicht die Priorität.
@@ -1052,6 +1064,10 @@ Szenarien: Vertrauensgewichte ± Delta und niedrige/hohe Quote. Pessimistisch is
     <message>
         <source>Otomatik ölçüm</source>
         <translation>Automatische Messung</translation>
+    </message>
+    <message>
+        <source>PDF dosyası (*.pdf)</source>
+        <translation>PDF-Datei (*.pdf)</translation>
     </message>
     <message>
         <source>Para birimi yalnızca simgeyi değiştirir; kur çevrimi yapılmaz.</source>
@@ -1088,6 +1104,10 @@ Nedeni bilinen: kaybın bir soruna atanmış kısmı.</source>
 Gemessen: der direkt gemessene Teil des Verlusts (der Rest ist eine Ersatzschätzung).
 Vertrauensgewicht: vertrauensgewichteter Betrag ÷ ungewichteter Betrag.
 Bekannte Ursache: der einem Problem zugeordnete Teil des Verlusts.</translation>
+    </message>
+    <message>
+        <source>Rapor kaydedildi: %1</source>
+        <translation>Bericht gespeichert: %1</translation>
     </message>
     <message>
         <source>Saatlik iş gücü maliyeti</source>
@@ -1378,6 +1398,10 @@ Sollte zuerst untersucht und klassifiziert werden.</translation>
     <message>
         <source>Yeşil</source>
         <translation>Grün</translation>
+    </message>
+    <message>
+        <source>Yönetici raporu (PDF)</source>
+        <translation>Managementbericht (PDF)</translation>
     </message>
     <message>
         <source>Yönetici tahmini</source>

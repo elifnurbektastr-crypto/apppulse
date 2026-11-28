@@ -320,6 +320,10 @@ Recommended action: %4</translation>
         <translation>&amp;File</translation>
     </message>
     <message>
+        <source>&amp;Yönetici raporu (PDF)…</source>
+        <translation>&amp;Manager report (PDF)…</translation>
+    </message>
+    <message>
         <source>. Her yavaşlık "kodu düzeltin" demek değildir.</source>
         <translation>. Not every slowdown means "fix the code".</translation>
     </message>
@@ -374,6 +378,10 @@ Recommended action: %4</translation>
     <message>
         <source>Analiz</source>
         <translation>Analysis</translation>
+    </message>
+    <message>
+        <source>Analiz dönemi</source>
+        <translation>Analysis period</translation>
     </message>
     <message>
         <source>Analiz dönemi (ay). Beklenen süre ve yıllık hacim tüm geçmişten hesaplanır.</source>
@@ -1024,6 +1032,10 @@ Attempts in module: %4
         <translation>Net benefit (first year)</translation>
     </message>
     <message>
+        <source>Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. Aralık: kötümser ve iyimser senaryo sınırları, olasılık değil.</source>
+        <translation>Net benefit = annual loss × fixable ratio − solution cost. Range: pessimistic and optimistic scenario bounds, not probabilities.</translation>
+    </message>
+    <message>
         <source>Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. En pahalı sorun en öncelikli olmayabilir: ucuz ve etkili çözümler öne çıkar. Kök neden önceliği değil, önerilen aksiyonu belirler.
 Senaryolar: güven katsayıları ± delta ve oran düşük/yüksek. Kötümser, ikisinin birlikte kötü gittiği durumdur: bir olasılık değil, kötü durum sınırıdır.</source>
         <translation>Net benefit = annual loss × removable ratio − fix cost. The most expensive issue is not necessarily the top priority: cheap and effective fixes come first. The root cause sets the recommended action, not the priority.
@@ -1052,6 +1064,10 @@ Scenarios: confidence weights ± delta and a low/high ratio. Pessimistic is when
     <message>
         <source>Otomatik ölçüm</source>
         <translation>Automatic measurement</translation>
+    </message>
+    <message>
+        <source>PDF dosyası (*.pdf)</source>
+        <translation>PDF file (*.pdf)</translation>
     </message>
     <message>
         <source>Para birimi yalnızca simgeyi değiştirir; kur çevrimi yapılmaz.</source>
@@ -1088,6 +1104,10 @@ Nedeni bilinen: kaybın bir soruna atanmış kısmı.</source>
 Based on measurement: the part of the loss measured directly (the rest is a fallback estimate).
 Confidence weight: confidence-weighted amount ÷ unweighted amount.
 Known cause: the part of the loss assigned to an issue.</translation>
+    </message>
+    <message>
+        <source>Rapor kaydedildi: %1</source>
+        <translation>Report saved: %1</translation>
     </message>
     <message>
         <source>Saatlik iş gücü maliyeti</source>
@@ -1378,6 +1398,10 @@ Should be investigated and classified first.</translation>
     <message>
         <source>Yeşil</source>
         <translation>Green</translation>
+    </message>
+    <message>
+        <source>Yönetici raporu (PDF)</source>
+        <translation>Manager report (PDF)</translation>
     </message>
     <message>
         <source>Yönetici tahmini</source>

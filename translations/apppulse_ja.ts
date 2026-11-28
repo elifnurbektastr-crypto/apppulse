@@ -320,6 +320,10 @@ Nedeni bilinen kayıpta payı: %3
         <translation>ファイル(&amp;F)</translation>
     </message>
     <message>
+        <source>&amp;Yönetici raporu (PDF)…</source>
+        <translation>管理者レポート (PDF)(&amp;M)…</translation>
+    </message>
+    <message>
         <source>. Her yavaşlık "kodu düzeltin" demek değildir.</source>
         <translation>。遅さのすべてが「コードを直せ」という意味ではありません。</translation>
     </message>
@@ -374,6 +378,10 @@ Nedeni bilinen kayıpta payı: %3
     <message>
         <source>Analiz</source>
         <translation>分析</translation>
+    </message>
+    <message>
+        <source>Analiz dönemi</source>
+        <translation>分析期間</translation>
     </message>
     <message>
         <source>Analiz dönemi (ay). Beklenen süre ve yıllık hacim tüm geçmişten hesaplanır.</source>
@@ -1024,6 +1032,10 @@ Modüldeki deneme: %4
         <translation>純便益（初年度）</translation>
     </message>
     <message>
+        <source>Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. Aralık: kötümser ve iyimser senaryo sınırları, olasılık değil.</source>
+        <translation>純便益 = 年間損失 × 修正可能な割合 − 解決コスト。範囲：悲観・楽観シナリオの境界であり、確率ではありません。</translation>
+    </message>
+    <message>
         <source>Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. En pahalı sorun en öncelikli olmayabilir: ucuz ve etkili çözümler öne çıkar. Kök neden önceliği değil, önerilen aksiyonu belirler.
 Senaryolar: güven katsayıları ± delta ve oran düşük/yüksek. Kötümser, ikisinin birlikte kötü gittiği durumdur: bir olasılık değil, kötü durum sınırıdır.</source>
         <translation>純便益 = 年間損失 × 解消可能割合 − 修正コスト。最もコストの大きい問題が最優先とは限りません。安価で効果的な修正が先に来ます。根本原因が決めるのは推奨アクションで、優先順位ではありません。
@@ -1052,6 +1064,10 @@ Senaryolar: güven katsayıları ± delta ve oran düşük/yüksek. Kötümser, 
     <message>
         <source>Otomatik ölçüm</source>
         <translation>自動計測</translation>
+    </message>
+    <message>
+        <source>PDF dosyası (*.pdf)</source>
+        <translation>PDF ファイル (*.pdf)</translation>
     </message>
     <message>
         <source>Para birimi yalnızca simgeyi değiştirir; kur çevrimi yapılmaz.</source>
@@ -1088,6 +1104,10 @@ Nedeni bilinen: kaybın bir soruna atanmış kısmı.</source>
 計測に基づく：損失のうち直接計測した部分（残りは代替の推定）。
 信頼度の重み：加重した金額 ÷ 非加重の金額。
 原因判明：損失のうち問題に割り当てた部分。</translation>
+    </message>
+    <message>
+        <source>Rapor kaydedildi: %1</source>
+        <translation>レポートを保存しました：%1</translation>
     </message>
     <message>
         <source>Saatlik iş gücü maliyeti</source>
@@ -1378,6 +1398,10 @@ Nedeni bilinen: kaybın bir soruna atanmış kısmı.</source>
     <message>
         <source>Yeşil</source>
         <translation>グリーン</translation>
+    </message>
+    <message>
+        <source>Yönetici raporu (PDF)</source>
+        <translation>管理者レポート (PDF)</translation>
     </message>
     <message>
         <source>Yönetici tahmini</source>

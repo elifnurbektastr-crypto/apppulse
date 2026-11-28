@@ -19,6 +19,7 @@
 #include "ui/PlacesTab.h"
 #include "ui/PriorityTable.h"
 #include "ui/RootCauseTab.h"
+#include "ui/ManagerReport.h"
 #include "ui/OverviewPage.h"
 #include "ui/Theme.h"
 #include "ui/AppSettings.h"
@@ -364,6 +365,10 @@ void MainWindow::saveScreenshots(const QString& folder)
         QCoreApplication::processEvents();
         dialog->grab().save(QDir(folder).filePath(QStringLiteral("hesap_dokumu.png")));
     }
+    if (lastView_ && lastAssumptions_) {   // Tampon 21f: raporun kendisi de (kontrol için)
+        writeManagerReportPdf(QDir(folder).filePath(QStringLiteral("rapor.pdf")),
+                              managerReportHtml(*lastView_, identity_, *lastAssumptions_), nullptr);
+    }
     showPage(0);
 }
 
@@ -554,6 +559,10 @@ void MainWindow::buildMenu()
     QAction* exportCsv = fileMenu->addAction(T("Öncelik listesini &CSV olarak dışa aktar…"));
     exportCsv->setShortcut(QKeySequence(QStringLiteral("Ctrl+E")));
     connect(exportCsv, &QAction::triggered, this, [this] { exportPriorityCsv(); });
+    // Tampon 21f: tek sayfalık yönetici raporu (seçili dilde).
+    QAction* report = fileMenu->addAction(T("&Yönetici raporu (PDF)…"));
+    report->setShortcut(QKeySequence(QStringLiteral("Ctrl+P")));
+    connect(report, &QAction::triggered, this, [this] { exportManagerReport(); });
     // Tampon 8: Soru çalışana ait; yönetici paneli cevap vermez. Bu pencere çalışan ekranını taklit eder.
     QAction* employee = fileMenu->addAction(T("Ç&alışan ekranı (simülasyon)…"));
     connect(employee, &QAction::triggered, this, [this] { openEmployeeScreen(); });
@@ -939,6 +948,29 @@ void MainWindow::changeEconomics(std::int64_t issueId, std::optional<double> sol
             statusBar()->showMessage(message + QStringLiteral("."));
         },
         Qt::QueuedConnection);
+}
+
+void MainWindow::exportManagerReport()
+{
+    if (!lastView_ || !lastAssumptions_) {
+        showError(T("Dışa aktarılacak veri yok"), T("Önce rakamların hesaplanması gerekiyor (varsayımlar eksik olabilir)."));
+        return;
+    }
+    const QString suggested = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation)
+                            + QStringLiteral("/apppulse_rapor_%1.pdf")
+                                  .arg(toQString(identity_.periodStart.toString().substr(0, 7)));
+    const QString path = QFileDialog::getSaveFileName(this, T("Yönetici raporu (PDF)"), suggested,
+                                                      T("PDF dosyası (*.pdf)"));
+    if (path.isEmpty()) {
+        statusBar()->showMessage(T("Dışa aktarma iptal edildi."), 5000);
+        return;
+    }
+    QString error;
+    if (!writeManagerReportPdf(path, managerReportHtml(*lastView_, identity_, *lastAssumptions_), &error)) {
+        showError(T("Dosya yazılamadı"), error + T("\n\nDosya Excel'de açıksa kapatıp yeniden deneyin."));
+        return;
+    }
+    statusBar()->showMessage(T("Rapor kaydedildi: %1").arg(QDir::toNativeSeparators(path)));
 }
 
 void MainWindow::exportPriorityCsv()
