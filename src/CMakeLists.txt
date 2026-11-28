@@ -2,7 +2,9 @@
 # src/ - katmanlar ve CMake hedefleri (PROJE_OZETI.md, Bölüm 5)
 # =============================================================================
 #   apppulse_domain  statik kütüphane: saf C++, hiçbir şeye bağımlı değil
-#   apppulse_core    statik kütüphane: application + infrastructure
+#   apppulse_application    statik kütüphane: hesaplar; yalnızca domain'e bağlı
+#   apppulse_infrastructure statik kütüphane: SQLite, içe aktarma, simülatör
+#   apppulse_core           ikisini birlikte veren INTERFACE hedefi (programlar ve testler bunu kullanır)
 #   apppulse_ui      çalıştırılabilir program (Qt)       -> sonraki adımlarda
 #
 # Bağımlılık yönü yalnızca içe doğru: ui -> core -> domain.
@@ -11,22 +13,35 @@
 
 add_subdirectory(domain)
 
-# --- apppulse_core --------------------------------------------------------------
-# Hedefi burada boş tanımlıyoruz; kaynak dosyalarını her katman kendi klasöründe
-# target_sources ile ekliyor. Böylece application ve infrastructure ayrı
-# klasörlerde kalır ama tek kütüphanede birleşir.
-#
-# Neden application ve infrastructure ayrı kütüphane değil? Özetteki karar bu
-# (tek "core"). Ayrılsaydı application'ın infrastructure'a bağımlı OLMADIĞINI
-# CMake de denetlerdi; şimdilik bu kuralı include satırlarıyla göz kontrolü
-# yaparak koruyoruz. Proje büyürse ayırmak kolay.
-add_library(apppulse_core STATIC)
-target_link_libraries(apppulse_core
-    PUBLIC  apppulse_domain             # core'u kullanan, domain'i de görür
+# --- apppulse_application ve apppulse_infrastructure -------------------------------
+# İlk tasarımda ikisi tek "core" kütüphanesiydi ve application'ın infrastructure'a
+# bağlanmaması yalnızca göz kontrolüyle korunuyordu. Artık ayrı kütüphaneler:
+#   - application yalnızca domain'e bağlanır. SQLite ve Qt'nin include yolları ona
+#     hiç ulaşmaz: application'da #include <sqlite3.h> ya da <QString> derleme hatasıdır.
+#   - infrastructure application'a bağlanabilir (dış katman iç katmanı kullanır; ör.
+#     demo kurulumu baseline hesabını çağırır). Tersi yasak.
+#   - Bütün başlıklar aynı src/ kökünden bulunduğu için "infrastructure/..." başlığını
+#     içermek derleyiciye görünmez; bunu tests/KatmanKurali.cmake denetler (ctest'te
+#     ve yapılandırmada).
+add_library(apppulse_application STATIC)
+target_link_libraries(apppulse_application
+    PUBLIC  apppulse_domain
     PRIVATE apppulse_compile_options)
+
+add_library(apppulse_infrastructure STATIC)
+target_link_libraries(apppulse_infrastructure
+    PUBLIC  apppulse_application apppulse_domain
+    PRIVATE apppulse_compile_options)
+
+# Programlar ve testler iki katmanı birlikte kullanır (kompozisyon kökü).
+add_library(apppulse_core INTERFACE)
+target_link_libraries(apppulse_core INTERFACE apppulse_application apppulse_infrastructure)
 
 add_subdirectory(application)
 add_subdirectory(infrastructure)
+
+# Katman kuralı yapılandırmada da denetlenir: ihlal varsa proje hiç yapılandırılmaz.
+include(${PROJECT_SOURCE_DIR}/tests/KatmanKurali.cmake)
 
 # Konsol demo programı (Qt'den önce uçtan uca çalıştırma ve rakam doğrulama).
 add_subdirectory(demo)

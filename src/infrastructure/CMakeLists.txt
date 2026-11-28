@@ -30,8 +30,8 @@ if(NOT WIN32)
     target_link_libraries(sqlite3 PUBLIC Threads::Threads)
 endif()
 
-# --- Bizim altyapı kodumuz (apppulse_core'a eklenir) ------------------------------
-target_sources(apppulse_core PRIVATE
+# --- Bizim altyapı kodumuz (apppulse_infrastructure) -------------------------------
+target_sources(apppulse_infrastructure PRIVATE
     DatabaseError.h
     DatabaseError.cpp
     SqliteDatabase.h
@@ -73,10 +73,10 @@ target_sources(apppulse_core PRIVATE
     SqliteEscapeCheckRepository.cpp
 )
 
-# core'un kendi başlıkları için include yolu: "infrastructure/SqliteDatabase.h"
-target_include_directories(apppulse_core PUBLIC ${PROJECT_SOURCE_DIR}/src)
+# Altyapının kendi başlıkları için include yolu: "infrastructure/SqliteDatabase.h"
+target_include_directories(apppulse_infrastructure PUBLIC ${PROJECT_SOURCE_DIR}/src)
 
-# PRIVATE: SQLite yalnızca core'un İÇİNDE kullanılır. Başlıklarımız sqlite3.h'yi
-# içermez (ileri bildirim kullanıyoruz), bu yüzden core'u kullanan UI katmanı
+# PRIVATE: SQLite yalnızca altyapının İÇİNDE kullanılır. Başlıklarımız sqlite3.h'yi
+# içermez (ileri bildirim kullanıyoruz), bu yüzden altyapıyı kullanan UI katmanı ve application
 # SQLite'ı hiç görmez. İleride veritabanı değişirse yalnızca bu klasör değişir.
-target_link_libraries(apppulse_core PRIVATE sqlite3)
+target_link_libraries(apppulse_infrastructure PRIVATE sqlite3)

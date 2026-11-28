@@ -72,7 +72,7 @@ apppulse/
 - `infrastructure`, `domain`'deki arayüzleri (`IRepository`, `IEventSourceAdapter`) uygular (Dependency Inversion).
 - `ui`, `application`'ı kullanır.
 
-**CMake hedefleri:** `apppulse_domain` (statik kütüphane, Qt yok) · `apppulse_core` (application + infrastructure) · `apppulse_ui` (çalıştırılabilir, Qt) · `apppulse_tests`
+**CMake hedefleri:** `apppulse_domain` (statik kütüphane, Qt yok) · `apppulse_core` (application + infrastructure) · `apppulse_ui` (çalıştırılabilir, Qt) · `apppulse_tests` (sonradan application ve infrastructure, katman kuralı derlemede denetlensin diye ayrı kütüphanelere ayrıldı; bkz. README)
 
 ## 6. Sınıf diyagramı
 

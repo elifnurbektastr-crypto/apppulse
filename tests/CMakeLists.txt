@@ -115,3 +115,7 @@ target_compile_definitions(apppulse_tests PRIVATE
 # satır olarak görünür.
 include(GoogleTest)
 gtest_discover_tests(apppulse_tests)
+
+# Katman kuralı (domain ve application dış katmanları görmez): #include satırlarının denetimi.
+add_test(NAME KatmanKurali
+         COMMAND ${CMAKE_COMMAND} -DKATMAN_KOK=${PROJECT_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/KatmanKurali.cmake)

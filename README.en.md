@@ -193,7 +193,13 @@ ui ──▶ application ──▶ domain ◀── infrastructure
 - `ui` contains no business rules. `MainWindow` lays out the parts, hands out the data and handles events; each part
   of the screen is its own class implementing `IDashboardView::showData`. Parts notify `MainWindow` through Qt
   signals (Observer).
+- **The rule is enforced by the build:** `application` is a separate library and the SQLite and Qt include paths never
+  reach it, so including `<sqlite3.h>` or `<QString>` there is a compile error. An inner layer including an
+  `infrastructure/` or `ui/` header is caught by `tests/KatmanKurali.cmake` (at configure time and in every `ctest` run).
 - Concrete classes are created and wired only in the `main.cpp` files (composition root).
+
+**CMake targets:** `apppulse_domain` · `apppulse_application` · `apppulse_infrastructure` (static libraries) ·
+`apppulse_ui` (Qt dashboard) · `apppulse_agent` (measurement agent) · `apppulse_demo` (console) · `apppulse_validation` · `apppulse_tests`
 
 ### Design patterns and OOP concepts: where and why?
 

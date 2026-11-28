@@ -219,10 +219,13 @@ ui ──▶ application ──▶ domain ◀── infrastructure
   `IDashboardView::showData` arayüzünü uygular; `refresh()` listeyi dolaşıp hepsine aynı veriyi verir
   (çok biçimlilik). Parçalar MainWindow'a Qt sinyalleriyle haber verir (Observer): kök neden değişti, varsayımlar
   kaydedildi, bekleyen kaçış sayısı.
+- **Kural derleme sırasında denetlenir:** `application` ayrı bir kütüphanedir ve SQLite ile Qt'nin include yolları ona
+  ulaşmaz; orada `<sqlite3.h>` ya da `<QString>` içermek derleme hatasıdır. İç katmanın `infrastructure/` ya da `ui/`
+  başlığı içermesini ise `tests/KatmanKurali.cmake` yakalar (yapılandırmada ve her `ctest` çalıştırmasında).
 - `ui`'daki pencere yalnızca `application` ve domain arayüzlerini görür. Somut sınıflar yalnızca
   `main.cpp` dosyalarında (kompozisyon kökü) oluşturulup birbirine bağlanır.
 
-**CMake hedefleri:** `apppulse_domain` (statik) · `apppulse_core` (application + infrastructure, statik) ·
+**CMake hedefleri:** `apppulse_domain` · `apppulse_application` · `apppulse_infrastructure` (statik kütüphaneler) ·
 `apppulse_ui` (Qt paneli) · `apppulse_agent` (ölçüm ajanı) · `apppulse_demo` (konsol) · `apppulse_validation` · `apppulse_tests`
 
 ### Tasarım desenleri ve OOP kavramları — nerede, neden?

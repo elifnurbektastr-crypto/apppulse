@@ -6,7 +6,7 @@
 # repository ARAYÜZLERİ üzerinden ulaşılır; testlerde bunların yerine bellekte
 # çalışan sahte (fake) sınıflar verilir.
 
-target_sources(apppulse_core PRIVATE
+target_sources(apppulse_application PRIVATE
     Statistics.h
     Statistics.cpp
     AttemptRules.h
