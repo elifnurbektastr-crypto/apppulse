@@ -1,50 +1,46 @@
 # AppPulse
 
-**Şirketlerin yazılım yatırımının neden karşılığını vermediğini ölçen, yazılımdan bağımsız bir karar destek platformu (prototip).**
+**Kurumsal yazılımlardaki verimlilik kaybını TL cinsinden ölçen ve düzeltmeleri net faydaya göre sıralayan karar destek sistemi.**
 
-AppPulse hata saymaz; her sorunun şirkete **kaç saat ve kaç TL** kaybettirdiğini hesaplar, çalışanların sistemi
-bırakıp başka araca (Excel vb.) kaçtığını görünür yapar ve **hangi düzeltmenin en çok fayda sağlayacağını** sıralar.
+C++17 · Qt 6 · SQLite · CMake · 491 otomatik test · Windows
 
-> Proje, OOP dersinde anlatılan bir problemden yola çıkar: milyonlarca liralık bir yazılım sürekli hata verdiği için
-> çalışanlar kullanmak istemiyor, şirket ise yatırımı yüzünden kullanılmasını istiyor. AppPulse o şirkete özel değil;
-> farklı şirketlerin ve yazılımların kullanabileceği genel bir ürün olarak tasarlandı.
-> Ayrıntılı tasarım: [`PROJE_OZETI.md`](PROJE_OZETI.md)
+[English README](README.en.md)
 
-⚠ **Demo verileri simüle edilmiştir** ve gerçek bir şirkete ait değildir. Panelde ve konsol çıktısında açıkça etiketlenir.
+## Problem
 
----
+Bir şirket ERP ya da CRM gibi bir yazılıma büyük para yatırır, ama yazılım karşılığını vermez. Çalışanlar sistemi
+yavaş ve hatalı bulup işi Excel'de yapmaya döner; yönetim ise "bu kadar para verdik, kullanılacak" der. İki taraf da
+haklı olabilir, ama ortada rakam yoktur: Hangi ekran ne kadar zaman kaybettiriyor, bunun yıllık maliyeti ne, hangi
+düzeltme kendini en hızlı öder?
 
-## Durum
+AppPulse bu soruları rakamla cevaplar:
 
-| İş birimi | İçerik | Durum |
-|---|---|---|
-| 1 — Çekirdek sistem | Domain, SQLite RAII katmanı, repository'ler, ERP simülatörü, beklenen süre ve kayıp süre, TL ve önceliklendirme, Qt paneli | ✅ Tamam |
-| 2 — Kök neden ayrımı | Nedene göre önerilen aksiyon ve sorumlu, kök nedene göre kayıp dağılımı, panelde değiştirilebilir kök neden | ✅ Tamam |
-| 3 — Duyarlılık analizi | Kötümser / beklenen / iyimser senaryolar, sağlamlık etiketi, kayıp ve net fayda aralıkları | ✅ Tamam |
-| 4 — Geri ödeme süresi | Üç senaryolu geri ödeme süresi, panelde geri ödemeye göre sıralama | ✅ Tamam |
-| 5 — Yatırım sızıntısı | Yıllık kayıp / yatırım tutarı (senaryo aralığıyla), modül katkısı, panelden girilebilen yatırım | ✅ Tamam |
-| Tampon — önce/sonra | Uygulanan iyileştirmelerin gerçekleşen ve tahmini tasarrufu, gerçekleşme oranı | ✅ Tamam |
-| Tampon — grafikler | Kök neden çubukları, net fayda (aralıklı), haftalık önce/sonra çizgisi; fareyle ipucu | ✅ Tamam |
-| Tampon — CSV | Öncelik listesini Türkçe Excel uyumlu CSV'ye aktarma (bilgi bloğu, formül koruması) | ✅ Tamam |
-| Tampon — kaçış teyidi | Şüpheli kaçış tespiti, "Bu işi başka yolla mı yaptın?" cevabı, düşük güvenle hesaba katma | ✅ Tamam |
-| Tampon — karşılaştırmalı kontrol | Atanan kaybın hatalı/hatasız medyan farkıyla bağımsız kontrolü (Bölüm 7.3) | ✅ Tamam |
-| Tampon — geri bildirim | Kaydetmede "önce → sonra" mesajı, kaydedilmemiş değişiklik uyarısı, sıralama oku, eylem mesajları | ✅ Tamam |
-| Tampon — doğrulama | Gerçek kaybı bilinen 5 senaryoyla yöntemin sınanması (`docs/DOGRULAMA.md`) | ✅ Tamam |
-| Düzeltme — S1 | Beklenen süre iş büyüklüğüne göre; karşılaştırmalı kontrol büyüklük gruplarında | ✅ Tamam (kısmi) |
-| Düzeltme — S2 | Birlikte görülen sorunlarda kayıp tek başına etkiye göre; ayrılamayanlar "ayrıştırılamadı" uyarısıyla | ✅ Tamam |
-| Düzeltme — S4 | Yıllıklandırma iş hacmine göre (elle yıllık işlem sayısı > son 365 gün > geçmiş ortalaması), "dönem tipik olmayabilir" uyarısı | ✅ Tamam |
-| Yeniden düzenleme — MainWindow | 1.284 satırlık pencere, ekran bölümü başına bir sınıfa bölündü (IDashboardView, Qt sinyalleri); görünüm piksel piksel aynı | ✅ Tamam |
-| Düzeltme — S3 | Eşiğin altında kalan hafif yavaşlama, kontrol "atama düşük" dediğinde karşılaştırmalı tahminle eklenir | ✅ Tamam |
-| CSV içe aktarma | Kendi verini `denemeler.csv` (+ isteğe bağlı `sorunlar.csv`) ile yükle; yeni kurum, son tam ay, ya hepsi ya hiçbiri (`docs/ICE_AKTARMA.md`) | ✅ Tamam |
-| Dağıtım paketi | Kurulumsuz zip (Release, Qt ve VC++ DLL'leri, şema, örnekler); Türkçe karakterli klasörlerde de çalışır | ✅ Tamam |
-| Ölçüm ajanı | Herhangi bir sisteme bağlanır: kurallarla ekranları tanır, süreyi ölçer, ortak klasöre anonim günlük yazar; KVKK korumaları (`docs/AJAN.md`) | ✅ Tamam |
-| Nerede kaybediliyor? | Kayıp modül × ekran / iş türü başına; yerlerin toplamı = yıllık kayıp; kişi bazında bilgi yok | ✅ Tamam |
-| Karar desteği | Hesap dökümü, bütçe planlayıcı (en iyi düzeltme kombinasyonu), düzeltme kaydı (önce/sonra); 5 şirket senaryosuyla doğrulandı (`docs/TEST_RAPORU.md`) | ✅ Tamam |
-| Çok dillilik | 11 dil (Türkçe, English, Deutsch, Français, Español, Italiano, Português, Русский, العربية, 简体中文, 日本語); Arapçada sağdan sola; sayı/tarih biçimi dile göre (`tools/ceviri.py`) | ✅ Tamam |
-| Özelleştirme | Açık/koyu tema, vurgu rengi, yazı boyutu, para birimi simgesi, Genel bakış kartları; maliyet ve oran panelden düzenlenir; veri kaynağı ve dönem seçimi | ✅ Tamam |
-| Yönetici arayüzü | Sol menü, "Genel bakış" (kartlar, haftalık eğilim, nedenler, yerler, ilk 3 karar); açıklamalar ⓘ ipuçlarında | ✅ Tamam |
+- Her sorunun şirkete yılda **kaç saat ve kaç TL** kaybettirdiğini hesaplar.
+- Çalışanların sistemi bırakıp başka araca **kaçtığı** işleri görünür yapar.
+- Düzeltmeleri maliyetine, etkisine ve belirsizliğine göre sıralar; bütçe verilince **en iyi düzeltme kombinasyonunu** seçer.
+- Belirli bir yazılıma bağlı değildir: veriyi küçük bir ölçüm ajanından, CSV dosyasından ya da simülatörden alır.
 
-484 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız.
+> **Demo verileri simüle edilmiştir** ve gerçek bir şirkete ait değildir. Panelde, raporda ve konsol çıktısında
+> açıkça etiketlenir.
+
+## Özellikler
+
+| Alan | Ne yapar? |
+|---|---|
+| Kayıp hesabı | Her iş için beklenen süre (iş büyüklüğüne göre), kayıp süre ve TL karşılığı. Aynı denemede birden çok sorun varsa kayıp, her sorunun tek başına etkisine göre paylaştırılır. Yıllık tahmin iş hacmine göre yapılır. |
+| Kök neden | Teknik hata, arayüz, eğitim eksiği, süreç. Önerilen aksiyon ve sorumlu kök nedene göre değişir. |
+| Belirsizlik | Kötümser, beklenen ve iyimser senaryo; her karar için sağlamlık etiketi; geri ödeme süresi; kararın kaç ölçüme dayandığı. |
+| Karar desteği | Öncelik listesi, bütçe planlayıcı (bütçeye sığan en iyi düzeltme kombinasyonu), "Nasıl hesaplandı?" hesap dökümü, düzeltme kaydı ve gerçekleşen tasarrufun tahminle karşılaştırılması. |
+| Yatırım sızıntısı | Yıllık kaybın yazılım yatırımına oranı ve hangi modülün ne kadar katkı yaptığı. |
+| Kaçış tespiti | Hata sonrası terk edilen işler "şüpheli kaçış" olarak işaretlenir ve çalışana sorulur. Teyit edilmemiş şüphe düşük güvenle hesaba girer. Yönetici kimlik görmez. |
+| Veri kaynakları | Ölçüm ajanı (KVKK korumalı, anonim), CSV içe aktarma, simülatör. Veri kaynağı ve dönem panelden seçilir. |
+| Raporlama | Yönetici raporu (PDF), öncelik listesini Excel uyumlu CSV olarak dışa aktarma. |
+| Arayüz | Sol menü, genel bakış kartları, grafikler. Açık ve koyu tema, vurgu rengi, yazı boyutu, para birimi. Çözüm maliyeti ve giderilebilir oran tablodan düzenlenir. |
+| Dil | Türkçe (kaynak dil) ve İngilizce. Ayrıca deneysel olarak Almanca, Fransızca, İspanyolca, İtalyanca, Portekizce, Rusça, Arapça (sağdan sola), Çince ve Japonca. Sayı ve tarih biçimleri dile göre değişir. |
+| Doğrulama | Gerçek kaybı bilinen 5 senaryoyla yöntemin sınanması ([`docs/DOGRULAMA.md`](docs/DOGRULAMA.md)); 5 şirket senaryosunda doğru kararın veri üretilmeden önce yazılıp otomatik testle denetlenmesi ([`docs/TEST_RAPORU.md`](docs/TEST_RAPORU.md)); kuruşu kuruşuna kabul testi. |
+
+491 birim ve entegrasyon testi, tümü geçiyor. Derleme `/W4` seviyesinde uyarısız. Hesapların hepsi Qt'siz ve
+veritabanısız, sahte depolarla test edilir.
 
 **Demonun ana mesajları:**
 1. **En pahalı sorun en öncelikli olan değildir.** Demo verisinde "Stok kaydında zaman aşımı" yıllık kaybı en yüksek
@@ -175,16 +171,20 @@ Panelde denenebilecekler:
 apppulse/
 ├─ CMakeLists.txt
 ├─ data/schema.sql          SQLite şeması (tek kaynak)
-├─ data/import/ornek/       Örnek içe aktarma verisi (kendi verin data/import/ altında, depoya girmez)
-├─ docs/                    VARSAYIMLAR.md, DOGRULAMA.md, ICE_AKTARMA.md, SINIF_DIYAGRAMI.md
+├─ data/import/             Örnek, kabul testi, ajan ve senaryo verileri (kendi verin buraya, depoya girmez)
+├─ docs/                    Varsayımlar, doğrulama, test raporu, ajan, içe aktarma, sınıf diyagramı
+├─ packaging/               Dağıtım paketine giren BENIOKU.txt ve örnek ajan kuralları
 ├─ src/
 │  ├─ domain/               Saf C++: varlıklar, olaylar, enum'lar, repository ARAYÜZLERİ
-│  ├─ application/          Hesaplar: beklenen süre, kayıp, TL, öncelik, panel verisi
-│  ├─ infrastructure/       SQLite (RAII), repository uygulamaları, simülatör, demo senaryosu
-│  ├─ ui/                   Qt Widgets paneli: MainWindow + ekran parçaları (IDashboardView)
+│  ├─ application/          Hesaplar: beklenen süre, kayıp, TL, öncelik, senaryolar, bütçe planı, panel verisi
+│  ├─ infrastructure/       SQLite (RAII), repository uygulamaları, CSV ve ajan içe aktarma, simülatör
+│  ├─ ui/                   Qt Widgets paneli: MainWindow + sayfalar (IDashboardView), grafikler, PDF raporu
 │  ├─ agent/                Ölçüm ajanı (Windows): tepsi uygulaması + pencere okuma
-│  └─ demo/                 Konsol demo programı
-└─ tests/                   domain, application, infrastructure testleri (GoogleTest)
+│  ├─ demo/                 Konsol demo programı
+│  └─ validation/           Gerçek kaybı bilinen senaryolarla doğrulama deneyi
+├─ tests/                   domain, application, infrastructure testleri (GoogleTest)
+├─ tools/                   Çeviri araçları (ceviri.py) ve şirket senaryosu üretici
+└─ translations/            Çeviri kaynakları (kaynak/<dil>.json) ve Qt .ts dosyaları
 ```
 
 **Bağımlılık kuralı** (yalnızca içe doğru):
@@ -199,7 +199,7 @@ ui ──▶ application ──▶ domain ◀── infrastructure
   Bu yüzden tüm hesaplar veritabanı olmadan, sahte depolarla test edilir.
 - `infrastructure` domain arayüzlerini uygular (Dependency Inversion).
 - `ui` iş kuralı içermez. `MainWindow` yalnızca parçaları yerleştirir, veriyi dağıtır ve olayları yönetir; her ekran
-  bölümü kendi sınıfıdır (`SummaryCards`, `PriorityTable`, beş sekme, `AssumptionsPanel`). Veri gösteren parçalar
+  bölümü kendi sınıfıdır (`OverviewPage`, `PriorityTable`, `BudgetPage`, analiz sekmeleri, `AssumptionsPanel`). Veri gösteren parçalar
   `IDashboardView::showData` arayüzünü uygular; `refresh()` listeyi dolaşıp hepsine aynı veriyi verir
   (çok biçimlilik). Parçalar MainWindow'a Qt sinyalleriyle haber verir (Observer): kök neden değişti, varsayımlar
   kaydedildi, bekleyen kaçış sayısı.
@@ -207,7 +207,7 @@ ui ──▶ application ──▶ domain ◀── infrastructure
   `main.cpp` dosyalarında (kompozisyon kökü) oluşturulup birbirine bağlanır.
 
 **CMake hedefleri:** `apppulse_domain` (statik) · `apppulse_core` (application + infrastructure, statik) ·
-`apppulse_ui` (Qt paneli) · `apppulse_demo` (konsol) · `apppulse_tests`
+`apppulse_ui` (Qt paneli) · `apppulse_agent` (ölçüm ajanı) · `apppulse_demo` (konsol) · `apppulse_validation` · `apppulse_tests`
 
 ### Tasarım desenleri ve OOP kavramları — nerede, neden?
 
@@ -220,7 +220,7 @@ ui ──▶ application ──▶ domain ◀── infrastructure
 | **RAII** | `SqliteDatabase` (elle, Rule of Five), `SqliteStatement` (`unique_ptr` + özel silici, Rule of Zero), `SqliteTransaction` (commit edilmezse ROLLBACK) | Kaynaklar her durumda, istisna fırlasa bile, otomatik bırakılır. |
 | **Akıllı işaretçi / tek sahiplik** | `TaskAttempt` olaylarını `unique_ptr` ile sahiplenir; kopyalanamaz, taşınabilir | "Kim siler?" sorusu tasarımla cevaplanır. |
 | **Özel istisna sınıfları** | `DomainError` (iş kuralı), `DatabaseError` (altyapı) | Üst katman hata türlerini ayırabilir. |
-| **Template Method** | `ChartWidget` ← `RankedBarChart`, `DivergingRangeChart`, `WeeklyTrendChart` | Zemin, başlık, boş durum ve ipucu akışı tabanda bir kez yazılır; her grafik yalnızca kendi çizimini yazar. |
+| **Template Method** | `ChartWidget` ← `RankedBarChart`, `DivergingRangeChart`, `WeeklyTrendChart`, `AreaTrendChart`, `DonutChart` | Zemin, başlık, boş durum ve ipucu akışı tabanda bir kez yazılır; her grafik yalnızca kendi çizimini yazar. |
 | **Kompozisyon kökü** | `src/ui/main.cpp`, `src/demo/main.cpp` | Somut sınıflar tek yerde bağlanır. |
 | **Tablo ile eşleme (bilinçli olarak kalıtım YOK)** | `RootCauseAdvisor` (kök neden → aksiyon), `Enums.cpp` | Davranış farkı yok, yalnızca farklı metin/sorumlu var; gereksiz desen eklenmedi. |
 
@@ -234,9 +234,27 @@ Her sınıfın başında "bu neden böyle? / alternatif" notları vardır.
 - [`docs/VARSAYIMLAR.md`](docs/VARSAYIMLAR.md) — rakamların dayandığı tüm varsayımlar ve bilinen sınırlar
 - [`docs/DOGRULAMA.md`](docs/DOGRULAMA.md) — yöntemin gerçek kaybı bilinen senaryolarla sınanması: nerede doğru,
   nerede yanılıyor, karşılaştırmalı kontrol neyi yakalıyor
-- **Çeviriler:** `translations/kaynak/<dil>.json` (Türkçe metin → çeviri). `python tools/ceviri.py kaynak` çevrilecek metinleri, `derle` Qt `.ts` dosyalarını ve kapsama raporunu üretir; derleme `.qm`'e çevirir. Çeviriler yazar tarafından hazırlandı ve yer tutucuları otomatik denetlendi; özellikle Arapça, Çince ve Japonca anadili olan biri tarafından gözden geçirilmelidir. Kurum, modül ve sorun adları veridir, çevrilmez.
+- **Çeviriler:** `translations/kaynak/<dil>.json` (Türkçe metin -> çeviri). `python tools/ceviri.py kaynak` çevrilecek metinleri, `derle` Qt `.ts` dosyalarını ve kapsama raporunu üretir; derleme `.qm` dosyalarına çevirir. Kurum, modül ve sorun adları veridir, çevrilmez.
 - [`docs/TEST_RAPORU.md`](docs/TEST_RAPORU.md) — karar doğrulaması: 5 şirket senaryosu, beklenen ↔ gerçekleşen kararlar
 - [`docs/AJAN.md`](docs/AJAN.md) — ölçüm ajanı: KVKK (ne kaydedilir / kaydedilmez), kurulum, kural yazma, sınırlar
 - [`docs/ICE_AKTARMA.md`](docs/ICE_AKTARMA.md) — kendi verini CSV ile yükleme: dosya biçimi, denetim, dönem, sınırlar
 - [`docs/SINIF_DIYAGRAMI.md`](docs/SINIF_DIYAGRAMI.md) — koddaki güncel sınıf diyagramı ve özetteki diyagramdan farklar
 - [`data/schema.sql`](data/schema.sql) — veritabanı şeması
+
+---
+
+## Proje nasıl başladı?
+
+Proje, nesne yönelimli programlama dersinde anlatılan bir problemden yola çıktı: Milyonlarca liralık bir yazılım
+sürekli hata verdiği için çalışanlar onu kullanmak istemiyor, şirket ise yatırım yüzünden kullanılmasını istiyor.
+AppPulse o şirkete özel değil; farklı şirketlerin ve yazılımların kullanabileceği genel bir ürün olarak tasarlandı.
+Ayrıntılı tasarım: [`PROJE_OZETI.md`](PROJE_OZETI.md).
+
+**Geliştirme süreci:** Geliştirmede yapay zekâ destekli bir kodlama aracı (Claude Code) kullanıldı. `CLAUDE.md`, bu
+aracın kod haritasını nasıl kullanacağını anlatan ayar dosyasıdır. Tasarım kararları, varsayımlar, bilinen sınırlar
+ve doğrulama sonuçları gerekçeleriyle belgelerde yazılıdır; her sınıfın başında "bu neden böyle, alternatifi ne?"
+notları vardır.
+
+**Çeviriler hakkında:** Arayüzdeki 406 metnin hepsi 11 dilde çevrili ve yer tutucular otomatik denetleniyor. Türkçe
+dışındaki çeviriler yapay zekâ desteğiyle hazırlandı; İngilizce dışındakiler deneyseldir ve anadili olan biri
+tarafından gözden geçirilmemiştir.

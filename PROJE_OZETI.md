@@ -39,6 +39,8 @@ Onaylanan dört ek özellik (Bölüm 11'deki yol haritasında birer iş birimi):
 
 **Kaçış nasıl tespit edilir (dürüst sınır):** Sistem, çalışanın Excel'e geçtiğini kendiliğinden bilemez; yalnızca işaretlerini yakalar. İlk sürümde simülatör hata, terk ve süre olaylarını otomatik üretir; hata sonrası işi sistemde bitirmeyen veya beklenenden çok uzun süren denemeler "şüpheli kaçış" sayılır ve çalışana "Bu işi başka yolla mı yaptın?" diye sorulur; cevap `WorkaroundEvent` olarak `CALISAN_BILDIRIMI` kaynağıyla kaydedilir. Teyit edilmeyen şüpheler düşük güven katsayısıyla hesaba girer. Çalışanın bilgisayarında hangi uygulamayı açtığını izlemek **bilerek kapsam dışıdır** (KVKK ve çalışan güveni).
 
+> **Sonradan değişen karar (23.11.2026):** Bu kural ölçüm ajanıyla bilinçli olarak değiştirildi. Ajan önde olan pencereye bakar, ama yalnızca kurallarda tanımlı programların hangi ekranında bulunulduğunu kaydeder. Pencere başlığı, kişi adı ve kurallarda olmayan programlar kaydedilmez; çalışan açıkça onay vermezse ajan hiçbir şey kaydetmez, yönetici kişi bazında hiçbir şey görmez. Gerekçe ve korumalar: [`docs/AJAN.md`](docs/AJAN.md).
+
 ## 4. Teknoloji
 
 - C++17, CMake
