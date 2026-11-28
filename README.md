@@ -2,6 +2,8 @@
 
 **Kurumsal yazılımlardaki verimlilik kaybını TL cinsinden ölçen ve düzeltmeleri net faydaya göre sıralayan karar destek sistemi.**
 
+[![CI](https://github.com/elifnurbektastr-crypto/apppulse/actions/workflows/ci.yml/badge.svg)](https://github.com/elifnurbektastr-crypto/apppulse/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 C++17 · Qt 6 · SQLite · CMake · 491 otomatik test · Windows
 
 [English README](README.en.md)
@@ -22,6 +24,18 @@ AppPulse bu soruları rakamla cevaplar:
 
 > **Demo verileri simüle edilmiştir** ve gerçek bir şirkete ait değildir. Panelde, raporda ve konsol çıktısında
 > açıkça etiketlenir.
+
+## Ekran görüntüleri
+
+![Genel bakış](docs/gorseller/genel_bakis.png)
+
+| Kararlar: öncelik listesi | Bütçe planı |
+|---|---|
+| ![Kararlar](docs/gorseller/kararlar.png) | ![Bütçe planı](docs/gorseller/butce_plani.png) |
+
+| "Nasıl hesaplandı?" hesap dökümü | Koyu tema |
+|---|---|
+| ![Hesap dökümü](docs/gorseller/hesap_dokumu.png) | ![Koyu tema](docs/gorseller/genel_bakis_koyu.png) |
 
 ## Özellikler
 
@@ -258,3 +272,7 @@ notları vardır.
 **Çeviriler hakkında:** Arayüzdeki 406 metnin hepsi 11 dilde çevrili ve yer tutucular otomatik denetleniyor. Türkçe
 dışındaki çeviriler yapay zekâ desteğiyle hazırlandı; İngilizce dışındakiler deneyseldir ve anadili olan biri
 tarafından gözden geçirilmemiştir.
+
+## Lisans
+
+MIT. Ayrıntı: [`LICENSE`](LICENSE).

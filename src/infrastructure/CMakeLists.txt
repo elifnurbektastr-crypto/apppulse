@@ -24,6 +24,11 @@ target_include_directories(sqlite3 SYSTEM PUBLIC ${sqlite_SOURCE_DIR})
 # Kullanmadığımız özelliği kapatıyoruz: dışarıdan .dll eklenti yükleme.
 # Gereksiz yetenek = gereksiz saldırı yüzeyi.
 target_compile_definitions(sqlite3 PRIVATE SQLITE_OMIT_LOAD_EXTENSION)
+# Linux/macOS: SQLite iş parçacığı kilitleri için pthread ister (Windows'ta gerekmez).
+if(NOT WIN32)
+    find_package(Threads REQUIRED)
+    target_link_libraries(sqlite3 PUBLIC Threads::Threads)
+endif()
 
 # --- Bizim altyapı kodumuz (apppulse_core'a eklenir) ------------------------------
 target_sources(apppulse_core PRIVATE

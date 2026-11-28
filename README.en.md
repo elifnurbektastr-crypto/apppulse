@@ -2,6 +2,8 @@
 
 **A decision support system that measures productivity loss in enterprise software in money terms and ranks fixes by net benefit.**
 
+[![CI](https://github.com/elifnurbektastr-crypto/apppulse/actions/workflows/ci.yml/badge.svg)](https://github.com/elifnurbektastr-crypto/apppulse/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 C++17 · Qt 6 · SQLite · CMake · 491 automated tests · Windows
 
 [Türkçe README](README.md)
@@ -26,6 +28,14 @@ AppPulse answers these questions with numbers:
 The source language of the code comments and documentation is Turkish; class and function names are in English. The
 dashboard can be switched to English under **Settings**. Company, module and issue names in the demo data are data and
 stay in Turkish.
+
+## Screenshots
+
+![Overview](docs/gorseller/overview_en.png)
+
+| Decisions: priority list | Budget plan |
+|---|---|
+| ![Decisions](docs/gorseller/decisions_en.png) | ![Budget plan](docs/gorseller/budget_en.png) |
 
 ## Features
 
@@ -216,3 +226,7 @@ documented with their reasons.
 **About the translations:** All 406 interface strings are translated into 11 languages and placeholders are checked
 automatically. Translations other than Turkish were prepared with AI assistance; languages other than English are
 experimental and have not been reviewed by native speakers.
+
+## License
+
+MIT. See [`LICENSE`](LICENSE).

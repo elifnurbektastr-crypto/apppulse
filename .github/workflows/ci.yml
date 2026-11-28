@@ -1,0 +1,34 @@
+# Her push ve pull request'te çekirdeği ve testleri derleyip çalıştırır.
+# Qt kurulmaz: panel ve ajan atlanır (CMake bunu kendisi yapar); hesapların hepsi Qt'siz test edilir.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    name: Windows (MSVC)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Yapılandır
+        run: cmake -S . -B build -A x64
+      - name: Derle
+        run: cmake --build build --config Debug --parallel
+      - name: Test
+        run: ctest --test-dir build -C Debug --output-on-failure
+
+  linux:
+    name: Linux (GCC)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Yapılandır
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+      - name: Derle
+        run: cmake --build build --parallel
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
