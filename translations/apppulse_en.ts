@@ -1032,10 +1032,6 @@ Attempts in module: %4
         <translation>Net benefit (first year)</translation>
     </message>
     <message>
-        <source>Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. Aralık: kötümser ve iyimser senaryo sınırları, olasılık değil.</source>
-        <translation>Net benefit = annual loss × fixable ratio − solution cost. Range: pessimistic and optimistic scenario bounds, not probabilities.</translation>
-    </message>
-    <message>
         <source>Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. En pahalı sorun en öncelikli olmayabilir: ucuz ve etkili çözümler öne çıkar. Kök neden önceliği değil, önerilen aksiyonu belirler.
 Senaryolar: güven katsayıları ± delta ve oran düşük/yüksek. Kötümser, ikisinin birlikte kötü gittiği durumdur: bir olasılık değil, kötü durum sınırıdır.</source>
         <translation>Net benefit = annual loss × removable ratio − fix cost. The most expensive issue is not necessarily the top priority: cheap and effective fixes come first. The root cause sets the recommended action, not the priority.

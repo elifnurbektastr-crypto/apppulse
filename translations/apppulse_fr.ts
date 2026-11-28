@@ -1032,10 +1032,6 @@ Tentatives dans le module : %4
         <translation>Bénéfice net (première année)</translation>
     </message>
     <message>
-        <source>Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. Aralık: kötümser ve iyimser senaryo sınırları, olasılık değil.</source>
-        <translation>Bénéfice net = perte annuelle × part corrigeable − coût de la solution. Plage : bornes des scénarios pessimiste et optimiste, pas des probabilités.</translation>
-    </message>
-    <message>
         <source>Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. En pahalı sorun en öncelikli olmayabilir: ucuz ve etkili çözümler öne çıkar. Kök neden önceliği değil, önerilen aksiyonu belirler.
 Senaryolar: güven katsayıları ± delta ve oran düşük/yüksek. Kötümser, ikisinin birlikte kötü gittiği durumdur: bir olasılık değil, kötü durum sınırıdır.</source>
         <translation>Bénéfice net = perte annuelle × taux éliminable − coût de correction. Le problème le plus coûteux n'est pas forcément prioritaire : les corrections peu chères et efficaces passent d'abord. La cause racine détermine l'action recommandée, pas la priorité.

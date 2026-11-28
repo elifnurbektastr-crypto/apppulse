@@ -1032,10 +1032,6 @@ Tentativi nel modulo: %4
         <translation>Beneficio netto (primo anno)</translation>
     </message>
     <message>
-        <source>Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. Aralık: kötümser ve iyimser senaryo sınırları, olasılık değil.</source>
-        <translation>Beneficio netto = perdita annua × quota risolvibile − costo della soluzione. Intervallo: limiti degli scenari pessimista e ottimista, non probabilità.</translation>
-    </message>
-    <message>
         <source>Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. En pahalı sorun en öncelikli olmayabilir: ucuz ve etkili çözümler öne çıkar. Kök neden önceliği değil, önerilen aksiyonu belirler.
 Senaryolar: güven katsayıları ± delta ve oran düşük/yüksek. Kötümser, ikisinin birlikte kötü gittiği durumdur: bir olasılık değil, kötü durum sınırıdır.</source>
         <translation>Beneficio netto = perdita annua × quota eliminabile − costo della correzione. Il problema più costoso non è necessariamente il più prioritario: prima vengono le correzioni economiche ed efficaci. La causa principale determina l'azione consigliata, non la priorità.

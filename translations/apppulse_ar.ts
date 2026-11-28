@@ -1032,10 +1032,6 @@ Modüldeki deneme: %4
         <translation>صافي الفائدة (السنة الأولى)</translation>
     </message>
     <message>
-        <source>Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. Aralık: kötümser ve iyimser senaryo sınırları, olasılık değil.</source>
-        <translation>صافي الفائدة = الخسارة السنوية × النسبة القابلة للإصلاح − تكلفة الحل. النطاق: حدود السيناريو المتشائم والمتفائل، وليست احتمالات.</translation>
-    </message>
-    <message>
         <source>Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. En pahalı sorun en öncelikli olmayabilir: ucuz ve etkili çözümler öne çıkar. Kök neden önceliği değil, önerilen aksiyonu belirler.
 Senaryolar: güven katsayıları ± delta ve oran düşük/yüksek. Kötümser, ikisinin birlikte kötü gittiği durumdur: bir olasılık değil, kötü durum sınırıdır.</source>
         <translation>صافي الفائدة = الخسارة السنوية × النسبة القابلة للإزالة − تكلفة الإصلاح. المشكلة الأغلى ليست بالضرورة الأولوية الأولى: الإصلاحات الرخيصة والفعالة تأتي أولًا. السبب الجذري يحدد الإجراء الموصى به لا الأولوية.

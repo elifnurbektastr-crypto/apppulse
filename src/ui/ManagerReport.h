@@ -1,6 +1,6 @@
 #pragma once
 // -----------------------------------------------------------------------------
-// ManagerReport - Tek sayfalık yönetici raporu (PDF) (Tampon 21f)
+// ManagerReport - Yönetici raporu (PDF) (Tampon 21f)
 // -----------------------------------------------------------------------------
 // Hocaya, bir yöneticiye ya da başvuruya e-postayla gönderilebilir özet: ana rakamlar, yıllık kaybın nasıl
 // hesaplandığı, öncelikli kararlar, kaybın yerleri ve nedenleri. Seçili dilde (T()) ve simüle veri ise açıkça

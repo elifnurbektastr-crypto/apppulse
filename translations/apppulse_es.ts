@@ -1032,10 +1032,6 @@ Intentos en el módulo: %4
         <translation>Beneficio neto (primer año)</translation>
     </message>
     <message>
-        <source>Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. Aralık: kötümser ve iyimser senaryo sınırları, olasılık değil.</source>
-        <translation>Beneficio neto = pérdida anual × proporción corregible − coste de la solución. Rango: límites de los escenarios pesimista y optimista, no probabilidades.</translation>
-    </message>
-    <message>
         <source>Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. En pahalı sorun en öncelikli olmayabilir: ucuz ve etkili çözümler öne çıkar. Kök neden önceliği değil, önerilen aksiyonu belirler.
 Senaryolar: güven katsayıları ± delta ve oran düşük/yüksek. Kötümser, ikisinin birlikte kötü gittiği durumdur: bir olasılık değil, kötü durum sınırıdır.</source>
         <translation>Beneficio neto = pérdida anual × proporción eliminable − coste de la corrección. El problema más caro no es necesariamente el prioritario: primero van las correcciones baratas y eficaces. La causa raíz determina la acción recomendada, no la prioridad.

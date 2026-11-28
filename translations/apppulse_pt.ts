@@ -1032,10 +1032,6 @@ Tentativas no módulo: %4
         <translation>Benefício líquido (primeiro ano)</translation>
     </message>
     <message>
-        <source>Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. Aralık: kötümser ve iyimser senaryo sınırları, olasılık değil.</source>
-        <translation>Benefício líquido = perda anual × proporção corrigível − custo da solução. Intervalo: limites dos cenários pessimista e otimista, não probabilidades.</translation>
-    </message>
-    <message>
         <source>Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. En pahalı sorun en öncelikli olmayabilir: ucuz ve etkili çözümler öne çıkar. Kök neden önceliği değil, önerilen aksiyonu belirler.
 Senaryolar: güven katsayıları ± delta ve oran düşük/yüksek. Kötümser, ikisinin birlikte kötü gittiği durumdur: bir olasılık değil, kötü durum sınırıdır.</source>
         <translation>Benefício líquido = perda anual × proporção eliminável − custo da correção. O problema mais caro não é necessariamente o prioritário: primeiro vêm as correções baratas e eficazes. A causa raiz define a ação recomendada, não a prioridade.

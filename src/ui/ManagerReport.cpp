@@ -51,11 +51,11 @@ QString managerReportHtml(const DashboardData& d, const DataIdentity& identity, 
 
     QString html = QStringLiteral(
         "<html><head><style>"
-        "body { font-family: 'Segoe UI'; font-size: 8pt; color: #1c2033; }"
-        "h1 { font-size: 15pt; margin: 0; } h2 { font-size: 10pt; margin: 8px 0 3px 0; color: #4b3fc0; }"
+        "body { font-family: 'Segoe UI'; font-size: 9pt; color: #1c2033; }"
+        "h1 { font-size: 16pt; margin: 0; } h2 { font-size: 11pt; margin: 14px 0 4px 0; color: #4b3fc0; }"
         ".muted { color: #6b7086; } .sim { color: #b45309; font-weight: bold; }"
         "table { border-collapse: collapse; width: 100%; } th { background: #eeecfd; text-align: left; }"
-        "th, td { border: 1px solid #d9dbe6; padding: 2px 4px; } .big { font-size: 12pt; font-weight: bold; }"
+        "th, td { border: 1px solid #d9dbe6; padding: 3px 5px; } .big { font-size: 13pt; font-weight: bold; }"
         "</style></head><body>");
     html += QStringLiteral("<h1>%1</h1>").arg(esc(T("AppPulse — Yazılım yatırımı karar destek paneli")));
     html += QStringLiteral("<p class='muted'>%1 · %2 · %3: %4 – %5 · %6</p>")
@@ -133,8 +133,10 @@ QString managerReportHtml(const DashboardData& d, const DataIdentity& identity, 
     html += QStringLiteral("</table></td></tr></table>");
 
     html += QStringLiteral("<p class='muted'>%1</p>")
-                .arg(esc(T("Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. Aralık: kötümser ve "
-                           "iyimser senaryo sınırları, olasılık değil.")));
+                .arg(esc(T("Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. En pahalı sorun en öncelikli "
+                           "olmayabilir: ucuz ve etkili çözümler öne çıkar. Kök neden önceliği değil, önerilen aksiyonu "
+                           "belirler.\nSenaryolar: güven katsayıları ± delta ve oran düşük/yüksek. Kötümser, ikisinin "
+                           "birlikte kötü gittiği durumdur: bir olasılık değil, kötü durum sınırıdır.")));
     html += QStringLiteral("</body></html>");
     return html;
 }

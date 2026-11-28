@@ -1032,10 +1032,6 @@ Modüldeki deneme: %4
         <translation>净收益（第一年）</translation>
     </message>
     <message>
-        <source>Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. Aralık: kötümser ve iyimser senaryo sınırları, olasılık değil.</source>
-        <translation>净收益 = 年度损失 × 可修复比例 − 解决成本。范围：悲观与乐观情景的边界，而非概率。</translation>
-    </message>
-    <message>
         <source>Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. En pahalı sorun en öncelikli olmayabilir: ucuz ve etkili çözümler öne çıkar. Kök neden önceliği değil, önerilen aksiyonu belirler.
 Senaryolar: güven katsayıları ± delta ve oran düşük/yüksek. Kötümser, ikisinin birlikte kötü gittiği durumdur: bir olasılık değil, kötü durum sınırıdır.</source>
         <translation>净收益 = 年度损失 × 可消除比例 − 修复成本。成本最高的问题不一定优先级最高：便宜且有效的修复排在前面。根本原因决定建议措施，而不是优先级。

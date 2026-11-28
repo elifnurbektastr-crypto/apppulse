@@ -1032,10 +1032,6 @@ Versuche im Modul: %4
         <translation>Nettonutzen (erstes Jahr)</translation>
     </message>
     <message>
-        <source>Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. Aralık: kötümser ve iyimser senaryo sınırları, olasılık değil.</source>
-        <translation>Nettonutzen = Jahresverlust × behebbarer Anteil − Lösungskosten. Spanne: pessimistische und optimistische Szenariogrenzen, keine Wahrscheinlichkeiten.</translation>
-    </message>
-    <message>
         <source>Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. En pahalı sorun en öncelikli olmayabilir: ucuz ve etkili çözümler öne çıkar. Kök neden önceliği değil, önerilen aksiyonu belirler.
 Senaryolar: güven katsayıları ± delta ve oran düşük/yüksek. Kötümser, ikisinin birlikte kötü gittiği durumdur: bir olasılık değil, kötü durum sınırıdır.</source>
         <translation>Nettonutzen = Jahresverlust × behebbare Quote − Behebungskosten. Das teuerste Problem hat nicht unbedingt die höchste Priorität: günstige und wirksame Behebungen kommen zuerst. Die Ursache bestimmt die empfohlene Maßnahme, nicht die Priorität.

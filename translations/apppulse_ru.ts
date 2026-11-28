@@ -1032,10 +1032,6 @@ Modüldeki deneme: %4
         <translation>Чистая выгода (первый год)</translation>
     </message>
     <message>
-        <source>Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. Aralık: kötümser ve iyimser senaryo sınırları, olasılık değil.</source>
-        <translation>Чистая выгода = годовые потери × устранимая доля − стоимость решения. Диапазон: границы пессимистичного и оптимистичного сценариев, а не вероятности.</translation>
-    </message>
-    <message>
         <source>Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. En pahalı sorun en öncelikli olmayabilir: ucuz ve etkili çözümler öne çıkar. Kök neden önceliği değil, önerilen aksiyonu belirler.
 Senaryolar: güven katsayıları ± delta ve oran düşük/yüksek. Kötümser, ikisinin birlikte kötü gittiği durumdur: bir olasılık değil, kötü durum sınırıdır.</source>
         <translation>Чистая выгода = годовые потери × устранимая доля − стоимость исправления. Самая дорогая проблема не обязательно приоритетна: первыми идут дешёвые и эффективные исправления. Первопричина определяет рекомендуемое действие, а не приоритет.

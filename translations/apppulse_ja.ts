@@ -1032,10 +1032,6 @@ Modüldeki deneme: %4
         <translation>純便益（初年度）</translation>
     </message>
     <message>
-        <source>Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. Aralık: kötümser ve iyimser senaryo sınırları, olasılık değil.</source>
-        <translation>純便益 = 年間損失 × 修正可能な割合 − 解決コスト。範囲：悲観・楽観シナリオの境界であり、確率ではありません。</translation>
-    </message>
-    <message>
         <source>Net fayda = yıllık kayıp × giderilebilir oran − çözüm maliyeti. En pahalı sorun en öncelikli olmayabilir: ucuz ve etkili çözümler öne çıkar. Kök neden önceliği değil, önerilen aksiyonu belirler.
 Senaryolar: güven katsayıları ± delta ve oran düşük/yüksek. Kötümser, ikisinin birlikte kötü gittiği durumdur: bir olasılık değil, kötü durum sınırıdır.</source>
         <translation>純便益 = 年間損失 × 解消可能割合 − 修正コスト。最もコストの大きい問題が最優先とは限りません。安価で効果的な修正が先に来ます。根本原因が決めるのは推奨アクションで、優先順位ではありません。
